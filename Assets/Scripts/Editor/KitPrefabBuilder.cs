@@ -15,6 +15,8 @@ public static class KitPrefabBuilder
     public const string PrefabFolder = "Assets/Prefabs/Nature";
     public const string MaterialPath = "Assets/Materials/M_TrailheadWorld.mat";
 
+    public const string PropPhysicsMaterialPath = "Assets/Materials/PM_SlipperyProp.physicMaterial";
+
     // How the player bumps into a kit model.
     private enum ColliderShape
     {
@@ -52,12 +54,14 @@ public static class KitPrefabBuilder
     }
 
     // Makes every kit prefab solid. Placed copies in the scene are linked to these prefabs, so
-    // they all update at once. A prefab that already has any collider is left alone, so
-    // hand-tuned colliders are never overwritten. Returns the names that were changed.
+    // they all update at once. A collider that already exists keeps its shape, so hand-tuned
+    // colliders are never overwritten; it only gets the slippery material if it has none.
+    // Returns the names that were changed.
     [MenuItem("Trailhead/Add Nature Colliders")]
     public static List<string> EnsureColliders()
     {
         List<string> changed = new List<string>();
+        PhysicsMaterial slippery = LoadOrCreateSlipperyMaterial();
 
         foreach (var entry in KitColliders)
         {
@@ -69,13 +73,23 @@ public static class KitPrefabBuilder
                 continue;
             }
 
-            if (asset.GetComponentInChildren<Collider>() != null) continue;
+            Collider existing = asset.GetComponentInChildren<Collider>();
+            if (existing != null && existing.sharedMaterial != null) continue;
 
             // EditPrefabContentsScope opens the prefab ASSET for editing and saves it when the
             // 'using' block ends.
             using (var scope = new PrefabUtility.EditPrefabContentsScope(prefabPath))
             {
                 GameObject root = scope.prefabContentsRoot;
+
+                Collider current = root.GetComponentInChildren<Collider>();
+                if (current != null)
+                {
+                    current.sharedMaterial = slippery;
+                    changed.Add(entry.name);
+                    continue;
+                }
+
                 MeshFilter meshFilter = root.GetComponentInChildren<MeshFilter>();
                 if (meshFilter == null || meshFilter.sharedMesh == null)
                 {
@@ -93,12 +107,14 @@ public static class KitPrefabBuilder
                     // X/Z stay at 0 because the trunk grows from the model's origin, while the
                     // bounds center can be shifted sideways by a lopsided canopy.
                     capsule.center = new Vector3(0f, bounds.center.y, 0f);
+                    capsule.sharedMaterial = slippery;
                 }
                 else
                 {
                     MeshCollider meshCollider = target.AddComponent<MeshCollider>();
                     meshCollider.sharedMesh = meshFilter.sharedMesh;
                     meshCollider.convex = true;
+                    meshCollider.sharedMaterial = slippery;
                 }
 
                 if (entry.surface.HasValue && target.GetComponent<SurfaceType>() == null)
@@ -110,8 +126,28 @@ public static class KitPrefabBuilder
             changed.Add(entry.name);
         }
 
-        Debug.Log($"KitPrefabBuilder: added colliders to {changed.Count} prefab(s){(changed.Count > 0 ? ": " + string.Join(", ", changed) : " (all were already solid)")}.");
+        Debug.Log($"KitPrefabBuilder: set up colliders on {changed.Count} prefab(s){(changed.Count > 0 ? ": " + string.Join(", ", changed) : " (all were already solid)")}.");
         return changed;
+    }
+
+    // PlayerMovement keeps pushing the player toward whatever they walk into. With normal
+    // friction that push is enough to stick to a trunk or boulder in mid-air after a jump, so
+    // props have none.
+    private static PhysicsMaterial LoadOrCreateSlipperyMaterial()
+    {
+        PhysicsMaterial material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(PropPhysicsMaterialPath);
+        if (material != null) return material;
+
+        EnsureFolderExists("Assets/Materials");
+        material = new PhysicsMaterial("PM_SlipperyProp")
+        {
+            dynamicFriction = 0f,
+            staticFriction = 0f,
+            // Minimum makes the prop's zero win over the player's own friction.
+            frictionCombine = PhysicsMaterialCombine.Minimum
+        };
+        AssetDatabase.CreateAsset(material, PropPhysicsMaterialPath);
+        return material;
     }
 
     // Returns the asset path a kit model's prefab should live at, whether or not it exists

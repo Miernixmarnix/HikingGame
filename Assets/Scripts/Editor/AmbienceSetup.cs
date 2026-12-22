@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -11,9 +10,18 @@ using UnityEngine;
 // — it never throws and aborts partway through.
 public static class AmbienceSetup
 {
-    private const string ShelteredBedPath = "Assets/Audio/Ambience/Forest/Bed_Sheltered.wav";
-    private const string ExposedBedPath = "Assets/Audio/Ambience/Wind/Bed_Exposed.wav";
-    private const string GustsFolder = "Assets/Audio/Ambience/Wind/Gusts";
+    // The midnight forest recording is the track the game's original AmbienceAudio object played.
+    private const string ShelteredBedPath = "Assets/Audio/Ambience/Forest/MidnightWind.mp3";
+    private const string ExposedBedPath = "Assets/Audio/Ambience/Wind/OtherWind/soundreality-wind-lake-sfx-522908.mp3";
+
+    // Only recordings that fade in and out, so a gust never starts or stops with a click.
+    private static readonly string[] GustPaths =
+    {
+        "Assets/Audio/Ambience/Wind/HarderWind/HarshWind.mp3",
+        "Assets/Audio/Ambience/Wind/HarderWind/BlizzardWind.mp3",
+        "Assets/Audio/Ambience/Wind/HarderWind/CementeryWind.mp3",
+        "Assets/Audio/Ambience/Wind/OtherWind/dragon-studio-winter-wind-402331.mp3",
+    };
 
     [MenuItem("Trailhead/Setup Ambience")]
     public static void RunSetup()
@@ -28,7 +36,7 @@ public static class AmbienceSetup
 
         AssignClips(director, gustPlayer);
         AssignPlayer(director);
-        WarnAboutOldAmbienceAudio();
+        RemoveBrokenOldAmbience();
 
         EditorUtility.SetDirty(director);
         EditorUtility.SetDirty(gustPlayer);
@@ -64,6 +72,7 @@ public static class AmbienceSetup
         }
 
         director = Undo.AddComponent<AmbienceDirector>(ambienceSystem);
+        director.shelteredMaxVolume = 0.24f; // same loudness the original AmbienceAudio used
         Debug.Log("[Ambience Setup] Added AmbienceDirector.");
         return director;
     }
@@ -78,6 +87,11 @@ public static class AmbienceSetup
         }
 
         gustPlayer = Undo.AddComponent<WindGustPlayer>(ambienceSystem);
+        // The gust recordings run 13-19 seconds, so leave longer gaps than the component's
+        // defaults or they would overlap into one constant roar on the ridges.
+        gustPlayer.intervalAtCalm = new Vector2(30f, 50f);
+        gustPlayer.intervalAtExposed = new Vector2(18f, 32f);
+        gustPlayer.volumeAtExposed = 0.3f;
         Debug.Log("[Ambience Setup] Added WindGustPlayer.");
         return gustPlayer;
     }
@@ -109,36 +123,19 @@ public static class AmbienceSetup
             Debug.LogWarning($"[Ambience Setup] Exposed bed clip not found at '{ExposedBedPath}' — assign 'Exposed Bed' by hand.");
         }
 
-        AudioClip[] gustClips = LoadAllWavClips(GustsFolder);
-        if (gustClips.Length > 0)
+        List<AudioClip> gustClips = new List<AudioClip>();
+        foreach (string path in GustPaths)
         {
-            gustPlayer.gustClips = gustClips;
-            Debug.Log($"[Ambience Setup] Assigned {gustClips.Length} gust clip(s) from '{GustsFolder}'.");
-        }
-        else
-        {
-            Debug.LogWarning($"[Ambience Setup] No .wav files found in '{GustsFolder}' — assign Gust Clips by hand.");
-        }
-    }
-
-    // Finds every .wav directly inside a Unity-relative folder path and loads each as an
-    // AudioClip, skipping the folder gracefully (returning an empty array) if it doesn't exist.
-    private static AudioClip[] LoadAllWavClips(string unityFolderPath)
-    {
-        if (!AssetDatabase.IsValidFolder(unityFolderPath)) return new AudioClip[0];
-
-        string absoluteFolder = Path.GetFullPath(unityFolderPath);
-        if (!Directory.Exists(absoluteFolder)) return new AudioClip[0];
-
-        List<AudioClip> clips = new List<AudioClip>();
-        foreach (string absolutePath in Directory.GetFiles(absoluteFolder, "*.wav", SearchOption.TopDirectoryOnly))
-        {
-            string assetPath = $"{unityFolderPath}/{Path.GetFileName(absolutePath)}";
-            AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
-            if (clip != null) clips.Add(clip);
+            AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip != null) gustClips.Add(clip);
+            else Debug.LogWarning($"[Ambience Setup] Gust clip not found at '{path}' — skipped.");
         }
 
-        return clips.ToArray();
+        if (gustClips.Count > 0)
+        {
+            gustPlayer.gustClips = gustClips.ToArray();
+            Debug.Log($"[Ambience Setup] Assigned {gustClips.Count} gust clip(s).");
+        }
     }
 
     private static void AssignPlayer(AmbienceDirector director)
@@ -175,12 +172,23 @@ public static class AmbienceSetup
         }
     }
 
-    private static void WarnAboutOldAmbienceAudio()
+    // The original AmbienceAudio object looped a single track. Its clip was lost when the audio
+    // folders were reorganized, and AmbienceDirector now plays that same recording, so an
+    // AmbienceAudio with no clip is just a leftover. One that DOES have a clip is left alone.
+    private static void RemoveBrokenOldAmbience()
     {
         GameObject oldAmbience = GameObject.Find("AmbienceAudio");
         if (oldAmbience == null) return;
 
-        Debug.LogWarning("[Ambience Setup] Found an existing 'AmbienceAudio' GameObject. It has NOT been modified or removed, but the new AmbienceSystem (crossfading beds + gusts) likely makes it redundant — check whether you still want its single looping ambience track playing alongside the new system.");
+        AudioSource source = oldAmbience.GetComponent<AudioSource>();
+        if (source != null && source.clip == null)
+        {
+            Undo.DestroyObjectImmediate(oldAmbience);
+            Debug.Log("[Ambience Setup] Removed the old 'AmbienceAudio' object (its clip was missing).");
+            return;
+        }
+
+        Debug.LogWarning("[Ambience Setup] An 'AmbienceAudio' object with a clip is still in the scene and will play on top of AmbienceSystem — check whether you still want it.");
     }
 
     private static void PrintSummary(AmbienceDirector director, WindGustPlayer gustPlayer)

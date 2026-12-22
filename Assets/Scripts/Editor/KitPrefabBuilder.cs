@@ -15,10 +15,103 @@ public static class KitPrefabBuilder
     public const string PrefabFolder = "Assets/Prefabs/Nature";
     public const string MaterialPath = "Assets/Materials/M_TrailheadWorld.mat";
 
+    // How the player bumps into a kit model.
+    private enum ColliderShape
+    {
+        Trunk, // upright capsule around the trunk only, so you can walk under the branches
+        Solid  // simplified (convex) version of the whole mesh, for rocks, logs and stumps
+    }
+
+    // Every kit model and the collider it should have. Trunk radius is in meters at scale 1.
+    // Surface is what FootstepSystem plays when the player stands on it; null = leave unset.
+    private static readonly (string name, ColliderShape shape, float trunkRadius, SurfaceType.Surface? surface)[] KitColliders =
+    {
+        ("SM_Pine_A", ColliderShape.Trunk, 0.3f, null),
+        ("SM_Pine_B", ColliderShape.Trunk, 0.4f, null),
+        ("SM_Pine_C", ColliderShape.Trunk, 0.4f, null),
+        ("SM_TreeRound_A", ColliderShape.Trunk, 0.3f, null),
+        ("SM_TreeRound_B", ColliderShape.Trunk, 0.4f, null),
+        ("SM_TreeDead_A", ColliderShape.Trunk, 0.3f, null),
+        ("SM_Sapling_A", ColliderShape.Trunk, 0.15f, null),
+        ("SM_Boulder_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
+        ("SM_Boulder_B", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
+        ("SM_Boulder_C", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
+        ("SM_Rock_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
+        ("SM_Rock_B", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
+        ("SM_Cairn_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
+        ("SM_Log_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Soil),
+        ("SM_Log_B", ColliderShape.Solid, 0f, SurfaceType.Surface.Soil),
+        ("SM_Stump_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Soil),
+    };
+
     [MenuItem("Trailhead/Build Nature Prefabs")]
     public static void BuildPrefabsMenuItem()
     {
         BuildPrefabs();
+        EnsureColliders();
+    }
+
+    // Makes every kit prefab solid. Placed copies in the scene are linked to these prefabs, so
+    // they all update at once. A prefab that already has any collider is left alone, so
+    // hand-tuned colliders are never overwritten. Returns the names that were changed.
+    [MenuItem("Trailhead/Add Nature Colliders")]
+    public static List<string> EnsureColliders()
+    {
+        List<string> changed = new List<string>();
+
+        foreach (var entry in KitColliders)
+        {
+            string prefabPath = GetPrefabPath(entry.name);
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (asset == null)
+            {
+                Debug.LogWarning($"KitPrefabBuilder: prefab not found at '{prefabPath}' — no collider added.");
+                continue;
+            }
+
+            if (asset.GetComponentInChildren<Collider>() != null) continue;
+
+            // EditPrefabContentsScope opens the prefab ASSET for editing and saves it when the
+            // 'using' block ends.
+            using (var scope = new PrefabUtility.EditPrefabContentsScope(prefabPath))
+            {
+                GameObject root = scope.prefabContentsRoot;
+                MeshFilter meshFilter = root.GetComponentInChildren<MeshFilter>();
+                if (meshFilter == null || meshFilter.sharedMesh == null)
+                {
+                    Debug.LogWarning($"KitPrefabBuilder: '{entry.name}' has no mesh — no collider added.");
+                    continue;
+                }
+
+                GameObject target = meshFilter.gameObject;
+                if (entry.shape == ColliderShape.Trunk)
+                {
+                    Bounds bounds = meshFilter.sharedMesh.bounds;
+                    CapsuleCollider capsule = target.AddComponent<CapsuleCollider>();
+                    capsule.radius = entry.trunkRadius;
+                    capsule.height = bounds.size.y;
+                    // X/Z stay at 0 because the trunk grows from the model's origin, while the
+                    // bounds center can be shifted sideways by a lopsided canopy.
+                    capsule.center = new Vector3(0f, bounds.center.y, 0f);
+                }
+                else
+                {
+                    MeshCollider meshCollider = target.AddComponent<MeshCollider>();
+                    meshCollider.sharedMesh = meshFilter.sharedMesh;
+                    meshCollider.convex = true;
+                }
+
+                if (entry.surface.HasValue && target.GetComponent<SurfaceType>() == null)
+                {
+                    target.AddComponent<SurfaceType>().surface = entry.surface.Value;
+                }
+            }
+
+            changed.Add(entry.name);
+        }
+
+        Debug.Log($"KitPrefabBuilder: added colliders to {changed.Count} prefab(s){(changed.Count > 0 ? ": " + string.Join(", ", changed) : " (all were already solid)")}.");
+        return changed;
     }
 
     // Returns the asset path a kit model's prefab should live at, whether or not it exists

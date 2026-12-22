@@ -7,19 +7,22 @@ using UnityEngine;
 [RequireComponent(typeof(AudioSource))]
 public class PickupSound : MonoBehaviour
 {
+    [Header("Audio Source")]
+    // The AudioSource pickup sounds play from. If left empty, the first AudioSource on the
+    // player is used.
+    public AudioSource audioSource;
+
     [Header("Pickup Clips")]
     // Drag one or more "item collected" sound effects here. A random one plays each pickup,
     // and — thanks to RandomAudioUtility — the same clip never plays twice in a row.
     public AudioClip[] pickupClips;
-
-    private AudioSource audioSource;
 
     // Remembered so the next pickup avoids repeating this exact clip.
     private AudioClip lastClipPlayed;
 
     private void Awake()
     {
-        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
     }
 
     // Call this from PlayerInteraction whenever a pickup is successfully collected.

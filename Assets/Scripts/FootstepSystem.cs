@@ -14,8 +14,21 @@ public class FootstepSystem : MonoBehaviour
     {
         public SurfaceType.Surface surface;
         public AudioClip[] walkClips;
+        // Optional: if left empty, the walk clips are used while running too (at the faster
+        // run interval), so a surface without dedicated run recordings is never silent.
         public AudioClip[] runClips;
+
+        // Loudness of this surface's steps. The recordings come from different packs with very
+        // different levels (the stone clips are far louder than the dirt ones), so this evens
+        // them out without editing the audio files.
+        [Range(0f, 1f)]
+        public float volume = 1f;
     }
+
+    [Header("Audio Source")]
+    // The AudioSource steps play from. Should be one that nothing else uses, because its
+    // Volume scales every step. If left empty, the first AudioSource on the player is used.
+    public AudioSource audioSource;
 
     [Header("Surfaces")]
     // Must include at least one entry with Surface = Default. That entry is used whenever
@@ -34,7 +47,6 @@ public class FootstepSystem : MonoBehaviour
     // the collider's actual bottom. Same idea as PlayerMovement's groundCheckBuffer.
     public float surfaceCheckBuffer = 0.15f;
 
-    private AudioSource audioSource;
     private PlayerMovement playerMovement;
     private Collider col;
 
@@ -46,7 +58,7 @@ public class FootstepSystem : MonoBehaviour
 
     private void Awake()
     {
-        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
         playerMovement = GetComponent<PlayerMovement>();
         col = GetComponent<Collider>();
     }
@@ -80,7 +92,8 @@ public class FootstepSystem : MonoBehaviour
         SurfaceFootstepSet set = FindSurfaceSet(surface);
         if (set == null) return;
 
-        AudioClip[] clips = isSprinting ? set.runClips : set.walkClips;
+        bool hasRunClips = set.runClips != null && set.runClips.Length > 0;
+        AudioClip[] clips = isSprinting && hasRunClips ? set.runClips : set.walkClips;
         AudioClip clip = RandomAudioUtility.PickRandomExcluding(clips, lastClipPlayed);
         if (clip == null) return;
 
@@ -88,7 +101,7 @@ public class FootstepSystem : MonoBehaviour
 
         // PlayOneShot layers this clip on top of anything already playing on this AudioSource,
         // instead of cutting off/restarting — matters if steps land close together while sprinting.
-        audioSource.PlayOneShot(clip);
+        audioSource.PlayOneShot(clip, set.volume);
     }
 
     // Fires a ray straight down from the player and checks whether whatever it hits has a

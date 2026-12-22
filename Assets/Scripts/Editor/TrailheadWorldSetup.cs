@@ -24,10 +24,6 @@ public static class TrailheadWorldSetup
         ("Mountain_C", new Vector3(-120f, -1f, -60f)),
     };
 
-    // Kit prefab names that need a walk-through-blocking collider added, since trunks are
-    // the one prop type in the kit you actually want to bump into.
-    private static readonly string[] PineNamesNeedingColliders = { "SM_Pine_B", "SM_Pine_C" };
-
     // Collected across the whole run so Step 9 can print one consolidated report at the end.
     private static readonly List<string> completedSteps = new List<string>();
     private static readonly List<string> warnings = new List<string>();
@@ -454,79 +450,17 @@ public static class TrailheadWorldSetup
     }
 
     // ------------------------------------------------------------------
-    // Step 6: Kit prefabs + trunk colliders on the two pine trees.
+    // Step 6: Kit prefabs + colliders on every tree, rock, log and stump.
     // ------------------------------------------------------------------
     private static void Step6_BuildPrefabsAndColliders()
     {
         KitPrefabBuilder.BuildPrefabs();
         LogStep("Step 6: kit prefabs built (see KitPrefabBuilder log above for details).");
 
-        foreach (string pineName in PineNamesNeedingColliders)
-        {
-            try
-            {
-                AddCapsuleColliderIfMissing(pineName);
-            }
-            catch (Exception e)
-            {
-                LogWarning($"Step 6: failed to add a collider to '{pineName}': {e.Message}");
-            }
-        }
-    }
-
-    private static void AddCapsuleColliderIfMissing(string prefabName)
-    {
-        string prefabPath = KitPrefabBuilder.GetPrefabPath(prefabName);
-        GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        if (prefabAsset == null)
-        {
-            LogWarning($"Step 6: prefab '{prefabPath}' not found — skipping collider setup for '{prefabName}'.");
-            return;
-        }
-
-        if (prefabAsset.GetComponentInChildren<Collider>() != null)
-        {
-            LogStep($"Step 6: '{prefabName}' already has a collider — left alone.");
-            return;
-        }
-
-        // EditPrefabContentsScope loads the prefab asset into a temporary scene, lets us edit
-        // it like any other GameObject, then automatically saves and unloads it when the
-        // 'using' block ends — the correct way to add components directly to a prefab ASSET
-        // (as opposed to one instance of it in a scene).
-        using (PrefabUtility.EditPrefabContentsScope editScope = new PrefabUtility.EditPrefabContentsScope(prefabPath))
-        {
-            GameObject prefabRoot = editScope.prefabContentsRoot;
-            Bounds localBounds = CalculateLocalMeshBounds(prefabRoot);
-
-            CapsuleCollider capsule = prefabRoot.AddComponent<CapsuleCollider>();
-            capsule.radius = 0.4f;
-            capsule.height = localBounds.size.y;
-            capsule.center = localBounds.center;
-        }
-
-        LogStep($"Step 6: added a CapsuleCollider to '{prefabName}'.");
-    }
-
-    // Computes the combined bounds of every MeshRenderer under 'root', converted into a
-    // space local to 'root' (renderer.bounds is always world-space, which isn't directly
-    // usable as a collider's local center/size).
-    private static Bounds CalculateLocalMeshBounds(GameObject root)
-    {
-        MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>();
-        if (renderers.Length == 0)
-        {
-            return new Bounds(Vector3.zero, Vector3.one);
-        }
-
-        Bounds worldBounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-        {
-            worldBounds.Encapsulate(renderers[i].bounds);
-        }
-
-        Vector3 localCenter = root.transform.InverseTransformPoint(worldBounds.center);
-        return new Bounds(localCenter, worldBounds.size);
+        List<string> madeSolid = KitPrefabBuilder.EnsureColliders();
+        LogStep(madeSolid.Count > 0
+            ? $"Step 6: added colliders to {string.Join(", ", madeSolid)}."
+            : "Step 6: every kit prefab already has a collider.");
     }
 
     // ------------------------------------------------------------------

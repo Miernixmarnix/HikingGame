@@ -20,6 +20,21 @@ public class PlayerInteraction : MonoBehaviour
     // Optional — leave empty if you don't want a pickup sound yet.
     public PickupSound pickupSound;
 
+    [Header("Inventory")]
+    // Where collected items are counted. If left empty, the Inventory on the player (this
+    // camera's parent) is used.
+    public Inventory inventory;
+
+    private void Awake()
+    {
+        if (inventory == null) inventory = GetComponentInParent<Inventory>();
+
+        if (inventory == null)
+        {
+            Debug.LogWarning("PlayerInteraction: no Inventory found on the player, so pickups won't be counted. Run Trailhead > Setup Pickup Counter.", this);
+        }
+    }
+
     private void Update()
     {
         Keyboard kb = Keyboard.current;
@@ -52,7 +67,7 @@ public class PlayerInteraction : MonoBehaviour
                     pickupSound.PlayRandomPickupSound();
                 }
 
-                pickup.CollectItem();
+                pickup.CollectItem(inventory);
             }
         }
     }

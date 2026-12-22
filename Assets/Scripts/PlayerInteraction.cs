@@ -15,6 +15,11 @@ public class PlayerInteraction : MonoBehaviour
     // How far, in meters, the player can reach to pick something up.
     public float interactionRange = 3f;
 
+    [Header("Feedback")]
+    // Drag the Player's PickupSound component here so a successful pickup plays a sound.
+    // Optional — leave empty if you don't want a pickup sound yet.
+    public PickupSound pickupSound;
+
     private void Update()
     {
         Keyboard kb = Keyboard.current;
@@ -40,6 +45,13 @@ public class PlayerInteraction : MonoBehaviour
             Pickup pickup = hit.collider.GetComponent<Pickup>();
             if (pickup != null)
             {
+                // Play the sound BEFORE collecting — CollectItem() destroys the object, and
+                // playing first means we've already read whatever we need from it.
+                if (pickupSound != null)
+                {
+                    pickupSound.PlayRandomPickupSound();
+                }
+
                 pickup.CollectItem();
             }
         }

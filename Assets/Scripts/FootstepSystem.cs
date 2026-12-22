@@ -1,0 +1,129 @@
+using UnityEngine;
+
+// Attach this to the Player GameObject, alongside PlayerMovement and an AudioSource.
+// Plays randomized, surface-aware footstep sounds while the player walks or runs on the ground.
+[RequireComponent(typeof(AudioSource))]
+[RequireComponent(typeof(PlayerMovement))]
+public class FootstepSystem : MonoBehaviour
+{
+    // One entry per surface: which clips to play for it, separately for walking and running.
+    // To add a new surface later: add a value to SurfaceType.Surface, then add one of these
+    // entries for it in the Inspector with its clips — no code changes required.
+    [System.Serializable]
+    public class SurfaceFootstepSet
+    {
+        public SurfaceType.Surface surface;
+        public AudioClip[] walkClips;
+        public AudioClip[] runClips;
+    }
+
+    [Header("Surfaces")]
+    // Must include at least one entry with Surface = Default. That entry is used whenever
+    // the ground below has no SurfaceType component, or has a surface with no matching
+    // entry here yet (e.g. you haven't recorded Rock clips as a specific case).
+    public SurfaceFootstepSet[] surfaceSets;
+
+    [Header("Timing")]
+    // Seconds between footstep sounds while walking.
+    public float walkStepInterval = 0.5f;
+    // Seconds between footstep sounds while sprinting — shorter, for a faster pace.
+    public float runStepInterval = 0.35f;
+
+    [Header("Ground Detection")]
+    // Extra distance below the player's collider the surface-detection ray checks, beyond
+    // the collider's actual bottom. Same idea as PlayerMovement's groundCheckBuffer.
+    public float surfaceCheckBuffer = 0.15f;
+
+    private AudioSource audioSource;
+    private PlayerMovement playerMovement;
+    private Collider col;
+
+    // Counts up toward the current step interval; a step plays and this resets once it's reached.
+    private float stepTimer;
+
+    // Remembered so RandomAudioUtility can avoid picking the same clip twice in a row.
+    private AudioClip lastClipPlayed;
+
+    private void Awake()
+    {
+        audioSource = GetComponent<AudioSource>();
+        playerMovement = GetComponent<PlayerMovement>();
+        col = GetComponent<Collider>();
+    }
+
+    private void Update()
+    {
+        // No footsteps while standing still or in the air.
+        if (!playerMovement.IsMoving || !playerMovement.IsGrounded)
+        {
+            // Reset the timer so the next step plays right away once you start moving again,
+            // rather than waiting out whatever was left on the interval from before you stopped.
+            stepTimer = 0f;
+            return;
+        }
+
+        bool isSprinting = playerMovement.IsSprinting;
+        float interval = isSprinting ? runStepInterval : walkStepInterval;
+
+        stepTimer += Time.deltaTime;
+        if (stepTimer >= interval)
+        {
+            stepTimer = 0f;
+            PlayFootstep(isSprinting);
+        }
+    }
+
+    // Detects the surface under the player and plays a random clip from its Walk or Run array.
+    private void PlayFootstep(bool isSprinting)
+    {
+        SurfaceType.Surface surface = DetectSurface();
+        SurfaceFootstepSet set = FindSurfaceSet(surface);
+        if (set == null) return;
+
+        AudioClip[] clips = isSprinting ? set.runClips : set.walkClips;
+        AudioClip clip = RandomAudioUtility.PickRandomExcluding(clips, lastClipPlayed);
+        if (clip == null) return;
+
+        lastClipPlayed = clip;
+
+        // PlayOneShot layers this clip on top of anything already playing on this AudioSource,
+        // instead of cutting off/restarting — matters if steps land close together while sprinting.
+        audioSource.PlayOneShot(clip);
+    }
+
+    // Fires a ray straight down from the player and checks whether whatever it hits has a
+    // SurfaceType component. Reads the collider's real height, same approach as
+    // PlayerMovement's ground check, so it keeps working if the player's collider changes size.
+    private SurfaceType.Surface DetectSurface()
+    {
+        float distanceToColliderBottom = col != null ? col.bounds.extents.y : 0.5f;
+        float rayDistance = distanceToColliderBottom + surfaceCheckBuffer;
+
+        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, rayDistance))
+        {
+            SurfaceType surfaceType = hit.collider.GetComponent<SurfaceType>();
+            if (surfaceType != null)
+            {
+                return surfaceType.surface;
+            }
+        }
+
+        // Nothing hit, or whatever we hit has no SurfaceType — treat it as Default ground.
+        return SurfaceType.Surface.Default;
+    }
+
+    // Looks up the entry matching 'surface'; falls back to the Default entry if there's no
+    // exact match, so a surface you haven't recorded clips for yet still makes SOME sound.
+    private SurfaceFootstepSet FindSurfaceSet(SurfaceType.Surface surface)
+    {
+        SurfaceFootstepSet fallback = null;
+
+        foreach (SurfaceFootstepSet set in surfaceSets)
+        {
+            if (set.surface == surface) return set;
+            if (set.surface == SurfaceType.Surface.Default) fallback = set;
+        }
+
+        return fallback;
+    }
+}

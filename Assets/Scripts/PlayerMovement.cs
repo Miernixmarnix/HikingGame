@@ -49,6 +49,11 @@ public class PlayerMovement : MonoBehaviour
     // CameraController reads this to intensify head bob while sprinting.
     public bool IsSprinting { get; private set; }
 
+    // True whenever there's movement input at all (regardless of walk/sprint/airborne).
+    // FootstepSystem and BreathingSystem read this so "what counts as moving" is defined
+    // in exactly one place instead of every script re-deriving it from Rigidbody velocity.
+    public bool IsMoving { get; private set; }
+
     // True once stamina has been fully drained, until it regenerates past staminaResumeThreshold.
     private bool isExhausted;
 
@@ -152,6 +157,7 @@ public class PlayerMovement : MonoBehaviour
 
         // True as long as there's any movement input at all, regardless of speed.
         bool isMoving = moveInput.sqrMagnitude > 0.0001f;
+        IsMoving = isMoving;
 
         // --- Sprint + stamina ---
         // Left Shift held, actually moving, and not currently locked out from exhaustion.

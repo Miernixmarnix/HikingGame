@@ -43,7 +43,6 @@ public class CameraController : MonoBehaviour
 
     // Cached references so we don't call GetComponent every frame.
     private Transform playerTransform;
-    private Rigidbody playerRigidbody;
     private PlayerMovement playerMovement;
 
     // How far the camera has turned up/down so far, in degrees.
@@ -62,10 +61,6 @@ public class CameraController : MonoBehaviour
     private float currentBobFrequency;
     private float currentBobAmplitude;
 
-    // Below this speed we treat the player as "not moving" for head-bob purposes,
-    // so tiny physics jitter while standing still doesn't cause a phantom bob.
-    private const float MoveSpeedThreshold = 0.1f;
-
     // Tracks whether WE want the cursor locked right now (as opposed to Unity's actual
     // Cursor.lockState, which the OS/editor can silently reset out from under us — e.g. on
     // alt-tab, or when the Game view loses focus). This is the source of truth we restore from.
@@ -82,7 +77,6 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        playerRigidbody = playerTransform.GetComponent<Rigidbody>();
         playerMovement = playerTransform.GetComponent<PlayerMovement>();
 
         // Remember where the camera starts — this is "eye level", and head bob will
@@ -193,17 +187,11 @@ public class CameraController : MonoBehaviour
     {
         bool isMoving = false;
         bool isGrounded = false;
-
-        if (playerRigidbody != null)
-        {
-            // Only look at horizontal speed — vertical (jump/fall) speed shouldn't trigger walking bob.
-            Vector3 horizontalVelocity = new Vector3(playerRigidbody.linearVelocity.x, 0f, playerRigidbody.linearVelocity.z);
-            isMoving = horizontalVelocity.magnitude > MoveSpeedThreshold;
-        }
-
         bool isSprinting = false;
+
         if (playerMovement != null)
         {
+            isMoving = playerMovement.IsMoving;
             isGrounded = playerMovement.IsGrounded;
             isSprinting = playerMovement.IsSprinting;
         }

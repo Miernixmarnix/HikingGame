@@ -17,9 +17,9 @@ using UnityEngine;
 // Only props under a NatureScatterer are ever touched. Everything is one Ctrl+Z step.
 public static class ClippingFixer
 {
-    // SM_Boulder_B's own surface folds through itself, so it looks like several jagged rocks in
-    // one. Take it off this list once the model has been fixed in Blender.
-    private static readonly string[] BrokenModels = { "SM_Boulder_B" };
+    // Models whose own surface folds through itself, so every copy looks like several jagged rocks
+    // in one. Empty because the only one, SM_Boulder_B, was remodeled in Kit_Nature.blend.
+    private static readonly string[] BrokenModels = { };
 
     private const float MaxMoveDistance = 20f;
     private const float Gap = 0.3f;               // free space kept around a moved prop, in meters

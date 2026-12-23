@@ -35,6 +35,9 @@ public class SaveData
     // Save id of every item the player has ever had.
     public List<string> takenItems = new List<string>();
 
+    // Ids of the finished objectives (see Objectives).
+    public List<string> doneObjectives = new List<string>();
+
     // Pickup.saveId of every pickup that is already gone from the world.
     public List<string> collectedPickups = new List<string>();
 

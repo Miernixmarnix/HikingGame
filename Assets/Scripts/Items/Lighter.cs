@@ -72,7 +72,17 @@ public class Lighter : ItemAction
         Show();
     }
 
-    private void OnDisable() => Shader.SetGlobalVector(GlowPlace, Vector4.zero);
+    // One place in the fog can glow at a time: the flame, or the lighter lying on the ground (ItemGlow).
+    public static void LightFog(Vector3 place, Color color, float strength)
+    {
+        Shader.SetGlobalVector(GlowPlace, new Vector4(place.x, place.y, place.z, strength));
+        Shader.SetGlobalColor(GlowColor, color.linear);
+    }
+
+    private void OnDisable()
+    {
+        if (flameLight.enabled) LightFog(Vector3.zero, Color.black, 0f);
+    }
 
     private void Update()
     {
@@ -100,10 +110,11 @@ public class Lighter : ItemAction
 
         bool visible = burning > 0f;
         if (flame.gameObject.activeSelf != visible) flame.gameObject.SetActive(visible);
+        bool wentOut = flameLight.enabled && !visible;
         flameLight.enabled = bodyLight.enabled = visible;
         if (!visible)
         {
-            if (Application.isPlaying) Shader.SetGlobalVector(GlowPlace, Vector4.zero);
+            if (wentOut) LightFog(Vector3.zero, Color.black, 0f);
             lastPlace = flame.position;
             return;
         }
@@ -128,8 +139,6 @@ public class Lighter : ItemAction
         flameLight.range = range;
         bodyLight.transform.position = flame.position + transform.rotation * new Vector3(0f, 0.12f, -0.16f);
         bodyLight.intensity = 0.045f * strength;
-        Vector3 place = flame.position;
-        Shader.SetGlobalVector(GlowPlace, new Vector4(place.x, place.y, place.z, fogGlow * strength));
-        Shader.SetGlobalColor(GlowColor, flameLight.color.linear);
+        LightFog(flame.position, flameLight.color, fogGlow * strength);
     }
 }

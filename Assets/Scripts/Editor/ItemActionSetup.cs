@@ -54,6 +54,8 @@ public static class ItemActionSetup
         lighter.flameSound = Sound("Lighter Flame");
         lighter.closeSound = Sound("Lighter Close");
         root.GetComponent<ThrowableItem>().useHelp = "Left mouse to open or close";
+        ItemGlow glow = root.GetComponent<ItemGlow>();
+        if (glow.fogGlow == 0f) glow.fogGlow = 1.2f; // so it can be found in the fog
     }
 
     private static Light AddLight(GameObject root, string name)

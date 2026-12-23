@@ -37,6 +37,7 @@ public class SaveSystem : MonoBehaviour
 
     private readonly HashSet<string> collectedPickups = new HashSet<string>();
     private readonly HashSet<string> takenItems = new HashSet<string>();
+    private readonly HashSet<string> doneObjectives = new HashSet<string>();
 
     // The lighter and the knife got new places. Where a save from before that remembers them lying
     // doesn't count anymore.
@@ -119,6 +120,13 @@ public class SaveSystem : MonoBehaviour
         loaded = false;
     }
 
+    public bool IsObjectiveDone(string id) => doneObjectives.Contains(id);
+
+    public void SetObjectiveDone(string id)
+    {
+        if (doneObjectives.Add(id)) Save();
+    }
+
     private void Write(string sceneName, bool hasPosition)
     {
         nextAutosave = Time.time + autosaveInterval;
@@ -140,6 +148,7 @@ public class SaveSystem : MonoBehaviour
             items = inventory.GetSaveItems(),
             collectedPickups = new List<string>(collectedPickups),
             takenItems = new List<string>(takenItems),
+            doneObjectives = new List<string>(doneObjectives),
             hasBackpack = inventory.HasBackpack,
             hasOpenedInventory = inventory.HasOpenedInventory,
             slots = inventory.GetSaveSlots(),
@@ -188,6 +197,7 @@ public class SaveSystem : MonoBehaviour
         inventory.LoadBackpack(data.hasBackpack, data.hasOpenedInventory);
 
         collectedPickups.UnionWith(data.collectedPickups);
+        doneObjectives.UnionWith(data.doneObjectives);
         foreach (Pickup pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
         {
             if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);

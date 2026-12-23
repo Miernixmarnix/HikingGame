@@ -16,6 +16,13 @@ public class ItemGlow : MonoBehaviour
     [Tooltip("How much it slowly brightens and dims. 0 = steady.")]
     [Range(0f, 1f)] public float pulse = 0.25f;
 
+    [Tooltip("On = the glow is gone for good once the player has picked it up.")]
+    public bool onlyUntilTaken;
+
+    [Tooltip("How strongly it lights up the drifting fog of the night around it. 0 = not at all.")]
+    [Range(0f, 5f)] public float fogGlow;
+
+    private bool shines = true;
     private ThrowableItem item;
     private Renderer[] body;
     private MaterialPropertyBlock shining;
@@ -31,17 +38,28 @@ public class ItemGlow : MonoBehaviour
 
     private void LateUpdate()
     {
-        glow.enabled = !item.IsHeld;
-        if (item.IsHeld)
+        bool wanted = !item.IsHeld && !(onlyUntilTaken && item.WasTaken);
+        if (!wanted)
         {
-            foreach (Renderer part in body) part.SetPropertyBlock(null);
+            if (shines) StopShining();
             return;
         }
+        shines = glow.enabled = true;
 
         float strength = 1f + pulse * Mathf.Sin(Time.time * 2f);
         glow.transform.position = transform.position + Vector3.up * height;
         glow.intensity = brightness * strength;
         shining.SetColor("_EmissionColor", shine * strength);
         foreach (Renderer part in body) part.SetPropertyBlock(shining);
+        if (fogGlow > 0f) Lighter.LightFog(glow.transform.position, glow.color, fogGlow * strength);
+    }
+
+    private void OnDisable() => StopShining();
+
+    private void StopShining()
+    {
+        shines = glow.enabled = false;
+        foreach (Renderer part in body) part.SetPropertyBlock(null);
+        if (fogGlow > 0f) Lighter.LightFog(Vector3.zero, Color.black, 0f);
     }
 }

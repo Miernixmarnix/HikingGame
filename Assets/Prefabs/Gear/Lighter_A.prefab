@@ -245,6 +245,8 @@ MonoBehaviour:
   shine: {r: 2.6, g: 1.4, b: 0.55, a: 1}
   height: 0.35
   pulse: 0.25
+  onlyUntilTaken: 0
+  fogGlow: 1.2
 --- !u!114 &8038431710481900896
 MonoBehaviour:
   m_ObjectHideFlags: 0

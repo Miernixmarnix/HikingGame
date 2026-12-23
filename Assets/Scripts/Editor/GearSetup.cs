@@ -11,7 +11,7 @@ using UnityEngine.UI;
 // already exists stays exactly where and how it is, so things moved by hand are kept. Delete an
 // object first to have it placed again.
 //
-// The lighter and the knife take the place of the three pink test boxes, which it removes.
+// It also removes the three pink test boxes that used to be there.
 //
 // Run it in the day scene and in the night scene. Every item has the same save id in both, so what
 // the player carries comes along, and what they left behind lies at its usual place again.
@@ -42,9 +42,13 @@ public static class GearSetup
     private static readonly Color SelectedSlotColor = new Color32(74, 48, 40, 255);
     private static readonly Vector2 MessagePosition = new Vector2(26f, 122f); // above the stamina bar and the hotbar
 
-    // On the ground below the pink test boxes that used to be there, in world space (x, z).
-    private static readonly Vector2 LighterSpot = new Vector2(1.52f, -10.8f);
-    private static readonly Vector2 KnifeSpot = new Vector2(1.52f, -8.2f);
+    // The knife lies on a log right in front of the player. The lighter is only in the night scene, a
+    // short walk away, where its glow shows through the fog.
+    private const string KnifeLogName = "KnifeLog";
+    private static readonly Vector2 KnifeLogSpot = new Vector2(-0.55f, 2.9f);
+    private static readonly Vector2 LighterSpot = new Vector2(4.5f, 11.5f);
+    private static readonly Vector2 OldLighterSpot = new Vector2(1.52f, -10.8f); // in world space (x, z)
+    private const string KnifeMaterialPath = "Assets/Materials/M_PocketKnife.mat";
 
     private static readonly Vector3[] TreeSpots = // z = size
     {
@@ -258,16 +262,18 @@ public static class GearSetup
     });
 
     // The shared world material, but softly glowing.
-    private static Material LighterMaterial()
+    private static Material LighterMaterial() => GlowMaterial(LighterMaterialPath, new Color(0.4f, 0.22f, 0.1f));
+
+    private static Material GlowMaterial(string path, Color glow)
     {
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(LighterMaterialPath);
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material != null) return material;
         material = new Material(AssetDatabase.LoadAssetAtPath<Material>(KitPrefabBuilder.MaterialPath));
         material.EnableKeyword("_EMISSION");
         material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
         material.SetTexture("_EmissionMap", material.GetTexture("_BaseMap"));
-        material.SetColor("_EmissionColor", new Color(0.4f, 0.22f, 0.1f));
-        AssetDatabase.CreateAsset(material, LighterMaterialPath);
+        material.SetColor("_EmissionColor", glow);
+        AssetDatabase.CreateAsset(material, path);
         return material;
     }
 
@@ -423,6 +429,7 @@ public static class GearSetup
         GameObject stickPrefab = WithIcon(StickPrefab(), new Vector3(0f, 0f, -45f), 1.6f), conePrefab = WithIcon(ConePrefab(), new Vector3(-15f, 20f, 0f), 1.8f);
         GameObject lighterPrefab = WithIcon(LighterPrefab(), new Vector3(-12f, 25f, -8f)), knifePrefab = WithIcon(KnifePrefab(), new Vector3(0f, 0f, 40f));
         foreach (string name in SaveIds.Keys) GiveSaveId(name);
+        ChangePrefab("PocketKnife_A", AddKnifeGlow);
         ItemActionSetup.Setup();
         Physics.SyncTransforms();
 
@@ -443,21 +450,83 @@ public static class GearSetup
             PlaceItem(conePrefab, player, ConeSpot, 0.36f, out _).rotation = Quaternion.Euler(75f, player.eulerAngles.y + 40f, 0f);
         }
 
-        PlaceLying(lighterPrefab, LighterSpot, 25f, items);
-        PlaceLying(knifePrefab, KnifeSpot, 70f, items);
+        bool night = Object.FindAnyObjectByType<WakeUpSequence>() != null;
+        PlaceKnife(knifePrefab, items.FirstOrDefault(i => IsFrom(i, knifePrefab)), player);
+        PlaceLighter(lighterPrefab, items.FirstOrDefault(i => IsFrom(i, lighterPrefab)), player, night);
 
-        if (GameObject.Find(TreeGroupName) == null && Object.FindAnyObjectByType<WakeUpSequence>() == null) PlaceTrees(player);
+        if (GameObject.Find(TreeGroupName) == null && !night) PlaceTrees(player);
     }
 
-    // Flat on the ground, if there is none yet.
-    private static void PlaceLying(GameObject prefab, Vector2 spot, float turn, ThrowableItem[] items)
+    private static bool IsFrom(ThrowableItem item, GameObject prefab) => PrefabUtility.GetCorrespondingObjectFromSource(item.gameObject) == prefab;
+
+    private static void PlaceLighter(GameObject prefab, ThrowableItem lighter, Transform player, bool night)
     {
-        if (items.Any(i => PrefabUtility.GetCorrespondingObjectFromSource(i.gameObject) == prefab)) return;
-        if (!Ground(new Vector3(spot.x, 0f, spot.y), out RaycastHit hit)) Debug.LogWarning($"[Gear] There is no ground where '{prefab.name}' should be.");
-        GameObject item = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        Undo.RegisterCreatedObjectUndo(item, "Setup Gear");
-        item.transform.position = hit.point + hit.normal * 0.06f;
-        item.transform.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(90f, turn, 0f);
+        if (!night)
+        {
+            if (lighter != null) Undo.DestroyObjectImmediate(lighter.gameObject);
+            return;
+        }
+        if (lighter != null && Flat(lighter.transform.position, new Vector3(OldLighterSpot.x, 0f, OldLighterSpot.y)) > 1f) return;
+        GameObject item = lighter != null ? lighter.gameObject : (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        if (lighter == null) Undo.RegisterCreatedObjectUndo(item, "Setup Gear");
+        else Undo.RecordObject(item.transform, "Setup Gear");
+        if (!Ground(FromPlayer(player, LighterSpot), out RaycastHit hit)) Debug.LogWarning("[Gear] There is no ground where the lighter should be.");
+        // Standing up a little against the slope, with its front to the player.
+        item.transform.position = hit.point + hit.normal * 0.1f;
+        item.transform.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, player.eulerAngles.y, 0f) * Quaternion.Euler(62f, 15f, 0f);
+    }
+
+    // A solid log, never one that rolls, with the knife fixed on top until the player takes it.
+    private static void PlaceKnife(GameObject prefab, ThrowableItem knife, Transform player)
+    {
+        if (GameObject.Find(KnifeLogName) != null && knife != null) return;
+        GameObject log = GameObject.Find(KnifeLogName);
+        if (log == null)
+        {
+            log = new GameObject(KnifeLogName);
+            Undo.RegisterCreatedObjectUndo(log, "Setup Gear");
+            GameObject wood = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabBuilder.GetPrefabPath("SM_Log_A")), log.transform);
+            Bounds model = wood.GetComponentInChildren<MeshFilter>().sharedMesh.bounds;
+            bool alongX = model.size.x > model.size.z;
+            wood.transform.localScale = Vector3.one * (KnifeLogLength / Mathf.Max(model.size.x, model.size.z));
+            wood.transform.rotation = Quaternion.Euler(0f, player.eulerAngles.y + (alongX ? 0f : 90f) + 12f, 0f);
+            Vector3 spot = FromPlayer(player, KnifeLogSpot);
+            Physics.Raycast(spot + Vector3.up, Vector3.down, out RaycastHit floor, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            wood.transform.position = floor.point;
+            Bounds bounds = wood.GetComponentInChildren<Renderer>().bounds;
+            wood.transform.position += new Vector3(spot.x - bounds.center.x, floor.point.y - 0.02f - bounds.min.y, spot.z - bounds.center.z);
+            Physics.SyncTransforms();
+        }
+        Bounds top = log.GetComponentInChildren<Renderer>().bounds;
+        log.GetComponentInChildren<Collider>().Raycast(new Ray(top.center + Vector3.up * 2f, Vector3.down), out RaycastHit hit, 4f);
+
+        GameObject item = knife != null ? knife.gameObject : (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        if (knife == null) Undo.RegisterCreatedObjectUndo(item, "Setup Gear");
+        else Undo.RecordObject(item.transform, "Setup Gear");
+        item.transform.position = hit.point + hit.normal * 0.034f;
+        item.transform.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, player.eulerAngles.y - 20f, 0f) * Quaternion.Euler(90f, 0f, 0f);
+        ThrowableItem settings = item.GetComponent<ThrowableItem>();
+        settings.startsStuck = true;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(settings);
+    }
+
+    private const float KnifeLogLength = 1.8f;
+
+    // The knife glows softly until it is picked up for the first time.
+    private static void AddKnifeGlow(GameObject root)
+    {
+        root.GetComponentInChildren<MeshRenderer>().sharedMaterial = GlowMaterial(KnifeMaterialPath, Color.black);
+        if (root.GetComponent<ItemGlow>() != null) return;
+        Light light = new GameObject("Glow").AddComponent<Light>();
+        light.transform.SetParent(root.transform, false);
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.72f, 0.4f);
+        light.intensity = 1.1f;
+        light.range = 2.6f;
+        ItemGlow glow = root.AddComponent<ItemGlow>();
+        glow.glow = light;
+        glow.onlyUntilTaken = true;
+        glow.shine = new Color(0.75f, 0.5f, 0.26f);
     }
 
     // The three pink boxes with a floating E and a light. Only those: any other Pickup stays.

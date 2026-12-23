@@ -45,6 +45,14 @@ public class CameraRenderDistance : MonoBehaviour
         ApplyRenderDistance();
     }
 
+    // DistantScenery calls this so the hills around the map are never cut off.
+    public void ReachAtLeast(float distance)
+    {
+        if (cam == null) cam = GetComponent<Camera>();
+        renderDistance = Mathf.Max(renderDistance, distance);
+        ApplyRenderDistance();
+    }
+
     private void ApplyRenderDistance()
     {
         if (cam != null)

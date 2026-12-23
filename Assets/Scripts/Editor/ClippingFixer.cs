@@ -162,6 +162,7 @@ public static class ClippingFixer
             // The ground, and the path lying on it, are not things you can clip into.
             if (((1 << filter.gameObject.layer) & groundMask) != 0) continue;
             if (filter.GetComponentInParent<TrailOutput>(true) != null && filter.name == "Path") continue;
+            if (filter.GetComponent<DistantScenery>() != null) continue;
 
             NatureScatterer owner = filter.GetComponentInParent<NatureScatterer>(true);
             GameObject go = owner != null ? PrefabUtility.GetNearestPrefabInstanceRoot(filter.gameObject) : filter.gameObject;

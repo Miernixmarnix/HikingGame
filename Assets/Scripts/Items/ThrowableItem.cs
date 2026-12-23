@@ -30,6 +30,18 @@ public class ThrowableItem : MonoBehaviour
     public float spin = 500f;
 
     [Header("Landing")]
+    [Tooltip("How quickly it slows down while it touches something. Higher = it stops sooner.")]
+    public float landingDrag = 2f;
+
+    [Tooltip("The same for rolling and tumbling.")]
+    public float landingSpinDrag = 4f;
+
+    [Tooltip("Part of the spin that a hard landing takes away at once.")]
+    [Range(0f, 1f)] public float landingSpinLoss = 0.5f;
+
+    [Tooltip("Part of the rebound that the landing swallows. 1 = it never jumps up again.")]
+    [Range(0f, 1f)] public float landingSoftness = 0.4f;
+
     [Tooltip("Kicks it in a random direction on every hard bounce. 0 = predictable.")]
     public float wildness;
 
@@ -52,6 +64,10 @@ public class ThrowableItem : MonoBehaviour
     private const float StickDepth = 0.12f;
     private const float FallLimit = 60f;          // this far below its start it comes back
     private const float SoundPause = 0.12f;
+    private const float HardLanding = 2f;         // m/s
+    private const float TouchMemory = 0.1f;       // seconds; small hops still count as touching
+    private const float RestSpeed = 0.12f, RestSpin = 0.5f; // slower than this for RestTime, it lies still
+    private const float RestTime = 0.4f;
 
     private Rigidbody body;
     private Collider[] colliders;
@@ -62,6 +78,11 @@ public class ThrowableItem : MonoBehaviour
     private float nextSound;
     private float releaseTime;
     private bool stuck;
+    private float airDrag, airSpinDrag;
+    private float lastTouch = -1f;
+    private float restTimer;
+    private float rollTime;       // seconds of touching the ground since it was let go or pushed
+    private Vector3 touchNormal;
 
     // The player passes through it until it is clear of them, so a throw never bumps into them.
     private Collider thrower;
@@ -73,6 +94,8 @@ public class ThrowableItem : MonoBehaviour
     {
         body = GetComponent<Rigidbody>();
         body.maxAngularVelocity = 30f;
+        airDrag = body.linearDamping;
+        airSpinDrag = body.angularDamping;
         colliders = GetComponentsInChildren<Collider>();
         audioSource = GetComponent<AudioSource>();
         homePosition = transform.position;
@@ -87,6 +110,39 @@ public class ThrowableItem : MonoBehaviour
         if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck);
 
         if (thrower != null && !Overlaps(thrower.bounds)) IgnoreThrower(false);
+        if (!stuck && !body.IsSleeping()) SettleDown();
+    }
+
+    // The ground brakes it, so it lands with some weight and doesn't keep rolling.
+    private void SettleDown()
+    {
+        bool touching = Time.time - lastTouch < TouchMemory;
+        if (touching) rollTime += Time.fixedDeltaTime;
+
+        // Braking harder the longer it rolls, or it would never stop on a slope.
+        body.linearDamping = touching ? landingDrag * (1f + rollTime) : airDrag;
+        body.angularDamping = touching ? landingSpinDrag * (1f + rollTime) : airSpinDrag;
+        if (touching)
+        {
+            float rebound = Vector3.Dot(body.linearVelocity, touchNormal);
+            if (rebound > 0f) body.linearVelocity -= touchNormal * (rebound * landingSoftness);
+        }
+
+        bool slow = touching && body.linearVelocity.sqrMagnitude < RestSpeed * RestSpeed && body.angularVelocity.sqrMagnitude < RestSpin * RestSpin;
+        restTimer = slow ? restTimer + Time.fixedDeltaTime : 0f;
+        if (restTimer < RestTime) return;
+        restTimer = 0f;
+        body.linearVelocity = body.angularVelocity = Vector3.zero;
+        body.Sleep();
+    }
+
+    private void OnCollisionStay(Collision collision) => Touch(collision);
+
+    private void Touch(Collision collision)
+    {
+        lastTouch = Time.time;
+        touchNormal = collision.GetContact(0).normal;
+        if (collision.rigidbody != null) rollTime = 0f;
     }
 
     // Taken in hand: no physics, and nothing can bump into it.
@@ -112,6 +168,8 @@ public class ThrowableItem : MonoBehaviour
     {
         IsHeld = false;
         releaseTime = Time.time;
+        lastTouch = -1f;
+        rollTime = 0f;
         transform.position = position;
         body.position = position;
         body.rotation = transform.rotation;
@@ -168,6 +226,7 @@ public class ThrowableItem : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
+        Touch(collision);
         float speed = collision.relativeVelocity.magnitude;
         if (IsHeld || stuck || speed < SlowestSound) return;
         PlayImpact(speed);
@@ -175,6 +234,8 @@ public class ThrowableItem : MonoBehaviour
         // Walking into it is not a throw.
         if (collision.rigidbody != null) return;
         if (sticksInGround && speed >= SlowestStick && TryStick(collision)) return;
+
+        if (speed > HardLanding) body.angularVelocity *= 1f - landingSpinLoss;
 
         if (wildness > 0f)
         {

@@ -111,21 +111,15 @@ public static class GearSetup
 
     private static GameObject StickPrefab() => GetOrCreatePrefab("WalkingStick_A", "SM_WalkingStick_A", root =>
     {
-        CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
-        capsule.radius = 0.07f;
-        capsule.height = 2.2f;
-        capsule.center = Vector3.zero;
-        capsule.sharedMaterial = BounceMaterial("PM_WalkingStick", 0.3f, 0.6f);
-
+        root.AddComponent<BoxCollider>();
         ThrowableItem item = AddThrowable(root, 0.7f, 0.4f);
         item.itemName = "walking stick";
         item.holdPosition = new Vector3(0.7f, -0.5f, 1.3f);
         item.pointDistance = 1.1f;
         item.holdAngles = new Vector3(14f, 0f, 6f);
         item.throwSpeed = new Vector2(6f, 20f);
-        item.spin = 620f;
-        item.sticksInGround = true;
         item.startsStuck = true;
+        SetStickPhysics(root);
     });
 
     private static GameObject ConePrefab() => GetOrCreatePrefab("PineCone_Big", "SM_PineCone_Big", root =>
@@ -133,16 +127,69 @@ public static class GearSetup
         MeshCollider hull = root.AddComponent<MeshCollider>();
         hull.sharedMesh = root.GetComponentInChildren<MeshFilter>().sharedMesh;
         hull.convex = true;
-        hull.sharedMaterial = BounceMaterial("PM_PineCone", 0.6f, 0.5f);
 
         ThrowableItem item = AddThrowable(root, 0.6f, 0.15f);
         item.itemName = "giant pine cone";
         item.holdPosition = new Vector3(0.55f, -0.5f, 1.15f);
         item.holdAngles = new Vector3(-20f, 0f, -15f);
         item.throwSpeed = new Vector2(5f, 17f);
-        item.spin = 420f;
-        item.wildness = 0.16f;
+        SetConePhysics(root);
     });
+
+    // ------------------------------------------------------------------
+    // How the stick and the pine cone land
+    // ------------------------------------------------------------------
+
+    // Setup Backpack And Items leaves existing prefabs alone, so this is separate.
+    [MenuItem("Trailhead/Reset Stick And Pine Cone Physics")]
+    public static void ResetPhysics()
+    {
+        ChangePrefab("WalkingStick_A", SetStickPhysics);
+        ChangePrefab("PineCone_Big", SetConePhysics);
+        Debug.Log("[Gear] The stick and the pine cone land the way they were tuned again.");
+    }
+
+    // A box instead of a capsule: a real stick is never perfectly round, so it doesn't roll forever.
+    private static void SetStickPhysics(GameObject root)
+    {
+        CapsuleCollider old = root.GetComponent<CapsuleCollider>();
+        if (old != null) Object.DestroyImmediate(old);
+        BoxCollider box = root.GetComponent<BoxCollider>();
+        if (box == null) box = root.AddComponent<BoxCollider>();
+        box.center = Vector3.zero;
+        box.size = new Vector3(0.12f, 2.2f, 0.12f);
+        box.sharedMaterial = BounceMaterial("PM_WalkingStick", 0.03f, 0.7f);
+
+        ThrowableItem item = root.GetComponent<ThrowableItem>();
+        item.spin = 200f;
+        item.landingDrag = 1.5f;
+        item.landingSpinDrag = 3f;
+        item.landingSpinLoss = 0.6f;
+        item.sticksInGround = false;
+    }
+
+    private static void SetConePhysics(GameObject root)
+    {
+        root.GetComponent<MeshCollider>().sharedMaterial = BounceMaterial("PM_PineCone", 0.05f, 0.8f);
+        root.GetComponent<Rigidbody>().mass = 0.35f;
+
+        ThrowableItem item = root.GetComponent<ThrowableItem>();
+        item.spin = 300f;
+        item.landingDrag = 1.6f;
+        item.landingSpinDrag = 3.5f;
+        item.landingSpinLoss = 0.7f;
+        item.wildness = 0f;
+    }
+
+    private static void ChangePrefab(string name, System.Action<GameObject> change)
+    {
+        string path = $"{PrefabFolder}/{name}.prefab";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
+        GameObject contents = PrefabUtility.LoadPrefabContents(path);
+        change(contents);
+        PrefabUtility.SaveAsPrefabAsset(contents, path);
+        PrefabUtility.UnloadPrefabContents(contents);
+    }
 
     private static GameObject LighterPrefab() => GetOrCreatePrefab("Lighter_A", "SM_Lighter_A", root =>
     {
@@ -323,12 +370,16 @@ public static class GearSetup
     {
         string path = $"Assets/Materials/{name}.physicMaterial";
         PhysicsMaterial material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
-        if (material != null) return material;
-        material = new PhysicsMaterial(name)
+        if (material == null)
         {
-            bounciness = bounce, dynamicFriction = friction, staticFriction = friction, bounceCombine = PhysicsMaterialCombine.Maximum,
-        };
-        AssetDatabase.CreateAsset(material, path);
+            material = new PhysicsMaterial(name);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.bounciness = bounce;
+        material.dynamicFriction = material.staticFriction = friction;
+        material.bounceCombine = PhysicsMaterialCombine.Maximum;
+        EditorUtility.SetDirty(material);
+        AssetDatabase.SaveAssetIfDirty(material);
         return material;
     }
 

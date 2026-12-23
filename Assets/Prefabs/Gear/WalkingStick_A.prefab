@@ -9,10 +9,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2323431046651023559}
-  - component: {fileID: 5625203716621565512}
   - component: {fileID: 6152775892158744272}
   - component: {fileID: 8145070057314694983}
   - component: {fileID: 4697017313436284335}
+  - component: {fileID: 7574210144902701233}
   m_Layer: 0
   m_Name: WalkingStick_A
   m_TagString: Untagged
@@ -36,29 +36,6 @@ Transform:
   - {fileID: 2972952966443573593}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!136 &5625203716621565512
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5337588089581177884}
-  m_Material: {fileID: 13400000, guid: d1b64461387fa804ab8e692d8bd3dbb6, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.07
-  m_Height: 2.2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &6152775892158744272
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -202,9 +179,13 @@ MonoBehaviour:
   holdPosition: {x: 0.7, y: -0.5, z: 1.3}
   holdAngles: {x: 14, y: 0, z: 6}
   throwSpeed: {x: 6, y: 20}
-  spin: 620
+  spin: 200
+  landingDrag: 1.5
+  landingSpinDrag: 3
+  landingSpinLoss: 0.6
+  landingSoftness: 0.4
   wildness: 0
-  sticksInGround: 1
+  sticksInGround: 0
   pointDistance: 1.1
   startsStuck: 1
   impactClips:
@@ -217,6 +198,27 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d4c16feab3a9d874babf0a3311c7acfb, type: 3}
   - {fileID: 8300000, guid: 18b246eb90c4b624299eaa6fc31aadb6, type: 3}
   impactVolume: 0.6
+--- !u!65 &7574210144902701233
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5337588089581177884}
+  m_Material: {fileID: 13400000, guid: d1b64461387fa804ab8e692d8bd3dbb6, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.12, y: 2.2, z: 0.12}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &3371143907217589938
 PrefabInstance:
   m_ObjectHideFlags: 0

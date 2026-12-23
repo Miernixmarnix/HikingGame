@@ -66,6 +66,22 @@ public class CameraController : MonoBehaviour
     public Vector3 EffectAngles { get; set; }      // degrees: x = nod, y = shake head, z = tilt
     public float EffectFieldOfView { get; set; }   // degrees added to the player's own setting
 
+    // A quick jolt that springs back, in degrees like EffectAngles. The knife uses it for a hit.
+    public void Kick(Vector3 angles) => kickSpeed += angles * (KickSpring * 2.7f);
+
+    private const float KickSpring = 26f;
+    private Vector3 kick, kickSpeed;
+
+    private void EaseKick()
+    {
+        for (float left = Mathf.Min(Time.deltaTime, 0.1f); left > 0f; left -= 0.01f)
+        {
+            float step = Mathf.Min(left, 0.01f);
+            kickSpeed -= (kick * (KickSpring * KickSpring) + kickSpeed * (2f * KickSpring)) * step;
+            kick += kickSpeed * step;
+        }
+    }
+
     // True while a story moment decides where the player looks.
     public bool LookLocked { get; set; }
 
@@ -134,13 +150,14 @@ public class CameraController : MonoBehaviour
         }
 
         HandleHeadBob();
+        EaseKick();
         transform.localPosition = headPosition + EffectOffset;
         ApplyRotation();
     }
 
     private void ApplyRotation()
     {
-        transform.localRotation = Quaternion.Euler(pitch, 0f, 0f) * Quaternion.Euler(EffectAngles);
+        transform.localRotation = Quaternion.Euler(pitch, 0f, 0f) * Quaternion.Euler(EffectAngles + kick);
     }
 
     // --- Cursor lock: PauseMenu frees the cursor while it is open ---

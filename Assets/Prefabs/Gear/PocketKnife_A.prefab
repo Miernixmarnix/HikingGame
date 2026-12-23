@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 147197420530290260}
   - component: {fileID: 5509775630440906462}
   - component: {fileID: 4129203593400317145}
+  - component: {fileID: 2160939428973025582}
   m_Layer: 0
   m_Name: PocketKnife_A
   m_TagString: Untagged
@@ -199,7 +200,7 @@ MonoBehaviour:
   canBeThrown: 0
   stackable: 0
   returnsToItsPlace: 1
-  useHelp: 
+  useHelp: Left mouse to cut
   holdPosition: {x: 0.42, y: -0.32, z: 0.85}
   holdAngles: {x: 326, y: 217, z: 217}
   throwSpeed: {x: 5, y: 17}
@@ -222,6 +223,52 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d4c16feab3a9d874babf0a3311c7acfb, type: 3}
   - {fileID: 8300000, guid: 18b246eb90c4b624299eaa6fc31aadb6, type: 3}
   impactVolume: 0.25
+--- !u!114 &2160939428973025582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2690853301316080451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75d3812ccefc50a4f9e8c166f372c085, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Knife
+  windUp: 0.1
+  strike: 0.075
+  hitPause: 0.055
+  recover: 0.29
+  reach: 2.3
+  forgiveness: 0.1
+  cameraKick: 1.1
+  treeShake: 0.028
+  logShake: 0.012
+  nudge: 0.35
+  markSeconds: 15
+  maxMarks: 24
+  markSize: {x: 0.27, y: 0.085}
+  markMaterial: {fileID: 2100000, guid: 77301c03fbc9cb94d95e1e498185846a, type: 2}
+  chips: {fileID: 7154546707940702545, guid: 72cd7a916517a5a43b65307dc8d8a153, type: 3}
+  chipCount: 11
+  leaves: {fileID: 5228185012050552937, guid: 91724eca9fb203b4f967678581670b85, type: 3}
+  leafCount: 9
+  chopClips:
+  - {fileID: 8300000, guid: caf926209a55cba44832ec7cbaa4258a, type: 3}
+  - {fileID: 8300000, guid: cc7823bdf78c4344ab56534370bd42c5, type: 3}
+  - {fileID: 8300000, guid: 7a2f8373470c13c48b4f7ebec026097a, type: 3}
+  - {fileID: 8300000, guid: 26d4d9cde16d8ad48a0b85af76eff365, type: 3}
+  swingClips:
+  - {fileID: 8300000, guid: 2a47488edb08943418dfd59e12792e22, type: 3}
+  - {fileID: 8300000, guid: 845a23ef00a9f184d9a3e41ee85fe2e5, type: 3}
+  - {fileID: 8300000, guid: d07902185392e394dbbc86f08765e260, type: 3}
+  tapClips:
+  - {fileID: 8300000, guid: e66b4b726e004834d883219b5e4aaaa2, type: 3}
+  - {fileID: 8300000, guid: 730c58712aa64ef4b8f7c6d40bb51f47, type: 3}
+  rustleClips:
+  - {fileID: 8300000, guid: 8c656bed6ced42b4886857ce5c6652c2, type: 3}
+  - {fileID: 8300000, guid: d50097f80a9ad2b4e9bff743a6a1fccb, type: 3}
+  volume: 0.75
 --- !u!1001 &8305553610238912400
 PrefabInstance:
   m_ObjectHideFlags: 0

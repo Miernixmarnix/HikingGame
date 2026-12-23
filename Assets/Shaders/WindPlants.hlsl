@@ -4,6 +4,10 @@
 
 #include "Wind.hlsl"
 
+// Trees that the knife just hit (see WoodShake.cs): x and z of the foot, and how far it leans now.
+float4 _TrailheadShakes[4];
+float _TrailheadShakeCount;
+
 float3 SwayInWind(float3 positionOS, float2 uv)
 {
     float3 origin = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
@@ -32,6 +36,14 @@ float3 SwayInWind(float3 positionOS, float2 uv)
     float time = _Time.y * _TrailheadWind.w;
     float3 q = p * 1.1;
     move += flutter * _TrailheadWind.z * float3(sin(time * 2.3 + q.y + q.z + phase), 0.6 * sin(time * 1.9 + q.x + q.z), sin(time * 2.1 + q.x + q.y));
+
+#ifndef _SMALL_PLANT
+    for (int i = 0; i < (int)_TrailheadShakeCount; i++)
+    {
+        float2 away = _TrailheadShakes[i].xy - origin.xz;
+        if (dot(away, away) < 0.0025) move.xz += _TrailheadShakes[i].zw * (max(height, 0) * (0.6 + 0.06 * max(height, 0)));
+    }
+#endif
 
     // Along a curve instead of straight sideways, so the tree doesn't get longer.
     move.y -= 0.5 * dot(move.xz, move.xz) / max(height, 0.5);

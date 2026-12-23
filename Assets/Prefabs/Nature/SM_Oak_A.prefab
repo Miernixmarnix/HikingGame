@@ -63,6 +63,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 35effcfc9bd7e1b46b277e92d4f6bd76, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1641765356966890866}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 35effcfc9bd7e1b46b277e92d4f6bd76, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 863273556579461530}
   m_SourcePrefab: {fileID: 100100000, guid: 35effcfc9bd7e1b46b277e92d4f6bd76, type: 3}
 --- !u!1 &1664997582381792217 stripped
 GameObject:
@@ -92,3 +95,20 @@ CapsuleCollider:
   m_Height: 9.842004
   m_Direction: 1
   m_Center: {x: 0, y: 4.6210017, z: 0}
+--- !u!114 &863273556579461530
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1664997582381792217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 345b9e9bfe4621f4aa00bacd7d402c27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Choppable
+  isTree: 1
+  leafColor: {r: 0.3529412, g: 0.41960785, b: 0.27058825, a: 1}
+  needles: 0
+  crownHeight: 4.0598664
+  crownRadius: 2

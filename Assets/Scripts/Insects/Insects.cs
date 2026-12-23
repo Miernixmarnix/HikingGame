@@ -184,6 +184,8 @@ public class Insects : MonoBehaviour
     {
         Batch batch = batches[(int)kind];
         if (batch.count >= MaxDrawn || scale <= 0.0001f) return;
+        // On a tree that shakes, they shake along.
+        position += WoodShake.OffsetAt(position);
         batch.places[batch.count] = Matrix4x4.TRS(position, rotation, Vector3.one * (scale * size));
         batch.poses[batch.count] = new Vector4(legs, wings, cover, 0f);
         batch.tints[batch.count] = tint.linear;

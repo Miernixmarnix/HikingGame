@@ -157,7 +157,8 @@ public static class StartForestBuilder
 
         foreach (Transform t in root.GetComponentsInChildren<Transform>())
         {
-            if (t.GetComponentInParent<PushableLog>() != null) continue;
+            // Logs and stumps shake when the knife hits them, and loose logs roll.
+            if (t.GetComponentInParent<PushableLog>() != null || t.GetComponentInParent<Choppable>() != null) continue;
             // Trees and plants sway in the wind, and a static one can't.
             if (t.TryGetComponent(out Renderer renderer) && WindSetup.Sways(renderer)) continue;
             GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);

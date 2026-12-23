@@ -66,6 +66,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 97bd5eddd0bd72d449703e3d5a876af7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1603128400250988524}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 97bd5eddd0bd72d449703e3d5a876af7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5600240593600672503}
   m_SourcePrefab: {fileID: 100100000, guid: 97bd5eddd0bd72d449703e3d5a876af7, type: 3}
 --- !u!1 &5542916872383298609 stripped
 GameObject:
@@ -107,3 +110,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 2
+--- !u!114 &5600240593600672503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5542916872383298609}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 345b9e9bfe4621f4aa00bacd7d402c27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Choppable
+  isTree: 0
+  leafColor: {r: 0, g: 0, b: 0, a: 0}
+  needles: 0
+  crownHeight: 3
+  crownRadius: 1.5

@@ -163,7 +163,7 @@ public static class ClippingFixer
             if (((1 << filter.gameObject.layer) & groundMask) != 0) continue;
             if (filter.GetComponentInParent<TrailOutput>(true) != null && filter.name == "Path") continue;
             if (filter.GetComponentInParent<StartForestOutput>(true) != null && filter.name == "Path") continue;
-            if (filter.GetComponent<DistantScenery>() != null) continue;
+            if (filter.GetComponent<DistantScenery>() != null || filter.name == "Light Shafts") continue;
 
             NatureScatterer owner = filter.GetComponentInParent<NatureScatterer>(true);
             GameObject go = owner != null ? PrefabUtility.GetNearestPrefabInstanceRoot(filter.gameObject) : filter.gameObject;

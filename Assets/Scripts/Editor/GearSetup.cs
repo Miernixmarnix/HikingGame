@@ -16,22 +16,16 @@ using UnityEngine.UI;
 // Run it in the day scene and in the night scene. Every item has the same save id in both, so what
 // the player carries comes along, and what they left behind lies at its usual place again.
 //
-// The trees stand in their own group instead of under a scatterer, so Scatter, Build Trail and Fix
-// Clipping Props never move them.
+// The pine cone trees have their own tool, ConeTreeSetup, which this runs when there are none yet.
+// They don't stand under a scatterer, so Scatter, Build Trail and Fix Clipping Props never move them.
 public static class GearSetup
 {
     internal const string ModelFolder = "Assets/Models/Gear";
     private const string PrefabFolder = "Assets/Prefabs/Gear";
-    private const string ConeTreeName = "SM_PineCones_A";
-    private const string TreeGroupName = "PineConeTrees";
     internal const string IconFolder = "Assets/Textures/Icons";
     private const string LighterMaterialPath = "Assets/Materials/M_Lighter.mat";
     private const string ImpactFolder = "Assets/Audio/Footsteps/Later/Jump/Dirt";
 
-    private const float MaxTreeSlope = 24f;
-    private const float TreeTrailClearance = 4.5f; // from the middle of the path to the trunk
-    private const float TreeSpawnClearance = 7f;
-    private const float SearchRadius = 12f;
 
     // Where things go, seen from the player's starting spot: x = to the right, y = ahead.
     private static readonly Vector2 BackpackSpot = new Vector2(0.4f, 12.8f);
@@ -49,12 +43,6 @@ public static class GearSetup
     private static readonly Vector2 LighterSpot = new Vector2(4.5f, 11.5f);
     private static readonly Vector2 OldLighterSpot = new Vector2(1.52f, -10.8f); // in world space (x, z)
     private const string KnifeMaterialPath = "Assets/Materials/M_PocketKnife.mat";
-
-    private static readonly Vector3[] TreeSpots = // z = size
-    {
-        new Vector3(5.5f, 15f, 1f), new Vector3(-7f, 15f, 1.12f), new Vector3(10f, 9f, 0.92f), new Vector3(-13f, 9f, 1.05f),
-        new Vector3(9f, 23f, 1.15f), new Vector3(-20f, 1f, 1.1f), new Vector3(-22f, -10f, 0.95f), new Vector3(-9f, -13f, 1.05f),
-    };
 
     [MenuItem("Trailhead/Setup Backpack And Items")]
     public static void Setup()
@@ -430,6 +418,7 @@ public static class GearSetup
         GameObject lighterPrefab = WithIcon(LighterPrefab(), new Vector3(-12f, 25f, -8f)), knifePrefab = WithIcon(KnifePrefab(), new Vector3(0f, 0f, 40f));
         foreach (string name in SaveIds.Keys) GiveSaveId(name);
         ChangePrefab("PocketKnife_A", AddKnifeGlow);
+        ChangePrefab("PineCone_Big", root => root.GetComponent<ThrowableItem>().stackable = true);
         ItemActionSetup.Setup();
         Physics.SyncTransforms();
 
@@ -445,7 +434,7 @@ public static class GearSetup
         {
             PlaceItem(stickPrefab, player, StickSpot, 0.9f, out _).rotation = Quaternion.Euler(7f, player.eulerAngles.y, -9f);
         }
-        if (!items.Any(i => PrefabUtility.GetCorrespondingObjectFromSource(i.gameObject) == conePrefab))
+        if (!items.Any(i => IsFrom(i, conePrefab) && !i.saveId.Contains('#')))
         {
             PlaceItem(conePrefab, player, ConeSpot, 0.36f, out _).rotation = Quaternion.Euler(75f, player.eulerAngles.y + 40f, 0f);
         }
@@ -454,7 +443,7 @@ public static class GearSetup
         PlaceKnife(knifePrefab, items.FirstOrDefault(i => IsFrom(i, knifePrefab)), player);
         PlaceLighter(lighterPrefab, items.FirstOrDefault(i => IsFrom(i, lighterPrefab)), player, night);
 
-        if (GameObject.Find(TreeGroupName) == null && !night) PlaceTrees(player);
+        if (GameObject.Find("PineConeTrees") == null && Object.FindAnyObjectByType<StartForestOutput>() != null) ConeTreeSetup.Setup();
     }
 
     private static bool IsFrom(ThrowableItem item, GameObject prefab) => PrefabUtility.GetCorrespondingObjectFromSource(item.gameObject) == prefab;
@@ -563,55 +552,6 @@ public static class GearSetup
         Undo.RegisterCreatedObjectUndo(item, "Setup Gear");
         item.transform.position = hit.point + Vector3.up * height;
         return item.transform;
-    }
-
-    private static void PlaceTrees(Transform player)
-    {
-        UseSharedMaterial($"{KitPrefabBuilder.KitModelsFolder}/{ConeTreeName}.fbx");
-        KitPrefabBuilder.BuildPrefabs();
-        KitPrefabBuilder.EnsureColliders();
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabBuilder.GetPrefabPath(ConeTreeName));
-
-        GameObject group = new GameObject(TreeGroupName);
-        Undo.RegisterCreatedObjectUndo(group, "Setup Gear");
-        int placed = 0;
-        foreach (Vector3 wish in TreeSpots)
-        {
-            GameObject tree = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group.transform);
-            tree.transform.localScale = Vector3.one * wish.z;
-            tree.transform.rotation = Quaternion.Euler(0f, placed * 137f, 0f);
-            if (MoveToFreeSpot(tree, FromPlayer(player, wish), player.position)) placed++;
-            else Object.DestroyImmediate(tree);
-        }
-        Debug.Log($"[Gear] Placed {placed} of {TreeSpots.Length} pine cone trees.");
-    }
-
-    // Rings around the wished spot, nearest first.
-    private static bool MoveToFreeSpot(GameObject tree, Vector3 wish, Vector3 start)
-    {
-        TrailOutput trail = Object.FindAnyObjectByType<TrailOutput>();
-        Bounds[] others = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include)
-            .Where(r => !r.transform.IsChildOf(tree.transform) && r.gameObject.layer != LayerMask.NameToLayer("Ground"))
-            .Where(r => r.name != "Path" && r.name != "Light Shafts" && r.GetComponent<DistantScenery>() == null)
-            .Select(r => r.bounds).ToArray();
-
-        for (float radius = 0f; radius <= SearchRadius; radius += 1f)
-        {
-            int steps = Mathf.Max(1, Mathf.CeilToInt(radius * 4f));
-            for (int s = 0; s < steps; s++)
-            {
-                float angle = s * Mathf.PI * 2f / steps;
-                Vector3 spot = wish + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-                if (!Ground(spot, out RaycastHit hit) || Vector3.Angle(hit.normal, Vector3.up) > MaxTreeSlope) continue;
-                if (Flat(hit.point, start) < TreeSpawnClearance) continue;
-                if (trail != null && trail.route.Any(p => Flat(p, hit.point) < TreeTrailClearance)) continue;
-
-                tree.transform.position = hit.point - Vector3.up * 0.1f;
-                Bounds bounds = tree.GetComponentInChildren<MeshRenderer>().bounds;
-                if (!others.Any(bounds.Intersects)) return true;
-            }
-        }
-        return false;
     }
 
     private static Vector3 FromPlayer(Transform player, Vector2 spot)

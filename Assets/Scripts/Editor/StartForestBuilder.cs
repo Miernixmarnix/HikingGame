@@ -44,8 +44,8 @@ public static class StartForestBuilder
     private static readonly Vector2 Backpack = new Vector2(-17.25f, -16.8f);
     private static readonly Vector2 Pickups = new Vector2(1.5f, -11f);
 
-    // x, y, z, size. The night scene was made before the pine cone trees, so it gets its own.
-    private static readonly Vector4[] ConeTrees =
+    // x, y, z, size. Big pines around the start; Trailhead > Setup Pine Cone Trees hangs cones in one of them.
+    internal static readonly Vector4[] StartPines =
     {
         new Vector4(-13.45f, -5.87f, -20.88f, 1.00f), new Vector4(-17.70f, -4.95f, -9.12f, 1.12f), new Vector4(-17.57f, -6.89f, -27.15f, 0.92f), new Vector4(-25.38f, -5.16f, -5.52f, 1.05f),
         new Vector4(-4.74f, -4.05f, -21.46f, 1.15f), new Vector4(-35.28f, -5.11f, -1.65f, 1.10f), new Vector4(-46.30f, -3.64f, -3.50f, 0.95f), new Vector4(-44.71f, -5.36f, -16.75f, 1.05f),
@@ -145,7 +145,7 @@ public static class StartForestBuilder
         undergrowthParent = NewGroup("Undergrowth", root.transform);
         logParent = NewGroup("Logs", root.transform);
 
-        if (GameObject.Find("PineConeTrees") == null) PlaceConeTrees();
+        PlaceStartPines();
         CloseDeadEnd(root.transform, meshName + "Walls");
         int logs = PlaceLogs();
         // The trees that hide the mountains go first, while there is still room for tall ones.
@@ -165,6 +165,8 @@ public static class StartForestBuilder
         }
 
         Undo.RegisterCreatedObjectUndo(root, "Build Start Forest");
+        Physics.SyncTransforms();
+        if (GameObject.Find("PineConeTrees") != null) ConeTreeSetup.Setup(); // one of its trees was in the old forest
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(root.scene);
 
@@ -283,14 +285,14 @@ public static class StartForestBuilder
         things.Add(new Thing { foot = go.transform.position, size = size, radii = Profile(name), solid = solids[name] });
     }
 
-    private static void PlaceConeTrees()
+    private static void PlaceStartPines()
     {
-        for (int i = 0; i < ConeTrees.Length; i++)
+        for (int i = 0; i < StartPines.Length; i++)
         {
-            GameObject tree = NewProp("SM_PineCones_A", treeParent);
-            tree.transform.SetPositionAndRotation(ConeTrees[i], Quaternion.Euler(0f, i * 137f, 0f));
-            tree.transform.localScale = Vector3.one * ConeTrees[i].w;
-            things.Add(new Thing { foot = tree.transform.position, size = ConeTrees[i].w, radii = Profile("SM_PineCones_A"), solid = solids["SM_PineCones_A"] });
+            GameObject tree = NewProp("SM_Pine_B", treeParent);
+            tree.transform.SetPositionAndRotation(StartPines[i], Quaternion.Euler(0f, i * 137f, 0f));
+            tree.transform.localScale = Vector3.one * StartPines[i].w;
+            things.Add(new Thing { foot = tree.transform.position, size = StartPines[i].w, radii = Profile("SM_Pine_B"), solid = solids["SM_Pine_B"] });
         }
     }
 

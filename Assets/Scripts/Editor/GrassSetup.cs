@@ -46,7 +46,7 @@ public static class GrassSetup
         if (forest != null) paths.AddRange(forest.backPath.Select(Flat));
         Vector2 start = Flat(player.transform.position);
         paths.Add(start);
-        List<Vector2> items = Object.FindObjectsByType<ThrowableItem>().Select(i => Flat(i.transform.position))
+        List<Vector2> items = Object.FindObjectsByType<ThrowableItem>().Where(i => i.GetComponent<HangingCone>() == null).Select(i => Flat(i.transform.position))
             .Concat(Object.FindObjectsByType<Pickup>().Select(p => Flat(p.transform.position))).ToList();
 
         Color32[] palette = ReadPalette();

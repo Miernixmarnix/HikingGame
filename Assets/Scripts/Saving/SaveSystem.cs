@@ -237,6 +237,8 @@ public class SaveSystem : MonoBehaviour
             foreach (SaveData.ThrowableState state in data.throwables)
             {
                 if (data.version < 1 && Array.IndexOf(MovedItems, state.id) >= 0) continue;
+                // Never touched: then it is where the scene has it, also after the scene was changed.
+                if (data.version >= 1 && !takenItems.Contains(state.id) && (state.stuck || !items.ContainsKey(state.id))) continue;
                 ThrowableItem item = Find(state.id);
                 if (item == null) continue;
                 item.Restore(state);

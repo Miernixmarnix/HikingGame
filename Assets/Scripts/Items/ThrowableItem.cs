@@ -173,6 +173,14 @@ public class ThrowableItem : MonoBehaviour
         foreach (Collider c in colliders) c.enabled = false;
     }
 
+    // Falls from where it was fixed.
+    public void Loosen()
+    {
+        if (!IsFixed) return;
+        body.position = transform.position;
+        SetStuck(false);
+    }
+
     // Into the inventory, out of sight.
     public void PutAway()
     {

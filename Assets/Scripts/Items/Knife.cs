@@ -156,6 +156,7 @@ public class Knife : ItemAction
 
         Vector3 away = Vector3.ProjectOnPlane(ray.direction, Vector3.up).normalized;
         if (body == null) WoodShake.Hit(wood, away * (wood.isTree ? treeShake : logShake));
+        if (wood.isTree) HangingCone.OnHit(wood);
         if (wood.isTree && wood.leafColor.a > 0f)
         {
             float size = wood.transform.lossyScale.x;

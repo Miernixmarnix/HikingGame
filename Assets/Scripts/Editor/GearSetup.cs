@@ -22,7 +22,7 @@ public static class GearSetup
     private const string PrefabFolder = "Assets/Prefabs/Gear";
     private const string ConeTreeName = "SM_PineCones_A";
     private const string TreeGroupName = "PineConeTrees";
-    private const string IconFolder = "Assets/Textures/Icons";
+    internal const string IconFolder = "Assets/Textures/Icons";
     private const string LighterMaterialPath = "Assets/Materials/M_Lighter.mat";
     private const string ImpactFolder = "Assets/Audio/Footsteps/Later/Jump/Dirt";
 
@@ -38,7 +38,7 @@ public static class GearSetup
 
     private static readonly Color SlotColor = new Color32(118, 82, 63, 255);
     private static readonly Color SelectedSlotColor = new Color32(74, 48, 40, 255);
-    private static readonly Vector2 MessagePosition = new Vector2(36f, 112f); // above the hotbar
+    private static readonly Vector2 MessagePosition = new Vector2(26f, 122f); // above the stamina bar and the hotbar
 
     // On the ground below the pink test boxes that used to be there, in world space (x, z).
     private static readonly Vector2 LighterSpot = new Vector2(1.52f, -10.8f);
@@ -582,7 +582,7 @@ public static class GearSetup
 
     // The inventory screen and the hotbar: a wooden board with rounded slots sunk into it, where the
     // selected slot is a darker brown. Replaces the ones from before.
-    private static void BuildSlots(InventoryUI screen)
+    internal static void BuildSlots(InventoryUI screen)
     {
         if (screen.panel != null) Undo.DestroyObjectImmediate(screen.panel);
         if (screen.hotbar != null) Undo.DestroyObjectImmediate(screen.hotbar);
@@ -606,8 +606,8 @@ public static class GearSetup
         board.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
         board.type = Image.Type.Sliced;
         RectTransform bar = board.rectTransform;
-        bar.anchorMin = bar.anchorMax = bar.pivot = Vector2.zero;
-        bar.anchoredPosition = new Vector2(11f, 8f);
+        bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
+        bar.anchoredPosition = new Vector2(0f, 14f);
         bar.sizeDelta = new Vector2(Inventory.HotbarSize * (slot + gap) - gap + edge * 2f, slot + edge * 2f);
 
         screen.hotbar = bar.gameObject;
@@ -618,7 +618,7 @@ public static class GearSetup
 
     // Drawn here instead of in an image editor: a rounded wooden board, or a slot sunk into it with
     // a shadow along its edge. The slot is nearly white, so the UI can tint it.
-    private static Sprite WoodSprite(string name, int size, float radius, bool sunken)
+    internal static Sprite WoodSprite(string name, int size, float radius, bool sunken)
     {
         string path = $"{IconFolder}/{name}.png";
         if (AssetDatabase.LoadAssetAtPath<Sprite>(path) != null) return AssetDatabase.LoadAssetAtPath<Sprite>(path);

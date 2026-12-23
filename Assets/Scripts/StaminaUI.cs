@@ -1,43 +1,70 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Attach this to any GameObject under your Canvas (an empty "StaminaUI" object works well).
-// It reads the player's current stamina every frame and updates a UI Image's fill amount
-// to visually represent it as a shrinking/growing bar.
+// The blue stamina bar at the bottom left. What was just used up stays visible for a moment as a
+// paler piece that then shrinks away, and the bar pulses softly when it is nearly empty.
+// Trailhead > Setup HUD makes it.
 public class StaminaUI : MonoBehaviour
 {
     [Header("References")]
-    // Drag the Player GameObject here so this script can read PlayerMovement.CurrentStamina.
-    // If left empty, Awake() will try to find one automatically and log a warning either way —
-    // so a lost/forgotten reference shows up immediately in the Console instead of the bar
-    // just silently doing nothing.
     public PlayerMovement player;
 
-    // Drag the stamina bar's FILL Image here — the child Image whose Image Type is set to
-    // "Filled" (NOT the background Image). This is the one whose fillAmount we control.
-    public Image staminaFillImage;
+    [Tooltip("Both lie in the same slot and are as wide as the stamina that is left.")]
+    public Image fill, trail;
 
-    private void Awake()
+    [Header("Look")]
+    public Color color = new Color32(70, 156, 232, 255);
+    public Color lowColor = new Color32(176, 222, 255, 255);
+
+    [Tooltip("Below this part of the full bar it starts to pulse.")]
+    [Range(0f, 1f)] public float lowAt = 0.25f;
+
+    [Tooltip("Seconds after using stamina before the pale piece starts to shrink.")]
+    public float trailDelay = 0.35f;
+
+    private const float FillSpeed = 14f;    // how quickly the bar follows the real value
+    private const float TrailSpeed = 0.55f; // full bars per second
+    private const float PulseSpeed = 7f;
+
+    private float shown, trailing, trailWait, pulse;
+    private float fullWidth, height;
+
+    private void Start()
     {
-        // Fall back to searching the scene if the reference wasn't wired up in the Inspector.
-        if (player == null)
-        {
-            player = FindFirstObjectByType<PlayerMovement>();
-            Debug.LogWarning("StaminaUI: 'player' was not assigned in the Inspector — found one automatically. Drag the Player object into the field to avoid relying on this.", this);
-        }
-
-        if (staminaFillImage == null)
-        {
-            Debug.LogError("StaminaUI: 'staminaFillImage' is not assigned — drag the stamina bar's fill Image into the field in the Inspector.", this);
-        }
+        Rect slot = ((RectTransform)fill.transform.parent).rect;
+        height = fill.rectTransform.rect.height;
+        fullWidth = slot.width - 2f * fill.rectTransform.anchoredPosition.x;
+        shown = trailing = Value;
     }
+
+    private float Value => player.CurrentStamina / player.maxStamina;
 
     private void Update()
     {
-        if (player == null || staminaFillImage == null) return;
+        float value = Value, before = shown;
+        shown = Mathf.Lerp(shown, value, 1f - Mathf.Exp(-FillSpeed * Time.deltaTime));
 
-        // Image.fillAmount expects a 0–1 value. Dividing current stamina by max stamina
-        // gives exactly that: 1 = full bar, 0 = empty bar.
-        staminaFillImage.fillAmount = player.CurrentStamina / player.maxStamina;
+        // It only starts to shrink once nothing more is being used.
+        bool draining = shown < before - 0.0001f;
+        trailWait = draining ? trailDelay : trailWait - Time.deltaTime;
+        if (!draining && trailWait <= 0f) trailing = Mathf.MoveTowards(trailing, shown, TrailSpeed * Time.deltaTime);
+        trailing = Mathf.Max(trailing, shown);
+
+        // Fades in and out of the pulse, so it never jumps.
+        float low = Mathf.InverseLerp(lowAt + 0.05f, lowAt - 0.05f, value);
+        pulse += Time.deltaTime * PulseSpeed;
+        fill.color = Color.Lerp(color, lowColor, low * (0.5f - 0.5f * Mathf.Cos(pulse)) * 0.8f);
+        if (low <= 0f) pulse = 0f;
+
+        Show(fill, shown);
+        Show(trail, trailing);
+    }
+
+    // The ends stay round until the bar is as short as it is high; then it fades out.
+    private void Show(Image bar, float value)
+    {
+        float width = fullWidth * value;
+        bar.rectTransform.sizeDelta = new Vector2(Mathf.Max(width, height), height);
+        bar.canvasRenderer.SetAlpha(Mathf.Clamp01(width / height));
     }
 }

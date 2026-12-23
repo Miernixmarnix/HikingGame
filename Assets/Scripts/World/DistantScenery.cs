@@ -21,10 +21,10 @@ public class DistantScenery : MonoBehaviour
     public Color fogColor = new Color(0.42f, 0.478f, 0.627f);
 
     [Tooltip("0 = perfectly clear. Higher hides the hills sooner.")]
-    [Range(0f, 0.02f)] public float fogAmount = 0.003f;
+    [Range(0f, 0.06f)] public float fogAmount = 0.003f;
 
     [Tooltip("Thicker fog low down in the forest, only while playing. 0 = the same fog everywhere.")]
-    [Range(0f, 0.03f)] public float valleyFogAmount = 0f;
+    [Range(0f, 0.06f)] public float valleyFogAmount = 0f;
 
     [Tooltip("Heights in meters between which the fog thins out from the valley amount to the normal amount.")]
     public Vector2 valleyFogHeights = new Vector2(15f, 50f);

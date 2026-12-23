@@ -81,8 +81,15 @@ public static class DayMoodSetup
             return;
         }
 
-        DayMood.Look old = mood.oldLook;
         Undo.RecordObjects(new Object[] { sun, sun.transform, scenery, volume }, "Restore Old Day Look");
+        PutBack(mood.oldLook, sun, scenery, volume);
+        Undo.DestroyObjectImmediate(mood.gameObject);
+        Finish(sun, scenery, volume);
+        Debug.Log("[Mood] The old day look is back. Save the scene to keep it.");
+    }
+
+    internal static void PutBack(DayMood.Look old, Light sun, DistantScenery scenery, Volume volume)
+    {
         sun.transform.rotation = old.sunRotation;
         sun.color = old.sunLight;
         sun.useColorTemperature = old.usesTemperature;
@@ -101,9 +108,6 @@ public static class DayMoodSetup
         scenery.Apply();
 
         volume.sharedProfile = old.profile;
-        Undo.DestroyObjectImmediate(mood.gameObject);
-        Finish(sun, scenery, volume);
-        Debug.Log("[Mood] The old day look is back. Save the scene to keep it.");
     }
 
     private static bool FindParts(out Light sun, out DistantScenery scenery, out Volume volume)
@@ -120,7 +124,7 @@ public static class DayMoodSetup
         return problem == null;
     }
 
-    private static DayMood.Look Capture(Light sun, DistantScenery scenery, Volume volume) => new DayMood.Look
+    internal static DayMood.Look Capture(Light sun, DistantScenery scenery, Volume volume) => new DayMood.Look
     {
         sunRotation = sun.transform.rotation, sunLight = sun.color, usesTemperature = sun.useColorTemperature,
         temperature = sun.colorTemperature, sunIntensity = sun.intensity, ambientIntensity = RenderSettings.ambientIntensity,
@@ -129,7 +133,7 @@ public static class DayMoodSetup
         mountains = scenery.mountainColor, horizonGlowHeight = scenery.horizonGlowHeight, profile = volume.sharedProfile,
     };
 
-    private static void Finish(Light sun, DistantScenery scenery, Volume volume)
+    internal static void Finish(Light sun, DistantScenery scenery, Volume volume)
     {
         foreach (Object changed in new Object[] { sun, sun.transform, scenery, volume }) PrefabUtility.RecordPrefabInstancePropertyModifications(changed);
         EditorUtility.SetDirty(scenery.skyMaterial);
@@ -179,7 +183,7 @@ public static class DayMoodSetup
         return profile;
     }
 
-    private static T Effect<T>(VolumeProfile profile) where T : VolumeComponent
+    internal static T Effect<T>(VolumeProfile profile) where T : VolumeComponent
     {
         if (profile.TryGet(out T effect)) return effect;
         effect = profile.Add<T>();

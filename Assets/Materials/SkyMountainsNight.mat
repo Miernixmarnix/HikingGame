@@ -27,13 +27,13 @@ Material:
     m_Floats:
     - _MountainHeight: 0.16
     - _Seed: 7
-    - _SkyBlend: 0.25
-    - _Stars: 1
+    - _SkyBlend: 0.4
+    - _Stars: 0
     m_Colors:
-    - _FogColor: {r: 0.08, g: 0.11, b: 0.2, a: 1}
-    - _MountainColor: {r: 0.05, g: 0.07, b: 0.13, a: 1}
-    - _SkyHorizon: {r: 0.12, g: 0.17, b: 0.3, a: 1}
-    - _SkyTop: {r: 0.035, g: 0.055, b: 0.13, a: 1}
-    - _SunColor: {r: 0.75, g: 0.82, b: 0.95, a: 1}
+    - _FogColor: {r: 0.355, g: 0.378, b: 0.37, a: 1}
+    - _MountainColor: {r: 0.23, g: 0.248, b: 0.248, a: 1}
+    - _SkyHorizon: {r: 0.365, g: 0.388, b: 0.38, a: 1}
+    - _SkyTop: {r: 0.165, g: 0.18, b: 0.19, a: 1}
+    - _SunColor: {r: 0.3, g: 0.32, b: 0.32, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

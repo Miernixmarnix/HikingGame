@@ -50,7 +50,9 @@ public class PauseMenu : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
 
-        if (!IsPaused) Pause();
+        // The first Escape only closes the inventory.
+        if (InventoryUI.IsOpen) InventoryUI.Current.Close();
+        else if (!IsPaused) Pause();
         else if (settingsPanel.activeSelf) ShowSettings(false);
         else Resume();
     }

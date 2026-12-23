@@ -9,15 +9,15 @@ using UnityEngine.UI;
 // PauseMenu object first.
 public static class PauseMenuSetup
 {
-    private static readonly Color Backdrop = new Color32(12, 20, 18, 170);
-    private static readonly Color PanelColor = new Color32(38, 56, 46, 255);
-    private static readonly Color PanelEdge = new Color32(24, 36, 30, 255);
-    private static readonly Color Cream = new Color32(255, 243, 214, 255);
-    private static readonly Color Orange = new Color32(236, 146, 62, 255);
-    private static readonly Color OrangeEdge = new Color32(168, 92, 32, 255);
-    private static readonly Color Moss = new Color32(74, 107, 82, 255);
-    private static readonly Color MossEdge = new Color32(48, 72, 55, 255);
-    private static readonly Color DarkText = new Color32(48, 28, 12, 255);
+    internal static readonly Color Backdrop = new Color32(12, 20, 18, 170);
+    internal static readonly Color PanelColor = new Color32(38, 56, 46, 255);
+    internal static readonly Color PanelEdge = new Color32(24, 36, 30, 255);
+    internal static readonly Color Cream = new Color32(255, 243, 214, 255);
+    internal static readonly Color Orange = new Color32(236, 146, 62, 255);
+    internal static readonly Color OrangeEdge = new Color32(168, 92, 32, 255);
+    internal static readonly Color Moss = new Color32(74, 107, 82, 255);
+    internal static readonly Color MossEdge = new Color32(48, 72, 55, 255);
+    internal static readonly Color DarkText = new Color32(48, 28, 12, 255);
 
     private const float PanelWidth = 640f;
     private const float ContentWidth = 520f;
@@ -225,7 +225,7 @@ public static class PauseMenuSetup
     }
 
     // A darker strip along the bottom, which makes flat shapes look like chunky blocks.
-    private static void AddEdge(Image image, Color color, float height)
+    internal static void AddEdge(Image image, Color color, float height)
     {
         Image edge = MakeImage("Edge", image.transform, color);
         edge.rectTransform.anchorMin = Vector2.zero;
@@ -234,7 +234,7 @@ public static class PauseMenuSetup
         edge.rectTransform.sizeDelta = new Vector2(0f, height);
     }
 
-    private static Text MakeText(string name, Transform parent, string content, int size, FontStyle style, TextAnchor alignment)
+    internal static Text MakeText(string name, Transform parent, string content, int size, FontStyle style, TextAnchor alignment)
     {
         Text text = MakeRect(name, parent).gameObject.AddComponent<Text>();
         text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -247,7 +247,7 @@ public static class PauseMenuSetup
         return text;
     }
 
-    private static Image MakeImage(string name, Transform parent, Color color)
+    internal static Image MakeImage(string name, Transform parent, Color color)
     {
         Image image = MakeRect(name, parent).gameObject.AddComponent<Image>();
         image.color = color;
@@ -255,21 +255,21 @@ public static class PauseMenuSetup
         return image;
     }
 
-    private static RectTransform MakeRect(string name, Transform parent)
+    internal static RectTransform MakeRect(string name, Transform parent)
     {
         GameObject go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         return (RectTransform)go.transform;
     }
 
-    private static void Stretch(RectTransform rect)
+    internal static void Stretch(RectTransform rect)
     {
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
-    private static void PlaceFromTop(RectTransform rect, float top, float width, float height)
+    internal static void PlaceFromTop(RectTransform rect, float top, float width, float height)
     {
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
         rect.anchoredPosition = new Vector2(0f, -top);

@@ -16,6 +16,9 @@ public class Pickup : MonoBehaviour
     // the scene is saved in the Editor (see PickupSaveIds), so there is no need to edit it.
     public string saveId;
 
+    // Shown on screen, after the E key, while the player looks at it.
+    public virtual string Prompt => "Pick up";
+
     // Raised when any pickup is collected, just before it disappears. SaveSystem listens to it.
     public static event Action<Pickup> Collected;
 
@@ -23,9 +26,15 @@ public class Pickup : MonoBehaviour
     // the player's inventory, then removes the object from the scene.
     public void CollectItem(Inventory inventory)
     {
-        if (inventory != null) inventory.AddItem(itemName);
+        if (inventory != null) GiveTo(inventory);
 
         Collected?.Invoke(this);
         Destroy(gameObject);
+    }
+
+    // What collecting does. BackpackPickup replaces this.
+    protected virtual void GiveTo(Inventory inventory)
+    {
+        inventory.AddItem(itemName);
     }
 }

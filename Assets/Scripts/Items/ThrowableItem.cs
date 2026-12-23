@@ -1,0 +1,193 @@
+using UnityEngine;
+
+// Something the player can hold and throw. Needs a Rigidbody and a Collider.
+// PlayerInteraction picks it up with E, and ItemHolder holds and throws it.
+[RequireComponent(typeof(Rigidbody))]
+public class ThrowableItem : MonoBehaviour
+{
+    [Tooltip("Used in the message on screen: \"Pick up ...\".")]
+    public string itemName = "item";
+
+    [Tooltip("Filled in automatically when the scene is saved (see PickupSaveIds).")]
+    public string saveId;
+
+    [Header("In hand")]
+    [Tooltip("Meters from the camera: right, up, forward.")]
+    public Vector3 holdPosition = new Vector3(0.5f, -0.45f, 1f);
+    public Vector3 holdAngles;
+
+    [Header("Throwing")]
+    [Tooltip("Meters per second for a quick click and for a fully charged throw.")]
+    public Vector2 throwSpeed = new Vector2(5f, 17f);
+
+    [Tooltip("End over end, in degrees per second at full charge.")]
+    public float spin = 500f;
+
+    [Header("Landing")]
+    [Tooltip("Kicks it in a random direction on every hard bounce. 0 = predictable.")]
+    public float wildness;
+
+    [Tooltip("Can land with its point in the ground and stay upright, like a spear.")]
+    public bool sticksInGround;
+
+    [Tooltip("Meters from the middle to the point. Only used when it can stick in the ground.")]
+    public float pointDistance = 0.75f;
+
+    [Tooltip("Begins planted in the ground.")]
+    public bool startsStuck;
+
+    public AudioClip[] impactClips;
+    [Range(0f, 1f)] public float impactVolume = 0.6f;
+
+    private const float SlowestSound = 1.2f;      // softer hits than this are silent, in m/s
+    private const float SlowestStick = 7f;
+    private const float SteepestStick = 55f;      // degrees from straight up
+    private const float StickDepth = 0.12f;
+    private const float FallLimit = 60f;          // this far below its start it comes back
+    private const float SoundPause = 0.12f;
+
+    private Rigidbody body;
+    private Collider[] colliders;
+    private AudioSource audioSource;
+    private AudioClip lastClip;
+    private Vector3 homePosition;
+    private Quaternion homeRotation;
+    private float nextSound;
+    private bool held;
+    private bool stuck;
+
+    // The player passes through it until it is clear of them, so a throw never bumps into them.
+    private Collider thrower;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody>();
+        body.maxAngularVelocity = 30f;
+        colliders = GetComponentsInChildren<Collider>();
+        audioSource = GetComponent<AudioSource>();
+        homePosition = transform.position;
+        homeRotation = transform.rotation;
+        SetStuck(startsStuck);
+    }
+
+    private void FixedUpdate()
+    {
+        if (held) return;
+
+        if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck);
+
+        if (thrower != null && !Overlaps(thrower.bounds)) IgnoreThrower(false);
+    }
+
+    // Taken in hand: no physics, and nothing can bump into it.
+    public void Hold()
+    {
+        held = true;
+        stuck = false;
+        IgnoreThrower(false);
+        if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
+        body.isKinematic = true;
+        body.interpolation = RigidbodyInterpolation.None;
+        foreach (Collider c in colliders) c.enabled = false;
+    }
+
+    public void Release(Vector3 position, Vector3 velocity, Vector3 angularVelocity, Collider player)
+    {
+        held = false;
+        transform.position = position;
+        body.position = position;
+        body.rotation = transform.rotation;
+        foreach (Collider c in colliders) c.enabled = true;
+        thrower = player;
+        IgnoreThrower(true);
+
+        body.isKinematic = false;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.linearVelocity = velocity;
+        body.angularVelocity = angularVelocity;
+    }
+
+    public SaveData.ThrowableState GetState()
+    {
+        return new SaveData.ThrowableState { id = saveId, position = transform.position, rotation = transform.rotation, stuck = stuck };
+    }
+
+    public void Restore(SaveData.ThrowableState state)
+    {
+        Place(state.position, state.rotation, state.stuck);
+    }
+
+    private void Place(Vector3 position, Quaternion rotation, bool isStuck)
+    {
+        if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
+        transform.SetPositionAndRotation(position, rotation);
+        body.position = position;
+        body.rotation = rotation;
+        SetStuck(isStuck);
+    }
+
+    private void SetStuck(bool value)
+    {
+        stuck = value;
+        body.isKinematic = value;
+    }
+
+    private void IgnoreThrower(bool ignore)
+    {
+        if (thrower == null) return;
+        foreach (Collider c in colliders) Physics.IgnoreCollision(c, thrower, ignore);
+        if (!ignore) thrower = null;
+    }
+
+    private bool Overlaps(Bounds bounds)
+    {
+        foreach (Collider c in colliders)
+        {
+            if (c.bounds.Intersects(bounds)) return true;
+        }
+        return false;
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        float speed = collision.relativeVelocity.magnitude;
+        if (held || stuck || speed < SlowestSound) return;
+        PlayImpact(speed);
+
+        // Walking into it is not a throw.
+        if (collision.rigidbody != null) return;
+        if (sticksInGround && speed >= SlowestStick && TryStick(collision)) return;
+
+        if (wildness > 0f)
+        {
+            Vector2 kick = Random.insideUnitCircle * (wildness * Mathf.Min(speed, 12f));
+            body.AddForce(new Vector3(kick.x, 0f, kick.y), ForceMode.VelocityChange);
+            body.AddTorque(Random.insideUnitSphere * (wildness * speed * 2f), ForceMode.VelocityChange);
+        }
+    }
+
+    private bool TryStick(Collision collision)
+    {
+        if (collision.gameObject.layer != LayerMask.NameToLayer("Ground")) return false;
+        ContactPoint contact = collision.GetContact(0);
+        Vector3 point = transform.position - transform.up * pointDistance;
+        if (Vector3.Distance(point, contact.point) > 0.3f) return false;
+        if (Vector3.Angle(transform.up, Vector3.up) > SteepestStick) return false;
+
+        body.linearVelocity = body.angularVelocity = Vector3.zero;
+        SetStuck(true);
+        transform.position += contact.point - point - transform.up * StickDepth;
+        return true;
+    }
+
+    private void PlayImpact(float speed)
+    {
+        if (audioSource == null || Time.time < nextSound) return;
+        AudioClip clip = RandomAudioUtility.PickRandomExcluding(impactClips, lastClip);
+        if (clip == null) return;
+        lastClip = clip;
+        nextSound = Time.time + SoundPause;
+        audioSource.pitch = Random.Range(0.9f, 1.15f);
+        audioSource.PlayOneShot(clip, impactVolume * Mathf.Clamp01(speed / 10f));
+    }
+}

@@ -31,6 +31,7 @@ public static class KitPrefabBuilder
         ("SM_Pine_A", ColliderShape.Trunk, 0.3f, null),
         ("SM_Pine_B", ColliderShape.Trunk, 0.4f, null),
         ("SM_Pine_C", ColliderShape.Trunk, 0.4f, null),
+        ("SM_PineCones_A", ColliderShape.Trunk, 0.4f, null),
         ("SM_TreeRound_A", ColliderShape.Trunk, 0.3f, null),
         ("SM_TreeRound_B", ColliderShape.Trunk, 0.4f, null),
         ("SM_TreeDead_A", ColliderShape.Trunk, 0.3f, null),

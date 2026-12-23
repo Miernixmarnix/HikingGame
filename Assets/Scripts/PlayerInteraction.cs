@@ -7,13 +7,19 @@ using UnityEngine.InputSystem;
 // needs to fire from wherever the player is actually looking, which is the camera, not the
 // player body.
 //
-// Handles "look at and pick up" interaction: pressing E fires a ray forward from the camera,
-// and if it hits an object with a Pickup component within range, collects it.
+// Handles "look at and press E" interaction: a ray goes forward from the camera, and E collects the
+// Pickup it hits, or takes the ThrowableItem it hits in hand. E also drops what is in hand.
 public class PlayerInteraction : MonoBehaviour
 {
     [Header("Interaction")]
     // How far, in meters, the player can reach to pick something up.
     public float interactionRange = 3f;
+
+    [Tooltip("How far beside an item, in meters, the player may aim and still pick it up.")]
+    public float aimForgiveness = 0.35f;
+
+    [Tooltip("Holds and throws things like the walking stick. Optional: without it they can't be picked up.")]
+    public ItemHolder itemHolder;
 
     [Header("Feedback")]
     // Drag the Player's PickupSound component here so a successful pickup plays a sound.
@@ -35,40 +41,64 @@ public class PlayerInteraction : MonoBehaviour
         }
     }
 
+    // What pressing E would do right now, e.g. "Pick up walking stick". Null when nothing is in
+    // reach. InteractionUI shows it.
+    public string Prompt { get; private set; }
+
     private void Update()
     {
-        Keyboard kb = Keyboard.current;
-        if (kb == null) return;
+        Prompt = null;
+        if (PauseMenu.IsPaused || InventoryUI.IsOpen) return;
 
-        if (kb.eKey.wasPressedThisFrame && !PauseMenu.IsPaused)
+        FindTarget(out Pickup pickup, out ThrowableItem throwable);
+        if (pickup != null) Prompt = pickup.Prompt;
+        else if (throwable != null) Prompt = $"Pick up {throwable.itemName}";
+
+        Keyboard kb = Keyboard.current;
+        if (kb == null || !kb.eKey.wasPressedThisFrame) return;
+
+        if (pickup != null)
         {
-            TryPickUp();
+            // Play the sound BEFORE collecting, because collecting destroys the object.
+            if (pickupSound != null) pickupSound.PlayRandomPickupSound();
+            pickup.CollectItem(inventory);
+        }
+        else if (throwable != null)
+        {
+            if (pickupSound != null) pickupSound.PlayRandomPickupSound();
+            itemHolder.PickUp(throwable);
+        }
+        else if (itemHolder != null)
+        {
+            itemHolder.Drop();
         }
     }
 
-    // Fires a ray straight out from the camera. If it hits something with a Pickup
-    // component within interactionRange, collects it.
-    private void TryPickUp()
+    // Looks for something to pick up: exactly where the player aims, or else right next to it, so
+    // thin things like a stick don't need perfect aim.
+    private void FindTarget(out Pickup pickup, out ThrowableItem throwable)
     {
-        Ray ray = new Ray(transform.position, transform.forward);
+        throwable = null;
+        pickup = null;
+        if (!Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, interactionRange)) return;
+        if (Check(hit.collider, out pickup, out throwable)) return;
 
-        // out RaycastHit hit gives us details about whatever the ray struck (if anything).
-        if (Physics.Raycast(ray, out RaycastHit hit, interactionRange))
+        float nearest = float.PositiveInfinity;
+        foreach (Collider other in Physics.OverlapSphere(hit.point, aimForgiveness))
         {
-            // GetComponent returns null if the object we hit isn't a Pickup — e.g. it's a wall
-            // or the ground — so this safely does nothing in that case.
-            Pickup pickup = hit.collider.GetComponent<Pickup>();
-            if (pickup != null)
-            {
-                // Play the sound BEFORE collecting — CollectItem() destroys the object, and
-                // playing first means we've already read whatever we need from it.
-                if (pickupSound != null)
-                {
-                    pickupSound.PlayRandomPickupSound();
-                }
-
-                pickup.CollectItem(inventory);
-            }
+            if (!Check(other, out Pickup otherPickup, out ThrowableItem otherThrowable)) continue;
+            float distance = (other.ClosestPoint(hit.point) - hit.point).sqrMagnitude;
+            if (distance >= nearest) continue;
+            nearest = distance;
+            pickup = otherPickup;
+            throwable = otherThrowable;
         }
+    }
+
+    private bool Check(Collider other, out Pickup pickup, out ThrowableItem throwable)
+    {
+        pickup = other.GetComponentInParent<Pickup>();
+        throwable = itemHolder != null && itemHolder.CanHold ? other.GetComponentInParent<ThrowableItem>() : null;
+        return pickup != null || throwable != null;
     }
 }

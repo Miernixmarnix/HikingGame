@@ -18,8 +18,23 @@ public class SaveData
 
     public List<ItemCount> items = new List<ItemCount>();
 
+    public bool hasBackpack;
+    public bool hasOpenedInventory;
+
+    // Where the things you can throw were left, for the scene above only.
+    public List<ThrowableState> throwables = new List<ThrowableState>();
+
     // Pickup.saveId of every pickup that is already gone from the world.
     public List<string> collectedPickups = new List<string>();
+
+    [Serializable]
+    public class ThrowableState
+    {
+        public string id;
+        public Vector3 position;
+        public Quaternion rotation;
+        public bool stuck;
+    }
 
     [Serializable]
     public class ItemCount

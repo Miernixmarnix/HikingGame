@@ -1,0 +1,129 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// Lives on the Main Camera. Keeps a ThrowableItem in the player's hand and throws it: hold the left
+// mouse button to charge, let go to throw. E drops it (see PlayerInteraction).
+public class ItemHolder : MonoBehaviour
+{
+    public PlayerMovement player;
+
+    [Tooltip("Seconds of holding the mouse button for the hardest throw.")]
+    public float chargeTime = 0.8f;
+
+    [Tooltip("How far the arm is pulled back at full charge, in meters.")]
+    public float pullBack = 0.3f;
+
+    [Tooltip("Degrees above where the player looks, so throws arc nicely.")]
+    public float throwLift = 6f;
+
+    private const float FollowSpeed = 18f;
+    private const float WallGap = 0.35f; // the item is let go this far in front of a wall
+
+    public ThrowableItem Held { get; private set; }
+
+    // 0 to 1, or 0 when no throw is being charged.
+    public float Charge { get; private set; }
+
+    // Story moments take control away from the player, and then nothing can be held either.
+    public bool CanHold => player.ControlFactor >= 1f;
+
+    private bool charging;
+    private Rigidbody playerBody;
+    private Collider playerCollider;
+
+    private void Awake()
+    {
+        playerBody = player.GetComponent<Rigidbody>();
+        playerCollider = player.GetComponent<Collider>();
+    }
+
+    public void PickUp(ThrowableItem item)
+    {
+        Drop();
+        Held = item;
+        item.Hold();
+    }
+
+    public void Drop()
+    {
+        if (Held != null) LetGo(transform.forward * 1.2f, Vector3.zero);
+    }
+
+    private void Update()
+    {
+        if (Held == null) return;
+        if (!CanHold)
+        {
+            Drop();
+            return;
+        }
+
+        Mouse mouse = Mouse.current;
+        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen)
+        {
+            StopCharging();
+            return;
+        }
+
+        if (mouse.leftButton.wasPressedThisFrame) charging = true;
+        if (!charging) return;
+
+        if (mouse.leftButton.isPressed) Charge = Mathf.Min(1f, Charge + Time.deltaTime / chargeTime);
+        else Throw();
+    }
+
+    // After the camera has moved, so the item doesn't lag behind the view.
+    private void LateUpdate()
+    {
+        if (Held == null) return;
+
+        Vector3 local = Held.holdPosition + Vector3.back * (pullBack * Charge);
+        if (Charge >= 1f) local += (Vector3)(Random.insideUnitCircle * 0.006f); // trembling with effort
+        Quaternion angles = Quaternion.Euler(Held.holdAngles) * Quaternion.Euler(-25f * Charge, 0f, 0f);
+
+        Transform item = Held.transform;
+        float t = 1f - Mathf.Exp(-FollowSpeed * Time.deltaTime);
+        Vector3 current = transform.InverseTransformPoint(item.position);
+        // Walking and turning move it along rigidly; only the hand itself eases.
+        if (lastItem == Held) current = lastLocal;
+        lastLocal = Vector3.Lerp(current, local, t);
+        lastItem = Held;
+        item.position = transform.TransformPoint(lastLocal);
+        item.rotation = Quaternion.Slerp(item.rotation, transform.rotation * angles, t);
+    }
+
+    private ThrowableItem lastItem;
+    private Vector3 lastLocal;
+
+    private void Throw()
+    {
+        float speed = Mathf.Lerp(Held.throwSpeed.x, Held.throwSpeed.y, Charge);
+        Vector3 direction = Quaternion.AngleAxis(-throwLift, transform.right) * transform.forward;
+        Vector3 walking = Vector3.ProjectOnPlane(playerBody.linearVelocity, Vector3.up);
+        Vector3 spin = transform.right * (Held.spin * Mathf.Deg2Rad * Mathf.Lerp(0.4f, 1f, Charge));
+        LetGo(direction * speed + walking, spin);
+    }
+
+    private void LetGo(Vector3 velocity, Vector3 spin)
+    {
+        ThrowableItem item = Held;
+        Held = null;
+        lastItem = null;
+        StopCharging();
+
+        // Never let go on the other side of a wall or under the ground.
+        Vector3 position = item.transform.position;
+        Vector3 reach = position - transform.position;
+        if (Physics.SphereCast(transform.position, 0.2f, reach.normalized, out RaycastHit hit, reach.magnitude + WallGap, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            position = transform.position + reach.normalized * Mathf.Max(0f, hit.distance - WallGap);
+        }
+        item.Release(position, velocity, spin, playerCollider);
+    }
+
+    private void StopCharging()
+    {
+        charging = false;
+        Charge = 0f;
+    }
+}

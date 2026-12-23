@@ -124,7 +124,15 @@ public class SaveSystem : MonoBehaviour
             cameraPitch = cameraController.Pitch,
             items = inventory.GetSaveItems(),
             collectedPickups = new List<string>(collectedPickups),
+            hasBackpack = inventory.HasBackpack,
+            hasOpenedInventory = inventory.HasOpenedInventory,
         };
+
+        // Things you can throw stay behind when the player moves on to another scene.
+        if (sceneName == SceneManager.GetActiveScene().name)
+        {
+            foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>()) data.throwables.Add(item.GetState());
+        }
 
         try
         {
@@ -156,11 +164,21 @@ public class SaveSystem : MonoBehaviour
         }
 
         inventory.LoadSaveItems(data.items);
+        inventory.LoadBackpack(data.hasBackpack, data.hasOpenedInventory);
 
         collectedPickups.UnionWith(data.collectedPickups);
         foreach (Pickup pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
         {
             if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
+        }
+
+        if (isThisScene)
+        {
+            foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>())
+            {
+                SaveData.ThrowableState state = data.throwables.Find(s => s.id == item.saveId);
+                if (state != null) item.Restore(state);
+            }
         }
 
         if (isThisScene && data.hasPosition) RestorePosition(data);

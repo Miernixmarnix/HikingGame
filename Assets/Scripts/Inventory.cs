@@ -12,6 +12,12 @@ public class Inventory : MonoBehaviour
     // How many items have been collected in total, across all kinds.
     public int TotalCount { get; private set; }
 
+    // True once the player has put on the backpack, which is what unlocks the inventory screen.
+    public bool HasBackpack { get; private set; }
+
+    // True once the player has opened the inventory, so the on-screen message can stop.
+    public bool HasOpenedInventory { get; private set; }
+
     // Raised after an item is added, so UI only has to refresh when something changed.
     public event Action Changed;
 
@@ -20,6 +26,24 @@ public class Inventory : MonoBehaviour
         counts.TryGetValue(itemName, out int current);
         counts[itemName] = current + 1;
         TotalCount++;
+        Changed?.Invoke();
+    }
+
+    public void EquipBackpack()
+    {
+        HasBackpack = true;
+        Changed?.Invoke();
+    }
+
+    public void MarkInventoryOpened()
+    {
+        HasOpenedInventory = true;
+    }
+
+    public void LoadBackpack(bool hasBackpack, bool hasOpenedInventory)
+    {
+        HasBackpack = hasBackpack;
+        HasOpenedInventory = hasOpenedInventory;
         Changed?.Invoke();
     }
 

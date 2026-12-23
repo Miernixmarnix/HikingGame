@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 // Lives on the Main Camera. Shows the selected item from the Inventory in the player's hand and
 // throws it: hold the left mouse button to charge, let go to throw. E drops it (see
-// PlayerInteraction), and 1 to 5 choose another item from the hotbar.
+// PlayerInteraction), and 1 to 5 or the mouse wheel choose another item from the hotbar.
 public class ItemHolder : MonoBehaviour
 {
     public PlayerMovement player;
@@ -36,7 +36,10 @@ public class ItemHolder : MonoBehaviour
     // Story moments take control away from the player, and then nothing can be held either.
     public bool CanHold => player.ControlFactor >= 1f;
 
+    private const float ScrollPause = 0.06f;
+
     private bool charging;
+    private float nextScroll;
     private Rigidbody playerBody;
     private Collider playerCollider;
 
@@ -86,12 +89,24 @@ public class ItemHolder : MonoBehaviour
         }
     }
 
+    // One notch is one slot, however fast the wheel turns. Up goes left, and past the end it starts over.
+    private void ReadMouseWheel()
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen || !CanHold) return;
+        float scroll = mouse.scroll.ReadValue().y;
+        if (scroll == 0f || Time.unscaledTime < nextScroll) return;
+        nextScroll = Time.unscaledTime + ScrollPause;
+        inventory.Select((inventory.Selected + (scroll > 0f ? Inventory.HotbarSize - 1 : 1)) % Inventory.HotbarSize);
+    }
+
     private void Update()
     {
         // Without a backpack there is nowhere to put it during a story moment.
         if (!CanHold && !inventory.HasBackpack) Drop();
 
         ReadHotbarKeys();
+        ReadMouseWheel();
         ShowSelected();
         if (Held == null) return;
 

@@ -36,6 +36,8 @@ public static class GearSetup
     private static readonly Vector2 StickSpot = new Vector2(-1.3f, 13.4f);
     private static readonly Vector2 ConeSpot = new Vector2(2.5f, 13.6f);
 
+    private static readonly Color SlotColor = new Color32(118, 82, 63, 255);
+    private static readonly Color SelectedSlotColor = new Color32(74, 48, 40, 255);
     private static readonly Vector2 MessagePosition = new Vector2(36f, 112f); // above the hotbar
 
     // On the ground below the pink test boxes that used to be there, in world space (x, z).
@@ -78,7 +80,7 @@ public static class GearSetup
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
         if (screen == null) screen = BuildScreen();
         Undo.RecordObject(screen, "Setup Gear");
-        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount) BuildSlots(screen);
+        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount || screen.slots[0].background.sprite == null) BuildSlots(screen);
         screen.inventory = inventory;
         screen.player = player;
         screen.cameraController = camera;
@@ -283,13 +285,13 @@ public static class GearSetup
     }
 
     // Photographs the prefab for its inventory slot, once.
-    private static GameObject WithIcon(GameObject prefab, Vector3 angles)
+    private static GameObject WithIcon(GameObject prefab, Vector3 angles, float brightness = 1f)
     {
         if (prefab.GetComponent<ThrowableItem>().icon != null) return prefab;
 
         KitPrefabBuilder.EnsureFolderExists(IconFolder);
         string path = $"{IconFolder}/{prefab.name}.png";
-        File.WriteAllBytes(path, Photograph(prefab, angles, 256));
+        File.WriteAllBytes(path, Photograph(prefab, angles, 256, brightness));
         AssetDatabase.ImportAsset(path);
         TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
         importer.textureType = TextureImporterType.Sprite;
@@ -306,7 +308,7 @@ public static class GearSetup
         return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
     }
 
-    private static byte[] Photograph(GameObject prefab, Vector3 angles, int size)
+    private static byte[] Photograph(GameObject prefab, Vector3 angles, int size, float brightness)
     {
         PreviewRenderUtility studio = new PreviewRenderUtility();
         GameObject model = new GameObject("Model");
@@ -333,7 +335,7 @@ public static class GearSetup
         for (int i = 0; i < black.Length; i++)
         {
             float alpha = Mathf.Clamp01(1f - (white[i].g - black[i].g));
-            Color color = alpha > 0.01f ? black[i] / alpha : Color.clear;
+            Color color = alpha > 0.01f ? black[i] / alpha * brightness : Color.clear;
             color.a = alpha;
             black[i] = color;
         }
@@ -389,7 +391,7 @@ public static class GearSetup
     private static void PlaceEverything(Transform player)
     {
         GameObject backpackPrefab = BackpackPrefab();
-        GameObject stickPrefab = WithIcon(StickPrefab(), new Vector3(0f, 0f, -45f)), conePrefab = WithIcon(ConePrefab(), new Vector3(-15f, 20f, 0f));
+        GameObject stickPrefab = WithIcon(StickPrefab(), new Vector3(0f, 0f, -45f), 1.6f), conePrefab = WithIcon(ConePrefab(), new Vector3(-15f, 20f, 0f), 1.8f);
         GameObject lighterPrefab = WithIcon(LighterPrefab(), new Vector3(-12f, 25f, -8f)), knifePrefab = WithIcon(KnifePrefab(), new Vector3(0f, 0f, 40f));
         Physics.SyncTransforms();
 
@@ -562,7 +564,24 @@ public static class GearSetup
         return screen;
     }
 
-    // The inventory screen and the hotbar. Replaces the ones from before there were working slots.
+    // Throws the inventory screen and the hotbar away and makes them again from the code below.
+    [MenuItem("Trailhead/Rebuild Hotbar And Inventory Screen")]
+    public static void RebuildSlots()
+    {
+        InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
+        if (EditorApplication.isPlaying || screen == null)
+        {
+            Debug.LogError("[Gear] Stop Play mode first, and open a scene that has the inventory screen.");
+            return;
+        }
+        Undo.RecordObject(screen, "Rebuild Hotbar");
+        BuildSlots(screen);
+        EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
+        Debug.Log("[Gear] The hotbar and the inventory screen are new. Save the scene to keep them.");
+    }
+
+    // The inventory screen and the hotbar: a wooden board with rounded slots sunk into it, where the
+    // selected slot is a darker brown. Replaces the ones from before.
     private static void BuildSlots(InventoryUI screen)
     {
         if (screen.panel != null) Undo.DestroyObjectImmediate(screen.panel);
@@ -582,47 +601,92 @@ public static class GearSetup
 
     private static void BuildHotbar(InventoryUI screen)
     {
-        const float slot = 72f, gap = 8f;
-        RectTransform bar = PauseMenuSetup.MakeRect("Hotbar", screen.transform);
-        bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
-        bar.anchoredPosition = new Vector2(0f, 28f);
-        bar.sizeDelta = new Vector2(Inventory.HotbarSize * (slot + gap) - gap, slot);
+        const float slot = 84f, gap = 6f, edge = 7f;
+        Image board = PauseMenuSetup.MakeImage("Hotbar", screen.transform, Color.white);
+        board.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
+        board.type = Image.Type.Sliced;
+        RectTransform bar = board.rectTransform;
+        bar.anchorMin = bar.anchorMax = bar.pivot = Vector2.zero;
+        bar.anchoredPosition = new Vector2(11f, 8f);
+        bar.sizeDelta = new Vector2(Inventory.HotbarSize * (slot + gap) - gap + edge * 2f, slot + edge * 2f);
 
         screen.hotbar = bar.gameObject;
         screen.hotbarSlots = new ItemSlotUI[Inventory.HotbarSize];
-        for (int i = 0; i < Inventory.HotbarSize; i++) screen.hotbarSlots[i] = BuildSlot(bar, i, i * (slot + gap), 0f, slot, true);
+        for (int i = 0; i < Inventory.HotbarSize; i++) screen.hotbarSlots[i] = BuildSlot(bar, i, edge + i * (slot + gap), edge, slot);
         bar.gameObject.SetActive(false);
     }
 
-    private static ItemSlotUI BuildSlot(Transform parent, int index, float left, float top, float size, bool numbered)
+    // Drawn here instead of in an image editor: a rounded wooden board, or a slot sunk into it with
+    // a shadow along its edge. The slot is nearly white, so the UI can tint it.
+    private static Sprite WoodSprite(string name, int size, float radius, bool sunken)
     {
-        Image image = PauseMenuSetup.MakeImage(numbered ? $"Hotbar Slot ({index + 1})" : $"Slot ({index - Inventory.HotbarSize + 1})", parent, PauseMenuSetup.PanelEdge);
+        string path = $"{IconFolder}/{name}.png";
+        if (AssetDatabase.LoadAssetAtPath<Sprite>(path) != null) return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+
+        const int Sharpness = 2; // pixels per unit on a 1080p screen
+        int pixels = size * Sharpness;
+        Color wood = new Color32(160, 109, 83, 255);
+        Texture2D texture = new Texture2D(pixels, pixels, TextureFormat.RGBA32, false);
+        for (int x = 0; x < pixels; x++)
+        {
+            for (int y = 0; y < pixels; y++)
+            {
+                Vector2 p = new Vector2(x + 0.5f, y + 0.5f) / Sharpness - Vector2.one * (size / 2f);
+                Vector2 corner = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)) - Vector2.one * (size / 2f - radius);
+                float inside = radius - Vector2.Max(corner, Vector2.zero).magnitude - Mathf.Min(Mathf.Max(corner.x, corner.y), 0f);
+
+                float grain = 0.96f + 0.06f * Mathf.PerlinNoise(x * 0.012f + 3f, y * 0.09f + 7f);
+                if (sunken)
+                {
+                    // A few short dark flecks in the grain, and a shadow that is deepest at the top.
+                    float fleck = Mathf.InverseLerp(0.76f, 0.86f, Mathf.PerlinNoise(x * 0.07f + 40f, y * 0.2f + 11f));
+                    grain *= 1f - 0.22f * fleck;
+                    float depth = Mathf.Lerp(7f, 11f, Mathf.InverseLerp(-size / 2f, size / 2f, p.y));
+                    grain *= Mathf.SmoothStep(0.08f, 1f, inside / depth);
+                }
+                Color color = (sunken ? Color.white : wood) * grain;
+                color.a = Mathf.Clamp01(inside * Sharpness + 0.5f);
+                texture.SetPixel(x, y, color);
+            }
+        }
+
+        KitPrefabBuilder.EnsureFolderExists(IconFolder);
+        File.WriteAllBytes(path, texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(path);
+        TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.spritePixelsPerUnit = 100f * Sharpness;
+        importer.spriteBorder = Vector4.one * (radius * Sharpness * 1.5f);
+        importer.alphaIsTransparency = true;
+        importer.mipmapEnabled = true;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    private static ItemSlotUI BuildSlot(Transform parent, int index, float left, float top, float size)
+    {
+        Image image = PauseMenuSetup.MakeImage(index < Inventory.HotbarSize ? $"Hotbar Slot ({index + 1})" : $"Slot ({index - Inventory.HotbarSize + 1})", parent, SlotColor);
+        image.sprite = WoodSprite("InventorySlot", 84, 9f, true);
         RectTransform rect = image.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
         rect.sizeDelta = new Vector2(size, size);
         rect.anchoredPosition = new Vector2(left, -top);
-        PauseMenuSetup.AddEdge(image, PauseMenuSetup.MossEdge, size * 0.05f);
 
         Image icon = PauseMenuSetup.MakeImage("Icon", rect, Color.white);
         PauseMenuSetup.Stretch(icon.rectTransform);
-        icon.rectTransform.offsetMin = Vector2.one * (size * 0.1f);
-        icon.rectTransform.offsetMax = -Vector2.one * (size * 0.1f);
+        icon.rectTransform.offsetMin = Vector2.one * (size * 0.07f);
+        icon.rectTransform.offsetMax = -Vector2.one * (size * 0.07f);
         icon.preserveAspect = true;
         icon.enabled = false;
-
-        if (numbered)
-        {
-            Text number = PauseMenuSetup.MakeText("Number", rect, $"{index + 1}", Mathf.RoundToInt(size * 0.24f), FontStyle.Bold, TextAnchor.UpperLeft);
-            PauseMenuSetup.Stretch(number.rectTransform);
-            number.rectTransform.offsetMin = new Vector2(size * 0.08f, 0f);
-            number.rectTransform.offsetMax = new Vector2(0f, -size * 0.04f);
-        }
 
         ItemSlotUI ui = image.gameObject.AddComponent<ItemSlotUI>();
         ui.background = image;
         ui.icon = icon;
-        ui.normalColor = PauseMenuSetup.PanelEdge;
-        ui.selectedColor = PauseMenuSetup.OrangeEdge;
+        ui.normalColor = SlotColor;
+        ui.selectedColor = SelectedSlotColor;
         return ui;
     }
 
@@ -656,14 +720,15 @@ public static class GearSetup
     private static void BuildPanel(InventoryUI screen)
     {
         const int columns = 6, rows = 4;
-        const float slot = 120f, gap = 16f, margin = 48f, top = 130f, nameHeight = 56f;
+        const float slot = 120f, gap = 9f, margin = 48f, top = 130f, nameHeight = 56f;
         float width = columns * slot + (columns - 1) * gap + margin * 2f;
         float hotbarTop = top + rows * (slot + gap) + nameHeight;
         float height = hotbarTop + slot + 76f;
 
-        Image panel = PauseMenuSetup.MakeImage("Panel", screen.transform, PauseMenuSetup.PanelColor);
+        Image panel = PauseMenuSetup.MakeImage("Panel", screen.transform, Color.white);
+        panel.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
+        panel.type = Image.Type.Sliced;
         panel.rectTransform.sizeDelta = new Vector2(width, height);
-        PauseMenuSetup.AddEdge(panel, PauseMenuSetup.PanelEdge, 10f);
 
         Text title = PauseMenuSetup.MakeText("Title", panel.transform, "BACKPACK", 60, FontStyle.Bold, TextAnchor.MiddleCenter);
         PauseMenuSetup.PlaceFromTop(title.rectTransform, 28f, width, 80f);
@@ -672,14 +737,14 @@ public static class GearSetup
         for (int i = 0; i < columns * rows; i++)
         {
             int index = Inventory.HotbarSize + i;
-            screen.slots[index] = BuildSlot(panel.transform, index, margin + i % columns * (slot + gap), top + i / columns * (slot + gap), slot, false);
+            screen.slots[index] = BuildSlot(panel.transform, index, margin + i % columns * (slot + gap), top + i / columns * (slot + gap), slot);
         }
 
         screen.itemLabel = PauseMenuSetup.MakeText("ItemName", panel.transform, "", 34, FontStyle.Bold, TextAnchor.MiddleCenter);
         PauseMenuSetup.PlaceFromTop(screen.itemLabel.rectTransform, hotbarTop - nameHeight - 6f, width, nameHeight);
 
         float left = (width - Inventory.HotbarSize * (slot + gap) + gap) / 2f;
-        for (int i = 0; i < Inventory.HotbarSize; i++) screen.slots[i] = BuildSlot(panel.transform, i, left + i * (slot + gap), hotbarTop, slot, true);
+        for (int i = 0; i < Inventory.HotbarSize; i++) screen.slots[i] = BuildSlot(panel.transform, i, left + i * (slot + gap), hotbarTop, slot);
 
         Text close = PauseMenuSetup.MakeText("Close", panel.transform, "Tab to close", 30, FontStyle.Normal, TextAnchor.MiddleCenter);
         PauseMenuSetup.PlaceFromTop(close.rectTransform, height - 62f, width, 44f);

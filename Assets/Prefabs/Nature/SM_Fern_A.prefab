@@ -51,7 +51,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 62776e46eaee5f24f84f0552d5d85a5d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 72eb2cb350538004393afe59af2e5112, type: 2}
+      objectReference: {fileID: 2100000, guid: 05a88155379f1e64ba225cceaff3c9a3, type: 2}
     - target: {fileID: 919132149155446097, guid: 62776e46eaee5f24f84f0552d5d85a5d, type: 3}
       propertyPath: m_Name
       value: SM_Fern_A

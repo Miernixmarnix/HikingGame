@@ -157,7 +157,10 @@ public static class StartForestBuilder
 
         foreach (Transform t in root.GetComponentsInChildren<Transform>())
         {
-            if (t.GetComponentInParent<PushableLog>() == null) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
+            if (t.GetComponentInParent<PushableLog>() != null) continue;
+            // Trees and plants sway in the wind, and a static one can't.
+            if (t.TryGetComponent(out Renderer renderer) && WindSetup.Sways(renderer)) continue;
+            GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
         }
 
         Undo.RegisterCreatedObjectUndo(root, "Build Start Forest");

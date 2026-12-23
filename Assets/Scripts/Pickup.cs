@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // Attach this to any object you want the player to be able to pick up.
@@ -11,12 +12,20 @@ public class Pickup : MonoBehaviour
     // pickups with the same name add up as the same kind of item.
     public string itemName = "Item";
 
+    // Tells this pickup apart from all others in the save file. Filled in automatically whenever
+    // the scene is saved in the Editor (see PickupSaveIds), so there is no need to edit it.
+    public string saveId;
+
+    // Raised when any pickup is collected, just before it disappears. SaveSystem listens to it.
+    public static event Action<Pickup> Collected;
+
     // Called by PlayerInteraction when the player collects this object. Counts the item in
     // the player's inventory, then removes the object from the scene.
     public void CollectItem(Inventory inventory)
     {
         if (inventory != null) inventory.AddItem(itemName);
 
+        Collected?.Invoke(this);
         Destroy(gameObject);
     }
 }

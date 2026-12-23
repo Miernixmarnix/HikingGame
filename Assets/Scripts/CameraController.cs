@@ -49,6 +49,23 @@ public class CameraController : MonoBehaviour
     // We track this separately from the Transform because we need to clamp it.
     private float pitch;
 
+    // Up/down look angle in degrees. SaveSystem sets it to restore where the player was looking.
+    public float Pitch
+    {
+        get => pitch;
+        set
+        {
+            pitch = Mathf.Clamp(value, minPitch, maxPitch);
+            Vector3 localAngles = transform.localEulerAngles;
+            localAngles.x = pitch;
+            localAngles.z = 0f;
+            transform.localEulerAngles = localAngles;
+        }
+    }
+
+    // The Camera on this object, for the field of view setting.
+    private Camera cam;
+
     // The camera's resting local position (before any head-bob offset is added).
     // Set this by positioning the camera at "eye level" in the Inspector before pressing Play.
     private Vector3 baseLocalPosition;
@@ -68,6 +85,8 @@ public class CameraController : MonoBehaviour
 
     private void Awake()
     {
+        cam = GetComponent<Camera>();
+
         // Resolve the player reference: use the assigned field, or fall back to our parent.
         playerTransform = player != null ? player.transform : transform.parent;
 
@@ -89,12 +108,13 @@ public class CameraController : MonoBehaviour
 
         // Hide and lock the cursor to the center of the screen as soon as the game starts,
         // so mouse movement can be used purely for looking around.
-        LockCursor();
+        SetCursorLocked(true);
     }
 
     private void Update()
     {
         HandleCursorLock();
+        cam.fieldOfView = GameSettings.FieldOfView;
 
         // Only rotate the camera from mouse movement while the cursor is actually locked —
         // otherwise, moving the mouse to click a UI element or the editor would also spin the view.
@@ -106,43 +126,29 @@ public class CameraController : MonoBehaviour
         HandleHeadBob();
     }
 
-    // --- Cursor lock: Escape releases the cursor, clicking back into the game re-locks it ---
+    // --- Cursor lock: PauseMenu frees the cursor while it is open ---
     private void HandleCursorLock()
     {
-        Keyboard kb = Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame)
-        {
-            UnlockCursor();
-        }
-
-        // While unlocked, a left click means "the player clicked back into the game window" —
-        // re-lock and re-hide the cursor so play can continue.
+        // The Editor lets go of the cursor when Escape is pressed, even if the game wants it
+        // locked. Clicking in the game window takes it back.
         Mouse mouse = Mouse.current;
-        if (!wantsCursorLocked && mouse != null && mouse.leftButton.wasPressedThisFrame)
+        if (wantsCursorLocked && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame)
         {
-            LockCursor();
+            SetCursorLocked(true);
         }
     }
 
-    // Locks the cursor to the center of the screen and hides it.
-    private void LockCursor()
+    // Locked: the cursor is hidden and the mouse looks around. Unlocked: it can click on menus.
+    public void SetCursorLocked(bool locked)
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-        wantsCursorLocked = true;
-    }
-
-    // Releases the cursor so it can move freely and click on the editor/UI again.
-    private void UnlockCursor()
-    {
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-        wantsCursorLocked = false;
+        wantsCursorLocked = locked;
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
     }
 
     // Unity (and the OS) can silently force the cursor to unlock when the game window/Game view
     // loses focus (e.g. alt-tabbing, clicking another editor panel). When we regain focus, if the
-    // player hadn't deliberately pressed Escape, re-apply the lock rather than leaving it stuck free.
+    // pause menu isn't open, re-apply the lock rather than leaving it stuck free.
     private void OnApplicationFocus(bool hasFocus)
     {
         if (hasFocus && wantsCursorLocked)
@@ -168,18 +174,13 @@ public class CameraController : MonoBehaviour
 
         // Yaw (left/right look) rotates the PLAYER around the world Y axis, so movement
         // keys (which are relative to the player's facing) turn together with the camera.
-        float yaw = delta.x * mouseSensitivity;
+        float sensitivity = mouseSensitivity * GameSettings.MouseSensitivity;
+        float yaw = delta.x * sensitivity;
         playerTransform.Rotate(Vector3.up, yaw, Space.World);
 
         // Pitch (up/down look) rotates only the CAMERA, around its local X axis.
         // We subtract because moving the mouse up (positive Y delta) should look up (negative pitch).
-        pitch -= delta.y * mouseSensitivity;
-        pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
-
-        Vector3 localAngles = transform.localEulerAngles;
-        localAngles.x = pitch;
-        localAngles.z = 0f;
-        transform.localEulerAngles = localAngles;
+        Pitch -= delta.y * sensitivity;
     }
 
     // --- Head bob: bob the camera while walking on the ground, otherwise ease back to rest ---

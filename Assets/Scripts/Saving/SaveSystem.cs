@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+// Remembers where the player is and what they collected. Loads when the scene starts; saves after
+// every pickup, when the pause menu opens, every so often while walking, and on quit.
+// Trailhead > Setup Pause Menu adds it, and Trailhead > Delete Save starts over.
+public class SaveSystem : MonoBehaviour
+{
+    [Header("References")]
+    public PlayerMovement player;
+    public Inventory inventory;
+    public CameraController cameraController;
+
+    [Tooltip("Seconds between automatic saves, so a crash never loses much progress.")]
+    public float autosaveInterval = 30f;
+
+    public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
+
+    // How far below a saved position there has to be ground for that position to be used.
+    private const float GroundSearchDistance = 10f;
+
+    private readonly HashSet<string> collectedPickups = new HashSet<string>();
+
+    // The last place the player stood. Saved instead of the live position, so that quitting while
+    // falling off the map doesn't trap the player there.
+    private Vector3 lastGroundedPosition;
+    private bool hasGroundedPosition;
+    private float nextAutosave;
+    private bool loaded;
+
+    private void OnEnable()
+    {
+        Pickup.Collected += OnPickupCollected;
+    }
+
+    private void OnDisable()
+    {
+        Pickup.Collected -= OnPickupCollected;
+    }
+
+    private void Start()
+    {
+        Load();
+        loaded = true;
+        nextAutosave = Time.time + autosaveInterval;
+    }
+
+    private void Update()
+    {
+        if (player.IsGrounded)
+        {
+            lastGroundedPosition = player.transform.position;
+            hasGroundedPosition = true;
+        }
+
+        if (Time.time >= nextAutosave) Save();
+    }
+
+    private void OnApplicationQuit()
+    {
+        Save();
+    }
+
+    private void OnPickupCollected(Pickup pickup)
+    {
+        if (string.IsNullOrEmpty(pickup.saveId))
+        {
+            Debug.LogWarning($"SaveSystem: '{pickup.name}' has no save id, so it will come back next time. Save the scene in the Editor to give it one.", pickup);
+        }
+        else
+        {
+            collectedPickups.Add(pickup.saveId);
+        }
+
+        Save();
+    }
+
+    public void Save()
+    {
+        // Saving before loading has finished would replace the real save with an empty one.
+        if (!loaded) return;
+        nextAutosave = Time.time + autosaveInterval;
+
+        SaveData data = new SaveData
+        {
+            hasPosition = hasGroundedPosition,
+            playerPosition = lastGroundedPosition,
+            playerYaw = player.transform.eulerAngles.y,
+            cameraPitch = cameraController.Pitch,
+            items = inventory.GetSaveItems(),
+            collectedPickups = new List<string>(collectedPickups),
+        };
+
+        try
+        {
+            // Written next to the real file first, so a crash halfway never damages the save.
+            string temporary = FilePath + ".tmp";
+            File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
+            if (File.Exists(FilePath)) File.Replace(temporary, FilePath, null);
+            else File.Move(temporary, FilePath);
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Debug.LogError($"SaveSystem: could not write '{FilePath}': {e.Message}", this);
+        }
+    }
+
+    private void Load()
+    {
+        SaveData data = ReadFile();
+        if (data == null) return;
+
+        inventory.LoadSaveItems(data.items);
+
+        collectedPickups.UnionWith(data.collectedPickups);
+        foreach (Pickup pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
+        {
+            if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
+        }
+
+        if (data.hasPosition) RestorePosition(data);
+    }
+
+    private void RestorePosition(SaveData data)
+    {
+        // The terrain may have been reshaped since the save. With no ground below, the player would
+        // fall forever, so they begin at the normal start instead.
+        if (!Physics.Raycast(data.playerPosition, Vector3.down, GroundSearchDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            Debug.LogWarning("SaveSystem: the ground at the saved position is gone, so the player starts at the beginning.", this);
+            return;
+        }
+
+        Quaternion rotation = Quaternion.Euler(0f, data.playerYaw, 0f);
+        player.transform.SetPositionAndRotation(data.playerPosition, rotation);
+        Rigidbody body = player.GetComponent<Rigidbody>();
+        body.position = data.playerPosition;
+        body.rotation = rotation;
+        cameraController.Pitch = data.cameraPitch;
+
+        lastGroundedPosition = data.playerPosition;
+        hasGroundedPosition = true;
+    }
+
+    // Returns null when there is no save, or when it can't be used.
+    private SaveData ReadFile()
+    {
+        if (!File.Exists(FilePath)) return null;
+
+        try
+        {
+            SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+            if (data != null) return data;
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+        {
+            Debug.LogError($"SaveSystem: could not read '{FilePath}': {e.Message}", this);
+        }
+
+        // Keep the unreadable file, because the next save would otherwise overwrite it.
+        try
+        {
+            File.Copy(FilePath, FilePath + ".broken", true);
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Debug.LogError($"SaveSystem: could not back up the unreadable save: {e.Message}", this);
+        }
+
+        return null;
+    }
+}

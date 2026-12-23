@@ -29,4 +29,30 @@ public class Inventory : MonoBehaviour
         counts.TryGetValue(itemName, out int count);
         return count;
     }
+
+    // The counts in a form the save file can hold.
+    public List<SaveData.ItemCount> GetSaveItems()
+    {
+        List<SaveData.ItemCount> items = new List<SaveData.ItemCount>();
+        foreach (KeyValuePair<string, int> pair in counts)
+        {
+            items.Add(new SaveData.ItemCount { name = pair.Key, count = pair.Value });
+        }
+
+        return items;
+    }
+
+    // Replaces everything in the inventory with what was saved.
+    public void LoadSaveItems(List<SaveData.ItemCount> items)
+    {
+        counts.Clear();
+        TotalCount = 0;
+        foreach (SaveData.ItemCount item in items)
+        {
+            counts[item.name] = item.count;
+            TotalCount += item.count;
+        }
+
+        Changed?.Invoke();
+    }
 }

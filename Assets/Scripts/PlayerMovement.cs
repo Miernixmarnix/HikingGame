@@ -104,7 +104,7 @@ public class PlayerMovement : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
 
-        if (kb.spaceKey.wasPressedThisFrame)
+        if (kb.spaceKey.wasPressedThisFrame && !PauseMenu.IsPaused)
         {
             jumpRequested = true;
         }

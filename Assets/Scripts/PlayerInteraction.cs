@@ -40,7 +40,7 @@ public class PlayerInteraction : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
 
-        if (kb.eKey.wasPressedThisFrame)
+        if (kb.eKey.wasPressedThisFrame && !PauseMenu.IsPaused)
         {
             TryPickUp();
         }

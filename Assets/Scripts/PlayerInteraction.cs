@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 // player body.
 //
 // Handles "look at and press E" interaction: a ray goes forward from the camera, and E collects the
-// Pickup it hits, or takes the ThrowableItem it hits in hand. E also drops what is in hand.
+// Pickup it hits, or puts the ThrowableItem it hits in the inventory. E also drops what is in hand.
 public class PlayerInteraction : MonoBehaviour
 {
     [Header("Interaction")]
@@ -45,14 +45,18 @@ public class PlayerInteraction : MonoBehaviour
     // reach. InteractionUI shows it.
     public string Prompt { get; private set; }
 
+    // Why the item the player looks at can't be picked up. Null when there is no such problem.
+    public string Hint { get; private set; }
+
     private void Update()
     {
-        Prompt = null;
+        Prompt = Hint = null;
         if (PauseMenu.IsPaused || InventoryUI.IsOpen) return;
 
         FindTarget(out Pickup pickup, out ThrowableItem throwable);
         if (pickup != null) Prompt = pickup.Prompt;
-        else if (throwable != null) Prompt = $"Pick up {throwable.itemName}";
+        else if (throwable != null && inventory.HasRoom) Prompt = $"Pick up {throwable.itemName}";
+        else if (throwable != null) Hint = inventory.HasBackpack ? "Your backpack is full" : "You need a backpack to carry more";
 
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.eKey.wasPressedThisFrame) return;
@@ -63,12 +67,12 @@ public class PlayerInteraction : MonoBehaviour
             if (pickupSound != null) pickupSound.PlayRandomPickupSound();
             pickup.CollectItem(inventory);
         }
-        else if (throwable != null)
+        else if (Prompt != null)
         {
             if (pickupSound != null) pickupSound.PlayRandomPickupSound();
             itemHolder.PickUp(throwable);
         }
-        else if (itemHolder != null)
+        else if (Hint == null && itemHolder != null)
         {
             itemHolder.Drop();
         }

@@ -21,7 +21,11 @@ public class SaveData
     public bool hasBackpack;
     public bool hasOpenedInventory;
 
-    // Where the things you can throw were left, for the scene above only.
+    // Save id of the item in every inventory slot, hotbar first. Empty = nothing in it.
+    public List<string> slots = new List<string>();
+    public int selectedSlot;
+
+    // Where the items that are not carried were left, for the scene above only.
     public List<ThrowableState> throwables = new List<ThrowableState>();
 
     // Pickup.saveId of every pickup that is already gone from the world.

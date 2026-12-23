@@ -11,11 +11,27 @@ public class InteractionUI : MonoBehaviour
     public GameObject chargeBar;
     public RectTransform chargeFill;
 
+    // The keys for the item in hand are only shown for a moment, because it can stay there all day.
+    private const float HelpTime = 6f;
+
+    private ThrowableItem lastHeld;
+    private float helpUntil;
+
     private void LateUpdate()
     {
+        if (holder.Held != lastHeld)
+        {
+            lastHeld = holder.Held;
+            helpUntil = Time.time + HelpTime;
+        }
+
         string text = "";
         if (interaction.Prompt != null) text = $"[E]  {interaction.Prompt}";
-        else if (holder.Held != null && holder.Charge <= 0f && !InventoryUI.IsOpen) text = "Hold left mouse to throw    [E]  Drop";
+        else if (interaction.Hint != null) text = interaction.Hint;
+        else if (holder.Held != null && holder.Charge <= 0f && !InventoryUI.IsOpen && Time.time < helpUntil)
+        {
+            text = holder.Held.canBeThrown ? "Hold left mouse to throw    [E]  Drop" : "[E]  Drop";
+        }
         if (prompt.text != text) prompt.text = text;
 
         chargeBar.SetActive(holder.Charge > 0f);

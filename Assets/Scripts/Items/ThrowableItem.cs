@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Something the player can hold and throw. Needs a Rigidbody and a Collider.
-// PlayerInteraction picks it up with E, and ItemHolder holds and throws it.
+// Something the player can carry, and usually throw. Needs a Rigidbody and a Collider.
+// PlayerInteraction picks it up with E, Inventory keeps it, and ItemHolder holds and throws it.
 [RequireComponent(typeof(Rigidbody))]
 public class ThrowableItem : MonoBehaviour
 {
@@ -10,6 +10,12 @@ public class ThrowableItem : MonoBehaviour
 
     [Tooltip("Filled in automatically when the scene is saved (see PickupSaveIds).")]
     public string saveId;
+
+    [Tooltip("Shown in the hotbar and the inventory. Made by Trailhead > Setup Backpack And Items.")]
+    public Sprite icon;
+
+    [Tooltip("Off = it can be held and dropped, but not thrown.")]
+    public bool canBeThrown = true;
 
     [Header("In hand")]
     [Tooltip("Meters from the camera: right, up, forward.")]
@@ -55,11 +61,13 @@ public class ThrowableItem : MonoBehaviour
     private Quaternion homeRotation;
     private float nextSound;
     private float releaseTime;
-    private bool held;
     private bool stuck;
 
     // The player passes through it until it is clear of them, so a throw never bumps into them.
     private Collider thrower;
+
+    // True while it is in the player's hand or inventory.
+    public bool IsHeld { get; private set; }
 
     private void Awake()
     {
@@ -74,7 +82,7 @@ public class ThrowableItem : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (held) return;
+        if (IsHeld) return;
 
         if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck);
 
@@ -84,7 +92,7 @@ public class ThrowableItem : MonoBehaviour
     // Taken in hand: no physics, and nothing can bump into it.
     public void Hold()
     {
-        held = true;
+        IsHeld = true;
         stuck = false;
         IgnoreThrower(false);
         if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
@@ -93,9 +101,16 @@ public class ThrowableItem : MonoBehaviour
         foreach (Collider c in colliders) c.enabled = false;
     }
 
+    // Into the inventory, out of sight.
+    public void PutAway()
+    {
+        Hold();
+        gameObject.SetActive(false);
+    }
+
     public void Release(Vector3 position, Vector3 velocity, Vector3 angularVelocity, Collider player)
     {
-        held = false;
+        IsHeld = false;
         releaseTime = Time.time;
         transform.position = position;
         body.position = position;
@@ -154,7 +169,7 @@ public class ThrowableItem : MonoBehaviour
     private void OnCollisionEnter(Collision collision)
     {
         float speed = collision.relativeVelocity.magnitude;
-        if (held || stuck || speed < SlowestSound) return;
+        if (IsHeld || stuck || speed < SlowestSound) return;
         PlayImpact(speed);
 
         // Walking into it is not a throw.

@@ -126,12 +126,17 @@ public class SaveSystem : MonoBehaviour
             collectedPickups = new List<string>(collectedPickups),
             hasBackpack = inventory.HasBackpack,
             hasOpenedInventory = inventory.HasOpenedInventory,
+            slots = inventory.GetSaveSlots(),
+            selectedSlot = inventory.Selected,
         };
 
-        // Things you can throw stay behind when the player moves on to another scene.
+        // Things that are not carried stay behind when the player moves on to another scene.
         if (sceneName == SceneManager.GetActiveScene().name)
         {
-            foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>()) data.throwables.Add(item.GetState());
+            foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>())
+            {
+                if (!item.IsHeld) data.throwables.Add(item.GetState());
+            }
         }
 
         try
@@ -172,14 +177,17 @@ public class SaveSystem : MonoBehaviour
             if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
         }
 
+        ThrowableItem[] throwables = FindObjectsByType<ThrowableItem>();
         if (isThisScene)
         {
-            foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>())
+            foreach (ThrowableItem item in throwables)
             {
                 SaveData.ThrowableState state = data.throwables.Find(s => s.id == item.saveId);
                 if (state != null) item.Restore(state);
             }
         }
+
+        inventory.LoadSaveSlots(data.slots, data.selectedSlot, throwables);
 
         if (isThisScene && data.hasPosition) RestorePosition(data);
         return true;

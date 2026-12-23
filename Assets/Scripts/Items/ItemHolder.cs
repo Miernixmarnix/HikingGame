@@ -1,11 +1,15 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Lives on the Main Camera. Keeps a ThrowableItem in the player's hand and throws it: hold the left
-// mouse button to charge, let go to throw. E drops it (see PlayerInteraction).
+// Lives on the Main Camera. Shows the selected item from the Inventory in the player's hand and
+// throws it: hold the left mouse button to charge, let go to throw. E drops it (see
+// PlayerInteraction), and 1 to 5 choose another item from the hotbar.
 public class ItemHolder : MonoBehaviour
 {
     public PlayerMovement player;
+
+    [Tooltip("What the player carries. If left empty, the Inventory on the player is used.")]
+    public Inventory inventory;
 
     [Tooltip("Seconds of holding the mouse button for the hardest throw.")]
     public float chargeTime = 0.8f;
@@ -20,6 +24,9 @@ public class ItemHolder : MonoBehaviour
     private const float WallGap = 0.35f; // the item is let go this far in front of a wall
 
     private const float GroundGap = 0.15f;
+
+    // An item from the backpack comes up from here, below the view.
+    private static readonly Vector3 PocketPosition = new Vector3(0.45f, -1.1f, 0.7f);
 
     public ThrowableItem Held { get; private set; }
 
@@ -37,13 +44,15 @@ public class ItemHolder : MonoBehaviour
     {
         playerBody = player.GetComponent<Rigidbody>();
         playerCollider = player.GetComponent<Collider>();
+        if (inventory == null) inventory = player.GetComponent<Inventory>();
     }
 
     public void PickUp(ThrowableItem item)
     {
-        Drop();
-        Held = item;
-        item.Hold();
+        if (!inventory.Take(item)) return;
+        ShowSelected();
+        // From where it lay into the hand, instead of up from the pocket.
+        if (Held == item) lastLocal = transform.InverseTransformPoint(item.transform.position);
     }
 
     public void Drop()
@@ -51,17 +60,43 @@ public class ItemHolder : MonoBehaviour
         if (Held != null) LetGo(transform.forward * 1.2f, Vector3.zero);
     }
 
+    // Takes the selected item in hand and puts the previous one away.
+    private void ShowSelected()
+    {
+        ThrowableItem wanted = CanHold ? inventory.InHand : null;
+        if (wanted == Held) return;
+
+        StopCharging();
+        if (Held != null) Held.PutAway();
+        Held = wanted;
+        if (wanted == null) return;
+
+        // Its own position doesn't change until LateUpdate, so PickUp can still use it.
+        lastLocal = PocketPosition;
+        wanted.gameObject.SetActive(true);
+    }
+
+    private void ReadHotbarKeys()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null || PauseMenu.IsPaused || !CanHold) return;
+        for (int i = 0; i < Inventory.HotbarSize; i++)
+        {
+            if (kb[Key.Digit1 + i].wasPressedThisFrame) inventory.Select(i);
+        }
+    }
+
     private void Update()
     {
+        // Without a backpack there is nowhere to put it during a story moment.
+        if (!CanHold && !inventory.HasBackpack) Drop();
+
+        ReadHotbarKeys();
+        ShowSelected();
         if (Held == null) return;
-        if (!CanHold)
-        {
-            Drop();
-            return;
-        }
 
         Mouse mouse = Mouse.current;
-        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen)
+        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen || !Held.canBeThrown)
         {
             StopCharging();
             return;
@@ -85,16 +120,12 @@ public class ItemHolder : MonoBehaviour
 
         Transform item = Held.transform;
         float t = 1f - Mathf.Exp(-FollowSpeed * Time.deltaTime);
-        Vector3 current = transform.InverseTransformPoint(item.position);
         // Walking and turning move it along rigidly; only the hand itself eases.
-        if (lastItem == Held) current = lastLocal;
-        lastLocal = Vector3.Lerp(current, local, t);
-        lastItem = Held;
+        lastLocal = Vector3.Lerp(lastLocal, local, t);
         item.position = transform.TransformPoint(lastLocal);
         item.rotation = Quaternion.Slerp(item.rotation, transform.rotation * angles, t);
     }
 
-    private ThrowableItem lastItem;
     private Vector3 lastLocal;
 
     private void Throw()
@@ -110,7 +141,7 @@ public class ItemHolder : MonoBehaviour
     {
         ThrowableItem item = Held;
         Held = null;
-        lastItem = null;
+        inventory.Remove(item);
         StopCharging();
 
         // Never let go on the other side of a wall or under the ground.

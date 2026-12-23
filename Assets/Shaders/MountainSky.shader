@@ -42,23 +42,28 @@ Shader "Trailhead/Mountain Sky"
                 return o;
             }
 
-            float Hash(float n) { return frac(sin(n * 12.9898 + 4.137) * 43758.5453); }
+            // Whole numbers only: rounding errors here would show up as notches in the outline.
+            float Hash(uint cell, uint seed)
+            {
+                uint n = cell * 747796405u + seed * 2891336453u + 1u;
+                n = ((n >> ((n >> 28) + 4u)) ^ n) * 277803737u;
+                return ((n >> 22) ^ n) / 4294967295.0;
+            }
 
             // Straight lines between random heights: 'count' corners all the way around, ends meeting.
-            float Ridge(float around, float count, float seed)
+            float Ridge(float around, uint count, uint seed)
             {
                 float x = frac(around) * count;
-                float cell = floor(x);
-                float next = fmod(cell + 1, count);
-                return lerp(Hash(cell + seed), Hash(next + seed), x - cell);
+                uint cell = min((uint)x, count - 1u);
+                return lerp(Hash(cell, seed), Hash((cell + 1u) % count, seed), saturate(x - cell));
             }
 
-            float Outline(float around, float seed)
+            float Outline(float around, uint seed)
             {
-                return 0.15 + 0.5 * Ridge(around, 17, seed) + 0.25 * Ridge(around, 41, seed + 50) + 0.1 * Ridge(around, 113, seed + 120);
+                return 0.1 + 0.4 * Ridge(around, 19u, seed) + 0.35 * Ridge(around, 47u, seed + 50u) + 0.15 * Ridge(around, 131u, seed + 120u);
             }
 
-            half3 AddMountains(half3 color, float around, float up, float height, float seed, half3 tint)
+            half3 AddMountains(half3 color, float around, float up, float height, uint seed, half3 tint)
             {
                 float top = Outline(around, seed) * height;
                 float edge = max(fwidth(up), 1e-4);
@@ -83,12 +88,12 @@ Shader "Trailhead/Mountain Sky"
 
                 // The sun sits wherever the scene's Directional Light points from.
                 float toSun = saturate(dot(dir, normalize(_MainLightPosition.xyz)));
-                color += _SunColor.rgb * (0.35 * pow(toSun, 60) + smoothstep(0.9985, 0.9992, toSun));
+                color += _SunColor.rgb * (0.35 * pow(toSun, 60) + smoothstep(0.997, 0.9995, toSun));
 
                 float around = atan2(dir.x, dir.z) / TWO_PI + 0.5;
                 half3 farTint = lerp(_MountainColor.rgb, _FogColor.rgb, 0.45);
-                color = AddMountains(color, around, up, _MountainHeight, _Seed, farTint);
-                color = AddMountains(color, around, up, _MountainHeight * 0.6, _Seed + 300, _MountainColor.rgb);
+                color = AddMountains(color, around, up, _MountainHeight, (uint)_Seed, farTint);
+                color = AddMountains(color, around, up, _MountainHeight * 0.6, (uint)_Seed + 300u, _MountainColor.rgb);
 
                 // Everything below the horizon is fog, so a gap can never show an empty void.
                 color = lerp(color, _FogColor.rgb, smoothstep(0.004, -0.004, up));

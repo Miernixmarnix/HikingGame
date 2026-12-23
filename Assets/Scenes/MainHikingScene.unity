@@ -15,9 +15,9 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.41960785, g: 0.47843137, b: 0.627451, a: 1}
-  m_FogMode: 1
-  m_FogDensity: 0.01
+  m_FogColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  m_FogMode: 2
+  m_FogDensity: 0.003
   m_LinearFogStart: 30
   m_LinearFogEnd: 120
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: 0b47185abd7118f479a311148fe7cdc4, type: 2}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 6810165ad93786f40a3beb618c0ad369, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -6382,7 +6382,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.3
-  far clip plane: 140
+  far clip plane: 3624
   field of view: 60.000004
   orthographic: 0
   orthographic size: 5
@@ -6509,7 +6509,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80d5519e98841cc4ab78a4369c58df8e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraRenderDistance
-  renderDistance: 140
+  renderDistance: 3624
 --- !u!1001 &333026043
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -25074,6 +25074,124 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6668547583091092449, guid: d7bbf3af4dd05af4fb3e9da7b28b13c4, type: 3}
   m_PrefabInstance: {fileID: 364520973}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1350101593
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1350101597}
+  - component: {fileID: 1350101596}
+  - component: {fileID: 1350101595}
+  - component: {fileID: 1350101594}
+  m_Layer: 0
+  m_Name: DistantScenery
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1350101594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350101593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30f1f93b8a405c249836b3104e4651ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DistantScenery
+  seed: 7
+  fogColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  fogAmount: 0.003
+  hillDistance: 120
+  hillHeight: 150
+  hillWidth: 230
+  hillLowColor: {r: 0.41, g: 0.49, b: 0.31, a: 1}
+  hillHighColor: {r: 0.4, g: 0.44, b: 0.48, a: 1}
+  skyTopColor: {r: 0.46, g: 0.56, b: 0.65, a: 1}
+  skyHorizonColor: {r: 0.86, g: 0.75, b: 0.42, a: 1}
+  horizonGlowHeight: 0.14
+  sunColor: {r: 1, g: 0.85, b: 0.7, a: 1}
+  mountainColor: {r: 0.27, g: 0.33, b: 0.46, a: 1}
+  mountainHeight: 0.16
+  skyMaterial: {fileID: 2100000, guid: 6810165ad93786f40a3beb618c0ad369, type: 2}
+--- !u!23 &1350101595
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350101593}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: c02e9b91a1f5b4a4f9954a28d533893f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1350101596
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350101593}
+  m_Mesh: {fileID: 0}
+--- !u!4 &1350101597
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350101593}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1351316801
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -40800,3 +40918,4 @@ SceneRoots:
   - {fileID: 1717528065}
   - {fileID: 876579990}
   - {fileID: 1330867698}
+  - {fileID: 1350101597}

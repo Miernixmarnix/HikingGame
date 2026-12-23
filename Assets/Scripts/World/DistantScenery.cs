@@ -21,27 +21,27 @@ public class DistantScenery : MonoBehaviour
     public Color fogColor = new Color(0.42f, 0.478f, 0.627f);
 
     [Tooltip("0 = perfectly clear. Higher hides the hills sooner.")]
-    [Range(0f, 0.02f)] public float fogAmount = 0.0022f;
+    [Range(0f, 0.02f)] public float fogAmount = 0.003f;
 
     [Header("Hills")]
     [Tooltip("Meters of low ground between the edge of the map and the first hills.")]
     [Range(20f, 500f)] public float hillDistance = 120f;
 
     [Tooltip("Meters. The nearest hills are about half this high, the farthest ones the full height.")]
-    [Range(0f, 300f)] public float hillHeight = 125f;
+    [Range(0f, 300f)] public float hillHeight = 150f;
 
     [Tooltip("Meters between hilltops, roughly. Low = many small hills, high = a few wide ones.")]
     [Range(60f, 600f)] public float hillWidth = 230f;
 
-    public Color hillLowColor = new Color(0.17f, 0.30f, 0.22f);
-    public Color hillHighColor = new Color(0.27f, 0.36f, 0.42f);
+    public Color hillLowColor = new Color(0.41f, 0.49f, 0.31f);
+    public Color hillHighColor = new Color(0.40f, 0.44f, 0.48f);
 
     [Header("Sky")]
-    public Color skyTopColor = new Color(0.40f, 0.47f, 0.53f);
-    public Color skyHorizonColor = new Color(0.80f, 0.70f, 0.40f);
+    public Color skyTopColor = new Color(0.46f, 0.56f, 0.65f);
+    public Color skyHorizonColor = new Color(0.86f, 0.75f, 0.42f);
 
     [Tooltip("How far up the horizon color reaches.")]
-    [Range(0.02f, 1f)] public float horizonGlowHeight = 0.2f;
+    [Range(0.02f, 1f)] public float horizonGlowHeight = 0.14f;
 
     [Tooltip("The sun stands where the Directional Light shines from. Rotate that light to move it.")]
     public Color sunColor = new Color(1f, 0.85f, 0.7f);
@@ -101,7 +101,7 @@ public class DistantScenery : MonoBehaviour
         skyMaterial.SetColor("_FogColor", fogColor);
         skyMaterial.SetColor("_MountainColor", mountainColor);
         skyMaterial.SetFloat("_MountainHeight", mountainHeight);
-        skyMaterial.SetFloat("_Seed", Mathf.Abs(seed % 1000) * 0.731f);
+        skyMaterial.SetFloat("_Seed", Mathf.Abs(seed % 100000));
         RenderSettings.skybox = skyMaterial;
         DynamicGI.UpdateEnvironment(); // the sky also lights the shadows
     }
@@ -193,7 +193,9 @@ public class DistantScenery : MonoBehaviour
 
         float rise = Mathf.SmoothStep(0f, 1f, (outside - hillDistance) / RiseLength);
         float farther = Mathf.Lerp(0.55f, 1f, outside / SceneryWidth);
-        float hills = 0.2f + 0.65f * Noise(hillWidth, 0f) + 0.15f * Noise(hillWidth * 0.3f, 37f);
+        // Folding the noise gives crests with valleys between them instead of round bumps.
+        float crest = 1f - Mathf.Abs(2f * Noise(hillWidth * 1.6f, 0f) - 1f);
+        float hills = 0.1f + 0.7f * crest * crest + 0.2f * Noise(hillWidth * 0.35f, 37f);
         float bumps = 7f * Noise(70f, 71f) * Mathf.Clamp01(outside / 60f);
         return bumps + hillHeight * rise * farther * hills;
     }

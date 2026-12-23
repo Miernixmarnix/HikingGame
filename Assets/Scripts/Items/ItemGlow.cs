@@ -17,7 +17,7 @@ public class ItemGlow : MonoBehaviour
     [Range(0f, 1f)] public float pulse = 0.25f;
 
     private ThrowableItem item;
-    private Renderer body;
+    private Renderer[] body;
     private MaterialPropertyBlock shining;
     private float brightness;
 
@@ -25,7 +25,7 @@ public class ItemGlow : MonoBehaviour
     {
         item = GetComponent<ThrowableItem>();
         brightness = glow.intensity;
-        body = GetComponentInChildren<Renderer>();
+        body = System.Array.FindAll(GetComponentsInChildren<Renderer>(true), r => r.sharedMaterial.IsKeywordEnabled("_EMISSION"));
         shining = new MaterialPropertyBlock();
     }
 
@@ -34,7 +34,7 @@ public class ItemGlow : MonoBehaviour
         glow.enabled = !item.IsHeld;
         if (item.IsHeld)
         {
-            body.SetPropertyBlock(null);
+            foreach (Renderer part in body) part.SetPropertyBlock(null);
             return;
         }
 
@@ -42,6 +42,6 @@ public class ItemGlow : MonoBehaviour
         glow.transform.position = transform.position + Vector3.up * height;
         glow.intensity = brightness * strength;
         shining.SetColor("_EmissionColor", shine * strength);
-        body.SetPropertyBlock(shining);
+        foreach (Renderer part in body) part.SetPropertyBlock(shining);
     }
 }

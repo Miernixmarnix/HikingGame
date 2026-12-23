@@ -20,7 +20,7 @@ using UnityEngine.UI;
 // Clipping Props never move them.
 public static class GearSetup
 {
-    private const string ModelFolder = "Assets/Models/Gear";
+    internal const string ModelFolder = "Assets/Models/Gear";
     private const string PrefabFolder = "Assets/Prefabs/Gear";
     private const string ConeTreeName = "SM_PineCones_A";
     private const string TreeGroupName = "PineConeTrees";
@@ -212,7 +212,7 @@ public static class GearSetup
         item.wildness = 0f;
     }
 
-    private static void ChangePrefab(string name, System.Action<GameObject> change)
+    internal static void ChangePrefab(string name, System.Action<GameObject> change)
     {
         string path = $"{PrefabFolder}/{name}.prefab";
         if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
@@ -388,7 +388,7 @@ public static class GearSetup
     }
 
     // Keeps Unity from making a separate material for the model.
-    private static void UseSharedMaterial(string modelPath)
+    internal static void UseSharedMaterial(string modelPath)
     {
         ModelImporter importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
         if (importer.materialImportMode == ModelImporterMaterialImportMode.None) return;
@@ -423,6 +423,7 @@ public static class GearSetup
         GameObject stickPrefab = WithIcon(StickPrefab(), new Vector3(0f, 0f, -45f), 1.6f), conePrefab = WithIcon(ConePrefab(), new Vector3(-15f, 20f, 0f), 1.8f);
         GameObject lighterPrefab = WithIcon(LighterPrefab(), new Vector3(-12f, 25f, -8f)), knifePrefab = WithIcon(KnifePrefab(), new Vector3(0f, 0f, 40f));
         foreach (string name in SaveIds.Keys) GiveSaveId(name);
+        ItemActionSetup.Setup();
         Physics.SyncTransforms();
 
         if (Object.FindAnyObjectByType<BackpackPickup>() == null)

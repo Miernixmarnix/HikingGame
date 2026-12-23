@@ -1,0 +1,135 @@
+using UnityEngine;
+
+// The lighter: a click flips the lid open and lights the flame, another click closes it again. It
+// gives a little warm light, also in the drifting fog of the night (see NightFog.shader).
+// Trailhead > Setup Backpack And Items puts it on the prefab.
+public class Lighter : ItemAction
+{
+    [Header("Light")]
+    [Tooltip("How bright the flame lights the surroundings.")]
+    public float brightness = 4f;
+
+    [Tooltip("Meters that the light reaches.")]
+    public float range = 10f;
+
+    [Tooltip("0 = a perfectly steady flame.")]
+    [Range(0f, 1f)] public float flicker = 0.22f;
+
+    [Tooltip("How strongly it lights up the drifting fog around it.")]
+    [Range(0f, 3f)] public float fogGlow = 0.4f;
+
+    [Header("Lid")]
+    public float openAngle = 122f;
+    public float openTime = 0.16f, closeTime = 0.1f;
+
+    [Header("Sounds")]
+    public AudioClip openSound;
+    public AudioClip flameSound, closeSound;
+    [Range(0f, 1f)] public float volume = 0.6f;
+
+    [Header("Parts")]
+    public Transform lid;
+    public Transform flame;
+    public Light flameLight;
+    [Tooltip("Shines on the lighter only. The other light would turn it white from so close.")]
+    public Light bodyLight;
+
+    private static readonly int GlowPlace = Shader.PropertyToID("_TrailheadFlame"), GlowColor = Shader.PropertyToID("_TrailheadFlameColor");
+    private const float LightHeight = 0.22f; // above the flame, so the hand doesn't get all the light
+
+    private AudioSource source;
+    private bool open, lit;
+    private float lidOpen;      // 0 to 1
+    private float burning;      // 0 to 1
+    private float flick;        // the little flick of the wrist, from 1 to 0
+    private Vector3 lastPlace, drag;
+
+    public bool IsLit => lit;
+
+    private void Awake()
+    {
+        source = GetComponent<AudioSource>();
+        Show();
+    }
+
+    public override void Use(ItemHolder holder, bool pressed, bool down)
+    {
+        if (!pressed) return;
+        open = !open;
+        flick = 1f;
+        if (!open) lit = false;
+        source.pitch = Random.Range(0.96f, 1.05f);
+        source.PlayOneShot(open ? openSound : closeSound, volume);
+    }
+
+    public override void PutAway()
+    {
+        if (open) AudioSource.PlayClipAtPoint(closeSound, transform.position, volume * 0.7f);
+        open = lit = false;
+        lidOpen = burning = flick = 0f;
+        HandShift = Vector3.zero;
+        HandTurn = Quaternion.identity;
+        Show();
+    }
+
+    private void OnDisable() => Shader.SetGlobalVector(GlowPlace, Vector4.zero);
+
+    private void Update()
+    {
+        lidOpen = Mathf.MoveTowards(lidOpen, open ? 1f : 0f, Time.deltaTime / (open ? openTime : closeTime));
+        if (open && !lit && lidOpen >= 1f)
+        {
+            lit = true;
+            source.PlayOneShot(flameSound, volume);
+        }
+        burning = Mathf.MoveTowards(burning, lit ? 1f : 0f, Time.deltaTime / (lit ? 0.22f : 0.06f));
+
+        flick = Mathf.MoveTowards(flick, 0f, Time.deltaTime / 0.3f);
+        float bend = Mathf.Sin(flick * flick * Mathf.PI);
+        HandShift = new Vector3(0f, 0.025f, 0f) * bend;
+        HandTurn = Quaternion.Euler(-6f * bend, 0f, (open ? -14f : 10f) * bend);
+    }
+
+    private void LateUpdate() => Show();
+
+    private void Show()
+    {
+        // The lid goes a little too far and swings back.
+        float swing = open ? lidOpen + 0.25f * Mathf.Sin(lidOpen * Mathf.PI) * lidOpen : lidOpen * lidOpen;
+        lid.localRotation = Quaternion.Euler(0f, 0f, openAngle * swing);
+
+        bool visible = burning > 0f;
+        if (flame.gameObject.activeSelf != visible) flame.gameObject.SetActive(visible);
+        flameLight.enabled = bodyLight.enabled = visible;
+        if (!visible)
+        {
+            if (Application.isPlaying) Shader.SetGlobalVector(GlowPlace, Vector4.zero);
+            lastPlace = flame.position;
+            return;
+        }
+
+        // Slow breathing and quick trembling together look like a real flame.
+        float time = Time.time;
+        float noise = 0.6f * Mathf.PerlinNoise(time * 2.3f, 0.5f) + 0.4f * Mathf.PerlinNoise(time * 11f, 7.5f) - 0.5f;
+        float strength = burning * (1f + 2f * flicker * noise);
+
+        // It always points up, and lags behind when the hand moves.
+        if (Time.deltaTime > 0f)
+        {
+            Vector3 speed = Vector3.ClampMagnitude((flame.position - lastPlace) / Time.deltaTime, 6f);
+            drag = Vector3.Lerp(drag, speed * 0.13f, 1f - Mathf.Exp(-10f * Time.deltaTime));
+        }
+        lastPlace = flame.position;
+        flame.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.up - drag);
+        flame.localScale = new Vector3(burning, burning * (1f + 0.5f * noise), burning);
+
+        flameLight.transform.position = flame.position + Vector3.up * LightHeight;
+        flameLight.intensity = brightness * strength;
+        flameLight.range = range;
+        bodyLight.transform.position = flame.position + transform.rotation * new Vector3(0f, 0.12f, -0.16f);
+        bodyLight.intensity = 0.045f * strength;
+        Vector3 place = flame.position;
+        Shader.SetGlobalVector(GlowPlace, new Vector4(place.x, place.y, place.z, fogGlow * strength));
+        Shader.SetGlobalColor(GlowColor, flameLight.color.linear);
+    }
+}

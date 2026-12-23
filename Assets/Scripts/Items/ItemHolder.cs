@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Lives on the Main Camera. Shows the selected item from the Inventory in the player's hand and
-// throws it: hold the left mouse button to charge, let go to throw. E drops it (see
-// PlayerInteraction), and 1 to 5 or the mouse wheel choose another item from the hotbar.
+// throws it: hold the left mouse button to charge, let go to throw. Items with an ItemAction, like the
+// lighter, do something else with that button. E drops it (see PlayerInteraction), and 1 to 5 or the
+// mouse wheel choose another item from the hotbar.
 public class ItemHolder : MonoBehaviour
 {
     public PlayerMovement player;
@@ -39,6 +40,8 @@ public class ItemHolder : MonoBehaviour
     private const float ScrollPause = 0.06f;
 
     private bool charging;
+    private ItemAction action;      // of the item in hand, or null
+    private Quaternion handTurn;    // the eased rotation, without what the action adds
     private float nextScroll;
     private Rigidbody playerBody;
     private Collider playerCollider;
@@ -70,9 +73,12 @@ public class ItemHolder : MonoBehaviour
         if (wanted == Held) return;
 
         StopCharging();
+        if (action != null) action.PutAway();
         if (Held != null) Held.PutAway();
         Held = wanted;
+        action = wanted != null ? wanted.GetComponent<ItemAction>() : null;
         if (wanted == null) return;
+        handTurn = wanted.transform.rotation;
 
         // Its own position doesn't change until LateUpdate, so PickUp can still use it.
         lastLocal = PocketPosition;
@@ -108,7 +114,9 @@ public class ItemHolder : MonoBehaviour
         if (Held == null) return;
 
         Mouse mouse = Mouse.current;
-        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen || !Held.canBeThrown)
+        bool free = mouse != null && !PauseMenu.IsPaused && !InventoryUI.IsOpen;
+        if (action != null) action.Use(this, free && mouse.leftButton.wasPressedThisFrame, free && mouse.leftButton.isPressed);
+        if (!free || action != null || !Held.canBeThrown)
         {
             StopCharging();
             return;
@@ -134,8 +142,10 @@ public class ItemHolder : MonoBehaviour
         float t = 1f - Mathf.Exp(-FollowSpeed * Time.deltaTime);
         // Walking and turning move it along rigidly; only the hand itself eases.
         lastLocal = Vector3.Lerp(lastLocal, local, t);
-        item.position = transform.TransformPoint(lastLocal);
-        item.rotation = Quaternion.Slerp(item.rotation, transform.rotation * angles, t);
+        handTurn = Quaternion.Slerp(handTurn, transform.rotation * angles, t);
+        Vector3 shift = action != null ? action.HandShift : Vector3.zero;
+        Quaternion turn = action != null ? transform.rotation * action.HandTurn * Quaternion.Inverse(transform.rotation) : Quaternion.identity;
+        item.SetPositionAndRotation(transform.TransformPoint(lastLocal + shift), turn * handTurn);
     }
 
     private Vector3 lastLocal;
@@ -152,6 +162,8 @@ public class ItemHolder : MonoBehaviour
     private void LetGo(Vector3 velocity, Vector3 spin)
     {
         ThrowableItem item = Held;
+        if (action != null) action.PutAway();
+        action = null;
         Held = null;
         inventory.Remove(item);
         StopCharging();

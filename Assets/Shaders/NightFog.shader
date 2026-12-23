@@ -45,6 +45,10 @@ Shader "Trailhead/Night Fog"
             float _Density, _Patchiness, _PatchSize, _Ceiling, _Moonlight, _Bands, _Reach;
             CBUFFER_END
 
+            // The lighter in the player's hand (see Lighter.cs). w = strength, 0 when it is closed.
+            float4 _TrailheadFlame;
+            half4 _TrailheadFlameColor;
+
             struct Varyings { float4 positionCS : SV_POSITION; };
 
             // The mesh is one triangle that is always larger than the screen.
@@ -62,6 +66,15 @@ Shader "Trailhead/Night Fog"
                 float patches = lerp(1, smoothstep(0.32, 0.68, noise) * 2, _Patchiness);
                 float above = max(p.y - _WorldSpaceCameraPos.y, 0);
                 return _Density * patches * exp(-above / _Ceiling);
+            }
+
+            // All light of the flame that the fog scatters towards the eye on the way.
+            float FlameGlow(float3 ray, float distance)
+            {
+                float3 toFlame = _TrailheadFlame.xyz - _WorldSpaceCameraPos;
+                float nearest = dot(toFlame, ray);
+                float aside = sqrt(max(dot(toFlame, toFlame) - nearest * nearest, 0) + 0.05);
+                return (atan((distance - nearest) / aside) + atan(nearest / aside)) / aside;
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -98,6 +111,7 @@ Shader "Trailhead/Night Fog"
                     light *= banded / max(fogged, 1e-4);
                     clear = 1 - banded;
                 }
+                if (_TrailheadFlame.w > 0) light += _TrailheadFlameColor.rgb * (_TrailheadFlame.w * _Density * FlameGlow(ray, distance));
                 return half4(light, clear);
             }
             ENDHLSL

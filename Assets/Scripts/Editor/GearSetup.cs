@@ -93,14 +93,15 @@ public static class GearSetup
     private static GameObject StickPrefab() => GetOrCreatePrefab("WalkingStick_A", "SM_WalkingStick_A", root =>
     {
         CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
-        capsule.radius = 0.04f;
-        capsule.height = 1.55f;
-        capsule.center = new Vector3(0f, 0.03f, 0f);
+        capsule.radius = 0.07f;
+        capsule.height = 2.2f;
+        capsule.center = Vector3.zero;
         capsule.sharedMaterial = BounceMaterial("PM_WalkingStick", 0.3f, 0.6f);
 
-        ThrowableItem item = AddThrowable(root, 0.5f, 0.4f);
+        ThrowableItem item = AddThrowable(root, 0.7f, 0.4f);
         item.itemName = "walking stick";
-        item.holdPosition = new Vector3(0.42f, -0.35f, 0.85f);
+        item.holdPosition = new Vector3(0.7f, -0.5f, 1.3f);
+        item.pointDistance = 1.1f;
         item.holdAngles = new Vector3(14f, 0f, 6f);
         item.throwSpeed = new Vector2(6f, 20f);
         item.spin = 620f;
@@ -207,7 +208,7 @@ public static class GearSetup
         ThrowableItem[] items = Object.FindObjectsByType<ThrowableItem>(FindObjectsInactive.Include);
         if (!items.Any(i => PrefabUtility.GetCorrespondingObjectFromSource(i.gameObject) == stickPrefab))
         {
-            PlaceItem(stickPrefab, player, StickSpot, 0.62f, out _).rotation = Quaternion.Euler(7f, player.eulerAngles.y, -9f);
+            PlaceItem(stickPrefab, player, StickSpot, 0.9f, out _).rotation = Quaternion.Euler(7f, player.eulerAngles.y, -9f);
         }
         if (!items.Any(i => PrefabUtility.GetCorrespondingObjectFromSource(i.gameObject) == conePrefab))
         {

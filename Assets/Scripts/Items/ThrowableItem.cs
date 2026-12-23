@@ -42,6 +42,7 @@ public class ThrowableItem : MonoBehaviour
     private const float SlowestSound = 1.2f;      // softer hits than this are silent, in m/s
     private const float SlowestStick = 7f;
     private const float SteepestStick = 55f;      // degrees from straight up
+    private const float StickDelay = 0.25f;       // seconds after letting go before it can stick
     private const float StickDepth = 0.12f;
     private const float FallLimit = 60f;          // this far below its start it comes back
     private const float SoundPause = 0.12f;
@@ -53,6 +54,7 @@ public class ThrowableItem : MonoBehaviour
     private Vector3 homePosition;
     private Quaternion homeRotation;
     private float nextSound;
+    private float releaseTime;
     private bool held;
     private bool stuck;
 
@@ -94,6 +96,7 @@ public class ThrowableItem : MonoBehaviour
     public void Release(Vector3 position, Vector3 velocity, Vector3 angularVelocity, Collider player)
     {
         held = false;
+        releaseTime = Time.time;
         transform.position = position;
         body.position = position;
         body.rotation = transform.rotation;
@@ -168,6 +171,7 @@ public class ThrowableItem : MonoBehaviour
 
     private bool TryStick(Collision collision)
     {
+        if (Time.time < releaseTime + StickDelay) return false;
         if (collision.gameObject.layer != LayerMask.NameToLayer("Ground")) return false;
         ContactPoint contact = collision.GetContact(0);
         Vector3 point = transform.position - transform.up * pointDistance;

@@ -55,10 +55,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.04
-  m_Height: 1.55
+  m_Radius: 0.07
+  m_Height: 2.2
   m_Direction: 1
-  m_Center: {x: 0, y: 0.03, z: 0}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &6152775892158744272
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -67,7 +67,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5337588089581177884}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.7
   m_LinearDamping: 0
   m_AngularDamping: 0.4
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -197,13 +197,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ThrowableItem
   itemName: walking stick
   saveId: 
-  holdPosition: {x: 0.42, y: -0.35, z: 0.85}
+  holdPosition: {x: 0.7, y: -0.5, z: 1.3}
   holdAngles: {x: 14, y: 0, z: 6}
   throwSpeed: {x: 6, y: 20}
   spin: 620
   wildness: 0
   sticksInGround: 1
-  pointDistance: 0.75
+  pointDistance: 1.1
   startsStuck: 1
   impactClips:
   - {fileID: 8300000, guid: 240b70fc52161d244931044d8dbb2113, type: 3}

@@ -19,6 +19,8 @@ public class ItemHolder : MonoBehaviour
     private const float FollowSpeed = 18f;
     private const float WallGap = 0.35f; // the item is let go this far in front of a wall
 
+    private const float GroundGap = 0.15f;
+
     public ThrowableItem Held { get; private set; }
 
     // 0 to 1, or 0 when no throw is being charged.
@@ -117,6 +119,13 @@ public class ItemHolder : MonoBehaviour
         if (Physics.SphereCast(transform.position, 0.2f, reach.normalized, out RaycastHit hit, reach.magnitude + WallGap, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             position = transform.position + reach.normalized * Mathf.Max(0f, hit.distance - WallGap);
+        }
+
+        // Long things reach below the player's feet, so they are lifted clear of the ground first.
+        if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit ground, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            float lowest = item.GetComponentInChildren<Renderer>().bounds.min.y + position.y - item.transform.position.y;
+            position.y += Mathf.Max(0f, ground.point.y + GroundGap - lowest);
         }
         item.Release(position, velocity, spin, playerCollider);
     }

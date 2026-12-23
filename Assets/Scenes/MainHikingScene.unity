@@ -24785,6 +24785,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ce818f2cd0a104f4d9c1edd6fc1fa61d, type: 3}
+--- !u!1001 &1330867698
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 39.606285
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 38.593643
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 76.23514
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.3817004
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9242861
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5603171456308232879, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6582370429562990090, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
+      propertyPath: m_Name
+      value: TrailScout_Halfway
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2e42adaf71ae7d64588e1eaf26430a35, type: 3}
 --- !u!1001 &1331843954
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -40742,3 +40799,4 @@ SceneRoots:
   - {fileID: 553660312}
   - {fileID: 1717528065}
   - {fileID: 876579990}
+  - {fileID: 1330867698}

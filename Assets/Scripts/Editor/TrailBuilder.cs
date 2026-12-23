@@ -122,6 +122,17 @@ public static class TrailBuilder
         LogReport(sections, markers, signCount, record.disabledProps.Count);
     }
 
+    // A path through the given points that looks like the main trail, without signs. It doesn't switch
+    // off any props. Returns the middle of the path, or null if there is no way through.
+    internal static List<Vector3> BuildSidePath(List<Vector2> stops, Transform parent, Material material, string meshName)
+    {
+        groundMask = LayerMask.GetMask("Ground");
+        List<Vector2> route = FindRoute(stops);
+        if (route == null) return null;
+        BuildPath(new List<List<Vector2>> { route }, parent, material, meshName);
+        return route.Select(OnGround).ToList();
+    }
+
     // Splits the markers into stretches of path on the ground. Floating markers are left out: they
     // only show where a bridge goes and at what height it lands.
     private static List<List<Vector2>> SplitAtBridges(List<Transform> markers)
@@ -492,7 +503,7 @@ public static class TrailBuilder
     // ------------------------------------------------------------------
     // Path mesh
     // ------------------------------------------------------------------
-    private static void BuildPath(List<List<Vector2>> sections, Transform parent, Material material)
+    private static void BuildPath(List<List<Vector2>> sections, Transform parent, Material material, string meshName = "TrailPath")
     {
         System.Random random = new System.Random(Seed);
 
@@ -509,12 +520,12 @@ public static class TrailBuilder
         }
         edge.Append(center);
 
-        GameObject path = NewMeshObject("Path", parent, SaveMesh(edge, "TrailPath"), material);
+        GameObject path = NewMeshObject("Path", parent, SaveMesh(edge, meshName), material);
         path.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         // Only the walking surface is solid. It stays off the Ground layer, so scattering and
         // rebuilding the trail keep measuring the real ground.
-        path.AddComponent<MeshCollider>().sharedMesh = SaveMesh(walkable, "TrailPathCollider");
+        path.AddComponent<MeshCollider>().sharedMesh = SaveMesh(walkable, meshName + "Collider");
         path.AddComponent<SurfaceType>().surface = SurfaceType.Surface.Soil;
     }
 

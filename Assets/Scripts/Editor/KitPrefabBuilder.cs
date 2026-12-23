@@ -36,6 +36,12 @@ public static class KitPrefabBuilder
         ("SM_TreeRound_B", ColliderShape.Trunk, 0.4f, null),
         ("SM_TreeDead_A", ColliderShape.Trunk, 0.3f, null),
         ("SM_Sapling_A", ColliderShape.Trunk, 0.15f, null),
+        // Kit_Forest.blend. Its bushes and ferns are left out on purpose: you walk through those.
+        ("SM_Fir_A", ColliderShape.Trunk, 0.4f, null),
+        ("SM_FirYoung_A", ColliderShape.Trunk, 0.15f, null),
+        ("SM_Spruce_A", ColliderShape.Trunk, 0.36f, null),
+        ("SM_Birch_A", ColliderShape.Trunk, 0.25f, null),
+        ("SM_Oak_A", ColliderShape.Trunk, 0.55f, null),
         ("SM_Boulder_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
         ("SM_Boulder_B", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
         ("SM_Boulder_C", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),

@@ -162,6 +162,7 @@ public static class ClippingFixer
             // The ground, and the path lying on it, are not things you can clip into.
             if (((1 << filter.gameObject.layer) & groundMask) != 0) continue;
             if (filter.GetComponentInParent<TrailOutput>(true) != null && filter.name == "Path") continue;
+            if (filter.GetComponentInParent<StartForestOutput>(true) != null && filter.name == "Path") continue;
             if (filter.GetComponent<DistantScenery>() != null) continue;
 
             NatureScatterer owner = filter.GetComponentInParent<NatureScatterer>(true);
@@ -295,6 +296,8 @@ public static class ClippingFixer
         // Switched-off props count too, so nothing clips when the trail is removed.
         if (items.Any(other => other != item && other.bounds.Intersects(roomy))) return false;
         if (player != null && FlatDistance(item.bounds, player.transform.position) < SpawnClearance) return false;
+        StartForestOutput forest = Object.FindAnyObjectByType<StartForestOutput>();
+        if (forest != null && forest.backPath.Any(p => FlatDistance(item.bounds, p) < TrailClearance)) return false;
         return trail == null || trail.route.All(p => FlatDistance(item.bounds, p) >= TrailClearance);
     }
 

@@ -45449,6 +45449,67 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8298368403965288557, guid: dc612a2d051844045b4f4f01ae301094, type: 3}
   m_PrefabInstance: {fileID: 1134181685}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1134276472
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1134276474}
+  - component: {fileID: 1134276473}
+  m_Layer: 0
+  m_Name: Insects
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1134276473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1134276472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b840da8ac409cd4fa2785e5ac035c72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Insects
+  ladybugs: 0
+  beetles: 5
+  antLines: 2
+  antsPerLine: 9
+  butterflies: 0
+  moths: 3
+  gnatClouds: 0
+  size: 1
+  radius: 14
+  spots: {fileID: 11400000, guid: ba8548b415a9f5a4bb5d05e00e30ef94, type: 2}
+  material: {fileID: 2100000, guid: c1d1f5b0e2efc3c46bbc516c48291259, type: 2}
+  quietPlaces:
+  - {x: 1.5201721, y: -0.67403984, z: -8.202051, w: 1.1}
+  - {x: 1.5201721, y: -0.67403984, z: -10.80205, w: 1.1}
+  - {x: 1.5201721, y: -0.67403984, z: -13.952051, w: 1.1}
+  - {x: -29.43, y: -1.98, z: -20.8, w: 2.5}
+  - {x: 123.753525, y: 99.125854, z: -43.09329, w: 45}
+--- !u!4 &1134276474
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1134276472}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1134479508
 GameObject:
   m_ObjectHideFlags: 0
@@ -88962,3 +89023,4 @@ SceneRoots:
   - {fileID: 579982927}
   - {fileID: 1713415876}
   - {fileID: 1430015176}
+  - {fileID: 1134276474}

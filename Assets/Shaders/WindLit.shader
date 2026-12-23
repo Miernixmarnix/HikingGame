@@ -184,7 +184,7 @@ Shader "Trailhead/Wind Lit"
             Varyings WindVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = SwayInWind(input.positionOS.xyz);
+                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord);
                 return LitPassVertex(input);
             }
             ENDHLSL
@@ -243,7 +243,7 @@ Shader "Trailhead/Wind Lit"
             Varyings WindVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = SwayInWind(input.positionOS.xyz);
+                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord);
                 return ShadowPassVertex(input);
             }
             ENDHLSL
@@ -295,7 +295,7 @@ Shader "Trailhead/Wind Lit"
             Varyings WindVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.position.xyz = SwayInWind(input.position.xyz);
+                input.position.xyz = SwayInWind(input.position.xyz, input.texcoord);
                 return DepthOnlyVertex(input);
             }
             ENDHLSL
@@ -353,7 +353,7 @@ Shader "Trailhead/Wind Lit"
             Varyings WindVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = SwayInWind(input.positionOS.xyz);
+                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord);
                 return DepthNormalsVertex(input);
             }
             ENDHLSL

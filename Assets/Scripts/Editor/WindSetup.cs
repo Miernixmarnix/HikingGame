@@ -58,6 +58,8 @@ public static class WindSetup
         return path == TreeMaterialPath || path == PlantMaterialPath;
     }
 
+    internal static bool IsTree(string objectName) => Trees.Any(objectName.StartsWith);
+
     private static bool CanRun()
     {
         if (!EditorApplication.isPlaying) return true;

@@ -23,6 +23,12 @@ public class DistantScenery : MonoBehaviour
     [Tooltip("0 = perfectly clear. Higher hides the hills sooner.")]
     [Range(0f, 0.02f)] public float fogAmount = 0.003f;
 
+    [Tooltip("Thicker fog low down in the forest, only while playing. 0 = the same fog everywhere.")]
+    [Range(0f, 0.03f)] public float valleyFogAmount = 0f;
+
+    [Tooltip("Heights in meters between which the fog thins out from the valley amount to the normal amount.")]
+    public Vector2 valleyFogHeights = new Vector2(15f, 50f);
+
     [Header("Hills")]
     [Tooltip("Meters of low ground between the edge of the map and the first hills.")]
     [Range(20f, 500f)] public float hillDistance = 120f;
@@ -65,6 +71,7 @@ public class DistantScenery : MonoBehaviour
     private Mesh mesh;
     private Texture2D colors;
     private bool changed;
+    private Camera view;
 
     private void OnEnable() => Apply();
     private void OnValidate() => changed = true;
@@ -73,6 +80,16 @@ public class DistantScenery : MonoBehaviour
     private void Update()
     {
         if (changed) Apply();
+        if (!Application.isPlaying || valleyFogAmount <= 0f) return;
+        if (view == null) view = Camera.main;
+        if (view != null) RenderSettings.fogDensity = FogFor(view.transform.position.y);
+    }
+
+    // How thick the fog is for someone standing at this height.
+    public float FogFor(float height)
+    {
+        if (valleyFogAmount <= 0f) return fogAmount;
+        return Mathf.Lerp(valleyFogAmount, fogAmount, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(valleyFogHeights.x, valleyFogHeights.y, height)));
     }
 
     private void OnDisable()

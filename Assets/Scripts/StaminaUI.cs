@@ -1,8 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The blue stamina bar at the bottom left. What was just used up stays visible for a moment as a
-// paler piece that then shrinks away, and the bar pulses softly when it is nearly empty.
+// The stamina bar in trail green (#5EA66E, the HIXZ brand color) at the bottom left. What was just used up stays visible for a moment as a
+// darker piece that then shrinks away, and the bar pulses softly when it is nearly empty.
 // Trailhead > Setup HUD makes it.
 public class StaminaUI : MonoBehaviour
 {
@@ -13,17 +13,18 @@ public class StaminaUI : MonoBehaviour
     public Image fill, trail;
 
     [Header("Look")]
-    public Color color = new Color32(70, 156, 232, 255);
-    public Color lowColor = new Color32(176, 222, 255, 255);
+    public Color color = new Color32(0x5E, 0xA6, 0x6E, 255);
+    public Color lowColor = new Color32(0xD2, 0xFF, 0xDC, 255);
 
     [Tooltip("Below this part of the full bar it starts to pulse.")]
     [Range(0f, 1f)] public float lowAt = 0.25f;
 
-    [Tooltip("Seconds after using stamina before the pale piece starts to shrink.")]
+    [Tooltip("Seconds after using stamina before the dark piece starts to shrink.")]
     public float trailDelay = 0.35f;
 
     private const float FillSpeed = 14f;    // how quickly the bar follows the real value
     private const float TrailSpeed = 0.55f; // full bars per second
+    private const float LongestTrail = 0.14f; // part of the bar, so it is always clear how much is left
     private const float PulseSpeed = 7f;
 
     private float shown, trailing, trailWait, pulse;
@@ -48,7 +49,7 @@ public class StaminaUI : MonoBehaviour
         bool draining = shown < before - 0.0001f;
         trailWait = draining ? trailDelay : trailWait - Time.deltaTime;
         if (!draining && trailWait <= 0f) trailing = Mathf.MoveTowards(trailing, shown, TrailSpeed * Time.deltaTime);
-        trailing = Mathf.Max(trailing, shown);
+        trailing = Mathf.Clamp(trailing, shown, shown + LongestTrail);
 
         // Fades in and out of the pulse, so it never jumps.
         float low = Mathf.InverseLerp(lowAt + 0.05f, lowAt - 0.05f, value);

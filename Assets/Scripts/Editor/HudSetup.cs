@@ -13,8 +13,8 @@ public static class HudSetup
 {
     private const float BarWidth = 330f, BarHeight = 40f, Margin = 26f;
 
-    private static readonly Color SlotColor = new Color32(92, 62, 48, 255);
-    private static readonly Color TrailColor = new Color32(214, 236, 250, 190);
+    private static readonly Color SlotColor = new Color32(0x05, 0x0A, 0x06, 255);
+    private static readonly Color TrailColor = new Color32(0x36, 0x66, 0x42, 255);
 
     [MenuItem("Trailhead/Setup HUD")]
     public static void Setup()

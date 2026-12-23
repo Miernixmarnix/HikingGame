@@ -12,6 +12,7 @@ Shader "Trailhead/Mountain Sky"
         _MountainColor ("Mountain Color", Color) = (0.25, 0.3, 0.42, 1)
         _MountainHeight ("Mountain Height", Range(0, 0.5)) = 0.14
         _Seed ("Seed", Float) = 0
+        _Stars ("Stars", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -28,7 +29,7 @@ Shader "Trailhead/Mountain Sky"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _SkyTop, _SkyHorizon, _SunColor, _FogColor, _MountainColor;
-            float _SkyBlend, _MountainHeight, _Seed;
+            float _SkyBlend, _MountainHeight, _Seed, _Stars;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -79,12 +80,27 @@ Shader "Trailhead/Mountain Sky"
                 return lerp(color, rock, inside);
             }
 
+            // At most one small star in each little box of sky.
+            float StarLight(float3 dir)
+            {
+                float3 p = dir * 45 + 100;
+                uint3 cell = (uint3)floor(p);
+                uint id = cell.x + cell.y * 211u + cell.z * 44521u;
+                float brightness = Hash(id, 11u);
+                float3 middle = 0.25 + 0.5 * float3(Hash(id, 12u), Hash(id, 13u), Hash(id, 14u));
+                float size = lerp(0.05, 0.11, brightness * brightness);
+                float shine = 1 - smoothstep(size * 0.4, size, length(frac(p) - middle));
+                return shine * brightness * step(0.45, Hash(id, 15u));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 dir = normalize(i.dir);
                 float up = dir.y / max(length(dir.xz), 1e-4);
 
                 half3 color = lerp(_SkyHorizon.rgb, _SkyTop.rgb, 1 - exp(-max(dir.y, 0) / _SkyBlend));
+
+                color += _Stars * StarLight(dir) * smoothstep(0.05, 0.35, dir.y);
 
                 // The sun sits wherever the scene's Directional Light points from.
                 float toSun = saturate(dot(dir, normalize(_MainLightPosition.xyz)));

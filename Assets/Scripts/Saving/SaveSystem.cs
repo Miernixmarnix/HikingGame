@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // Remembers where the player is and what they collected. Loads when the scene starts; saves after
 // every pickup, when the pause menu opens, every so often while walking, and on quit.
@@ -21,6 +22,16 @@ public class SaveSystem : MonoBehaviour
     // How far below a saved position there has to be ground for that position to be used.
     private const float GroundSearchDistance = 10f;
 
+    // In a real build the game opens in the first scene and jumps to the saved one from there. In
+    // the Editor, Play always stays in the scene you are working on.
+    public static bool FollowSavedScene { get; set; }
+
+    // True when the player continues from a saved spot in this scene, false on a fresh arrival.
+    public bool RestoredPosition { get; private set; }
+
+    // While true nothing is saved. Quitting then brings the player back to the last save.
+    public bool Suspended { get; set; }
+
     private readonly HashSet<string> collectedPickups = new HashSet<string>();
 
     // The last place the player stood. Saved instead of the live position, so that quitting while
@@ -29,6 +40,13 @@ public class SaveSystem : MonoBehaviour
     private bool hasGroundedPosition;
     private float nextAutosave;
     private bool loaded;
+
+    // Needed because this project keeps static values between Play sessions in the Editor.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        FollowSavedScene = !Application.isEditor;
+    }
 
     private void OnEnable()
     {
@@ -42,7 +60,7 @@ public class SaveSystem : MonoBehaviour
 
     private void Start()
     {
-        Load();
+        if (!Load()) return; // another scene is being opened
         loaded = true;
         nextAutosave = Time.time + autosaveInterval;
     }
@@ -80,12 +98,27 @@ public class SaveSystem : MonoBehaviour
     public void Save()
     {
         // Saving before loading has finished would replace the real save with an empty one.
+        if (!loaded || Suspended) return;
+        Write(SceneManager.GetActiveScene().name, hasGroundedPosition);
+    }
+
+    // Call this right before loading another scene: the save then begins at the start of that
+    // scene, with everything collected so far. Nothing is saved in this scene afterwards.
+    public void SaveForScene(string sceneName)
+    {
         if (!loaded) return;
+        Write(sceneName, false);
+        loaded = false;
+    }
+
+    private void Write(string sceneName, bool hasPosition)
+    {
         nextAutosave = Time.time + autosaveInterval;
 
         SaveData data = new SaveData
         {
-            hasPosition = hasGroundedPosition,
+            scene = sceneName,
+            hasPosition = hasPosition,
             playerPosition = lastGroundedPosition,
             playerYaw = player.transform.eulerAngles.y,
             cameraPitch = cameraController.Pitch,
@@ -107,10 +140,20 @@ public class SaveSystem : MonoBehaviour
         }
     }
 
-    private void Load()
+    // Returns false when the save belongs to another scene, which is then opened instead.
+    private bool Load()
     {
         SaveData data = ReadFile();
-        if (data == null) return;
+        if (data == null) return true;
+
+        string firstScene = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(0));
+        string savedScene = string.IsNullOrEmpty(data.scene) ? firstScene : data.scene;
+        bool isThisScene = savedScene == SceneManager.GetActiveScene().name;
+        if (!isThisScene && FollowSavedScene && Application.CanStreamedLevelBeLoaded(savedScene))
+        {
+            SceneManager.LoadScene(savedScene);
+            return false;
+        }
 
         inventory.LoadSaveItems(data.items);
 
@@ -120,7 +163,8 @@ public class SaveSystem : MonoBehaviour
             if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
         }
 
-        if (data.hasPosition) RestorePosition(data);
+        if (isThisScene && data.hasPosition) RestorePosition(data);
+        return true;
     }
 
     private void RestorePosition(SaveData data)
@@ -142,6 +186,7 @@ public class SaveSystem : MonoBehaviour
 
         lastGroundedPosition = data.playerPosition;
         hasGroundedPosition = true;
+        RestoredPosition = true;
     }
 
     // Returns null when there is no save, or when it can't be used.

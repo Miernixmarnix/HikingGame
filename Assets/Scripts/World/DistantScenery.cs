@@ -51,6 +51,9 @@ public class DistantScenery : MonoBehaviour
     [Tooltip("Height of the painted mountains above the horizon. 0 = no mountains.")]
     [Range(0f, 0.5f)] public float mountainHeight = 0.16f;
 
+    [Tooltip("0 = no stars, for the day.")]
+    [Range(0f, 1f)] public float stars = 0f;
+
     [Header("Set up by Trailhead > Setup Distant Scenery")]
     public Material skyMaterial;
 
@@ -101,6 +104,7 @@ public class DistantScenery : MonoBehaviour
         skyMaterial.SetColor("_FogColor", fogColor);
         skyMaterial.SetColor("_MountainColor", mountainColor);
         skyMaterial.SetFloat("_MountainHeight", mountainHeight);
+        skyMaterial.SetFloat("_Stars", stars);
         skyMaterial.SetFloat("_Seed", Mathf.Abs(seed % 100000));
         RenderSettings.skybox = skyMaterial;
         DynamicGI.UpdateEnvironment(); // the sky also lights the shadows

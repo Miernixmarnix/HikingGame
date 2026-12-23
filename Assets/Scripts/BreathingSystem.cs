@@ -23,6 +23,9 @@ public class BreathingSystem : MonoBehaviour
     // Higher = snappier transition, lower = more gradual.
     public float fadeSpeed = 2f;
 
+    // Fades both sounds out while a story moment plays its own breathing.
+    public bool Muted { get; set; }
+
     private PlayerMovement playerMovement;
 
     private void Awake()
@@ -41,8 +44,8 @@ public class BreathingSystem : MonoBehaviour
 
         // Sprinting fades toward Heavy; walking or standing still both fade toward Calm.
         bool isSprinting = playerMovement.IsSprinting;
-        float calmTarget = isSprinting ? 0f : calmVolume;
-        float heavyTarget = isSprinting ? heavyVolume : 0f;
+        float calmTarget = isSprinting || Muted ? 0f : calmVolume;
+        float heavyTarget = isSprinting && !Muted ? heavyVolume : 0f;
 
         // MoveTowards steps volume toward its target at a constant rate and stops exactly
         // there — unlike Lerp, it actually reaches the target instead of endlessly approaching it.

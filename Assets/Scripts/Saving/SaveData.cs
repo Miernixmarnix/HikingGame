@@ -7,6 +7,10 @@ using UnityEngine;
 [Serializable]
 public class SaveData
 {
+    // The scene the player is in. Empty in saves from before there was a second scene.
+    public string scene = "";
+
+    // False when the player has just arrived in that scene and should begin at its start.
     public bool hasPosition;
     public Vector3 playerPosition;
     public float playerYaw;

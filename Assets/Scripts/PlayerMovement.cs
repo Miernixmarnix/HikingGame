@@ -61,6 +61,9 @@ public class PlayerMovement : MonoBehaviour
     // Read this from other scripts (e.g. CameraController) if you need to know if the player is grounded.
     public bool IsGrounded { get; private set; }
 
+    // 1 = normal control, 0 = the player can't move or jump. Story moments turn it down.
+    public float ControlFactor { get; set; } = 1f;
+
     // We cache the Rigidbody reference here so we don't look it up every frame.
     private Rigidbody rb;
 
@@ -153,7 +156,7 @@ public class PlayerMovement : MonoBehaviour
         // Flatten out any Y component that could sneak in if the player is tilted, then clamp
         // the magnitude to 1 so diagonal movement (e.g. W+D) isn't faster than axis-aligned movement.
         moveInput.y = 0f;
-        moveInput = Vector3.ClampMagnitude(moveInput, 1f);
+        moveInput = Vector3.ClampMagnitude(moveInput, 1f) * ControlFactor;
 
         // True as long as there's any movement input at all, regardless of speed.
         bool isMoving = moveInput.sqrMagnitude > 0.0001f;
@@ -162,7 +165,7 @@ public class PlayerMovement : MonoBehaviour
         // --- Sprint + stamina ---
         // Left Shift held, actually moving, and not currently locked out from exhaustion.
         bool shiftHeld = kb.leftShiftKey.isPressed;
-        bool wantsToSprint = shiftHeld && isMoving && !isExhausted;
+        bool wantsToSprint = shiftHeld && isMoving && !isExhausted && ControlFactor >= 1f;
         IsSprinting = wantsToSprint;
 
         if (wantsToSprint)
@@ -203,7 +206,7 @@ public class PlayerMovement : MonoBehaviour
 
         // --- Jump ---
         // Only jump if a press was recorded since the last physics step AND the player is grounded.
-        if (jumpRequested && IsGrounded)
+        if (jumpRequested && IsGrounded && ControlFactor >= 1f)
         {
             // ForceMode.Impulse applies an instant change in velocity, ignoring mass-over-time —
             // exactly what you want for a snappy jump.

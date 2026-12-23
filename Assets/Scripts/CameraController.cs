@@ -56,12 +56,21 @@ public class CameraController : MonoBehaviour
         set
         {
             pitch = Mathf.Clamp(value, minPitch, maxPitch);
-            Vector3 localAngles = transform.localEulerAngles;
-            localAngles.x = pitch;
-            localAngles.z = 0f;
-            transform.localEulerAngles = localAngles;
+            ApplyRotation();
         }
     }
+
+    // Extra movement on top of the normal view, used by story moments such as WakeUpSequence.
+    // All of it is zero during normal play.
+    public Vector3 EffectOffset { get; set; }      // meters
+    public Vector3 EffectAngles { get; set; }      // degrees: x = nod, y = shake head, z = tilt
+    public float EffectFieldOfView { get; set; }   // degrees added to the player's own setting
+
+    // True while a story moment decides where the player looks.
+    public bool LookLocked { get; set; }
+
+    // Where the camera sits on the player, including head bob but without EffectOffset.
+    private Vector3 headPosition;
 
     // The Camera on this object, for the field of view setting.
     private Camera cam;
@@ -101,6 +110,7 @@ public class CameraController : MonoBehaviour
         // Remember where the camera starts — this is "eye level", and head bob will
         // oscillate around this point rather than permanently drifting away from it.
         baseLocalPosition = transform.localPosition;
+        headPosition = baseLocalPosition;
 
         // Start the eased bob intensity at the walk values so there's no pop on the first frame.
         currentBobFrequency = bobFrequency;
@@ -114,16 +124,23 @@ public class CameraController : MonoBehaviour
     private void Update()
     {
         HandleCursorLock();
-        cam.fieldOfView = GameSettings.FieldOfView;
+        cam.fieldOfView = GameSettings.FieldOfView + EffectFieldOfView;
 
         // Only rotate the camera from mouse movement while the cursor is actually locked —
         // otherwise, moving the mouse to click a UI element or the editor would also spin the view.
-        if (wantsCursorLocked)
+        if (wantsCursorLocked && !LookLocked)
         {
             HandleMouseLook();
         }
 
         HandleHeadBob();
+        transform.localPosition = headPosition + EffectOffset;
+        ApplyRotation();
+    }
+
+    private void ApplyRotation()
+    {
+        transform.localRotation = Quaternion.Euler(pitch, 0f, 0f) * Quaternion.Euler(EffectAngles);
     }
 
     // --- Cursor lock: PauseMenu frees the cursor while it is open ---
@@ -213,7 +230,7 @@ public class CameraController : MonoBehaviour
 
             Vector3 bobbedPosition = baseLocalPosition;
             bobbedPosition.y += bobOffset;
-            transform.localPosition = bobbedPosition;
+            headPosition = bobbedPosition;
         }
         else
         {
@@ -221,7 +238,7 @@ public class CameraController : MonoBehaviour
             bobTimer = 0f;
 
             // Smoothly glide back to the resting eye-level position instead of snapping instantly.
-            transform.localPosition = Vector3.Lerp(transform.localPosition, baseLocalPosition, Time.deltaTime * bobReturnSpeed);
+            headPosition = Vector3.Lerp(headPosition, baseLocalPosition, Time.deltaTime * bobReturnSpeed);
         }
     }
 }

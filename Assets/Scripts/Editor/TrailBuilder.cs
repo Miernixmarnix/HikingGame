@@ -14,6 +14,8 @@ using UnityEngine;
 //   2. Search for a comfortable route between them that avoids cliffs and zigzags up steep parts.
 //   3. Cut the path shape out of the ground's own triangles, so it always hugs the ground.
 //   4. Switch off trees/rocks standing on the path, and place signposts beside it.
+//   5. Markers floating high above the ground become a hanging bridge (see TrailBridge), and the
+//      last stretch after it gets invisible walls, so nobody falls off the mountain (TrailBarrier).
 public static class TrailBuilder
 {
     private const string OutputName = "Trail_Output";
@@ -40,14 +42,18 @@ public static class TrailBuilder
     private const float MinSignGap = 16f;
     private const float BendDegrees = 65f;
 
+    // --- Bridge ---
+    // A marker hanging at least this high above the ground, in meters, means "bridge here".
+    private const float BridgeMarkerHeight = 7f;
+
     // Props are switched off when their collider is closer than this to the middle of the path.
     private const float PropClearance = 1.35f;
 
     // Colors are squares in T_Palette.png (4 x 4, counted from the bottom left).
     private static readonly Vector2 LightDirt = Swatch(0, 3);
     private static readonly Vector2 DarkDirt = Swatch(2, 0);
-    private static readonly Vector2 PostWood = Swatch(3, 2);
-    private static readonly Vector2 BoardWood = Swatch(1, 3);
+    internal static readonly Vector2 PostWood = Swatch(3, 2);
+    internal static readonly Vector2 BoardWood = Swatch(1, 3);
     private static readonly Vector2 Lettering = Swatch(3, 1);
 
     private static int groundMask;
@@ -81,21 +87,89 @@ public static class TrailBuilder
         RemoveTrail();
         Physics.SyncTransforms();
 
-        List<Vector2> route = FindRoute(markers.Select(m => Flat(m.position)).ToList());
-        if (route == null) return;
+        // One section of path, or several with a bridge between each of them.
+        List<List<Vector2>> sections = new List<List<Vector2>>();
+        foreach (List<Vector2> stops in SplitAtBridges(markers))
+        {
+            List<Vector2> section = stops.Count < 2 ? null : FindRoute(stops);
+            if (section == null)
+            {
+                Debug.LogError("[Trail] Every stretch of path needs at least two markers close to the ground, also before and after a bridge.");
+                return;
+            }
+            sections.Add(section);
+        }
+        for (int i = 0; i + 1 < sections.Count; i++) LeadOntoBridge(sections[i], sections[i + 1][0]);
 
         GameObject output = new GameObject(OutputName);
         TrailOutput record = output.AddComponent<TrailOutput>();
         record.markers = markerRoot;
-        record.route = route.Select(p => new Vector3(p.x, HeightAt(p), p.y)).ToList();
 
-        BuildPath(route, output.transform, material);
-        DisableBlockingProps(route, record);
-        int signCount = PlaceSigns(route, output.transform, material);
+        BuildPath(sections, output.transform, material);
+        for (int i = 0; i < sections.Count; i++)
+        {
+            if (i > 0) record.route.AddRange(TrailBridge.Build(OnGround(sections[i - 1].Last()), OnGround(sections[i][0]), i, output.transform, material));
+            record.route.AddRange(sections[i].Select(OnGround));
+        }
+
+        foreach (List<Vector2> section in sections) DisableBlockingProps(section, record);
+        int signCount = PlaceSigns(sections, output.transform, material);
+        // After the signs, because those look for free space and would see the walls as obstacles.
+        if (sections.Count > 1) TrailBarrier.Build(sections.Last().Select(OnGround).ToList(), OnGround(sections[sections.Count - 2].Last()), TrailBridge.DeckWidth * 0.5f, output.transform, groundMask);
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(output.scene);
-        LogReport(route, markers, signCount, record.disabledProps.Count);
+        LogReport(sections, markers, signCount, record.disabledProps.Count);
+    }
+
+    // Splits the markers into stretches of path on the ground. Floating markers are left out: they
+    // only show where a bridge goes and at what height it lands.
+    private static List<List<Vector2>> SplitAtBridges(List<Transform> markers)
+    {
+        List<List<Vector2>> sections = new List<List<Vector2>> { new List<Vector2>() };
+        Vector3? floating = null;
+        foreach (Transform marker in markers)
+        {
+            Vector2 p = Flat(marker.position);
+            if (sections[0].Count > 0 && marker != markers.Last() && marker.position.y - HeightAt(p) >= BridgeMarkerHeight)
+            {
+                floating = marker.position;
+                continue;
+            }
+
+            if (floating.HasValue)
+            {
+                Vector2 landing = FindLanding(sections.Last().Last(), floating.Value, p);
+                sections.Add(new List<Vector2> { landing });
+                floating = null;
+            }
+            sections.Last().Add(p);
+        }
+        return sections;
+    }
+
+    // Continues the path a little straight towards the bridge, so the player can turn onto it
+    // instead of walking into the side of its posts.
+    private static void LeadOntoBridge(List<Vector2> section, Vector2 landing)
+    {
+        Vector2 step = (landing - section.Last()).normalized * Spacing;
+        for (int i = 0; i < 2 && SlopeAt(section.Last() + step) < 45f; i++) section.Add(section.Last() + step);
+    }
+
+    // Follows the bridge past its last floating marker until there is solid, level enough ground
+    // near that marker's height. Without such a spot the bridge ends at the next marker.
+    private static Vector2 FindLanding(Vector2 start, Vector3 lastFloating, Vector2 nextMarker)
+    {
+        Vector2 from = Flat(lastFloating);
+        Vector2 direction = (from - start).normalized;
+        for (float distance = 0f; distance < 15f; distance += 0.25f)
+        {
+            Vector2 edge = from + direction * distance;
+            Vector2 landing = edge + direction * 1.5f;
+            if (HeightAt(edge) < lastFloating.y - 3f || HeightAt(landing) < lastFloating.y - 3f) continue;
+            if (SlopeAt(landing) < 36f) return landing;
+        }
+        return nextMarker;
     }
 
     // Deletes the generated trail and switches the props it had hidden back on.
@@ -418,9 +492,8 @@ public static class TrailBuilder
     // ------------------------------------------------------------------
     // Path mesh
     // ------------------------------------------------------------------
-    private static void BuildPath(List<Vector2> route, Transform parent, Material material)
+    private static void BuildPath(List<List<Vector2>> sections, Transform parent, Material material)
     {
-        List<Vector3[]> ground = GroundTriangles(route);
         System.Random random = new System.Random(Seed);
 
         // Two layers: a wide dark strip with a narrower light one on top. Each layer has its own
@@ -428,8 +501,12 @@ public static class TrailBuilder
         FlatMesh edge = new FlatMesh();
         FlatMesh center = new FlatMesh();
         FlatMesh walkable = new FlatMesh();
-        AddStrip(edge, walkable, ground, route, HalfWidth, 0.22f, EdgeLift, DarkDirt, random);
-        AddStrip(center, null, ground, route, HalfWidth * 0.62f, 0.2f, CenterLift, LightDirt, random);
+        foreach (List<Vector2> route in sections)
+        {
+            List<Vector3[]> ground = GroundTriangles(route);
+            AddStrip(edge, walkable, ground, route, HalfWidth, 0.22f, EdgeLift, DarkDirt, random);
+            AddStrip(center, null, ground, route, HalfWidth * 0.62f, 0.2f, CenterLift, LightDirt, random);
+        }
         edge.Append(center);
 
         GameObject path = NewMeshObject("Path", parent, SaveMesh(edge, "TrailPath"), material);
@@ -615,7 +692,7 @@ public static class TrailBuilder
     // ------------------------------------------------------------------
     // Signs
     // ------------------------------------------------------------------
-    private static int PlaceSigns(List<Vector2> route, Transform parent, Material material)
+    private static int PlaceSigns(List<List<Vector2>> sections, Transform parent, Material material)
     {
         Mesh post = SaveMesh(MakePost(), "SignPost");
         Mesh arrow = SaveMesh(MakeBoard(0.95f, 0.26f, true, null), "SignArrow");
@@ -626,10 +703,23 @@ public static class TrailBuilder
         Transform signs = new GameObject("Signs").transform;
         signs.SetParent(parent, false);
         System.Random random = new System.Random(Seed + 1);
+        int count = 0;
+        foreach (List<Vector2> route in sections)
+        {
+            count = PlaceSectionSigns(route, route == sections[0], route == sections.Last(), count, signs, random, material, slippery, post, arrow, trail, end);
+        }
+        return count;
+    }
+
+    private static int PlaceSectionSigns(List<Vector2> route, bool isFirstSection, bool isLastSection, int count, Transform signs, System.Random random,
+        Material material, PhysicsMaterial slippery, Mesh post, Mesh arrow, Mesh trail, Mesh end)
+    {
         int last = route.Count - 1;
 
         // Start and end, then the sharpest bends, then whatever is needed to fill long gaps.
-        List<int> places = new List<int> { 1, last - 1 };
+        // Right after a bridge there is no sign: the path is the only way to go there.
+        List<int> places = new List<int> { last - 1 };
+        if (isFirstSection) places.Insert(0, 1);
         int gap = Mathf.RoundToInt(MinSignGap / Spacing);
         foreach (int i in Enumerable.Range(0, route.Count).Where(i => BendAt(route, i) > BendDegrees).OrderByDescending(i => BendAt(route, i)))
         {
@@ -644,17 +734,16 @@ public static class TrailBuilder
             for (int k = pieces - 1; k > 0; k--) places.Insert(i + 1, from + length * k / pieces);
         }
 
-        int count = 0;
         foreach (int place in places)
         {
-            bool isEnd = place == last - 1;
+            bool isEnd = isLastSection && place == last - 1;
             if (!FindSignSpot(route, place, out Vector3 foot, out int at))
             {
                 Debug.LogWarning($"[Trail] No room for a sign near {route[place]}.");
                 continue;
             }
 
-            Mesh board = isEnd ? end : place == 1 ? trail : arrow;
+            Mesh board = isEnd ? end : isFirstSection && place == 1 ? trail : arrow;
             float boardWidth = board.bounds.size.x;
             Transform sign = new GameObject($"Sign ({++count})").transform;
             sign.SetParent(signs, false);
@@ -827,22 +916,26 @@ public static class TrailBuilder
     // ------------------------------------------------------------------
     // Report
     // ------------------------------------------------------------------
-    private static void LogReport(List<Vector2> route, List<Transform> markers, int signCount, int propCount)
+    private static void LogReport(List<List<Vector2>> sections, List<Transform> markers, int signCount, int propCount)
     {
         float length = 0f, steepest = 0f, steepestClimb = 0f;
-        for (int i = 0; i + 1 < route.Count; i++)
+        List<string> steep = new List<string>();
+        foreach (List<Vector2> route in sections)
         {
-            float flat = Vector2.Distance(route[i], route[i + 1]);
-            length += flat;
-            steepest = Mathf.Max(steepest, SteepestBetween(route[i], route[i + 1], false));
-            steepestClimb = Mathf.Max(steepestClimb, Mathf.Atan2(Mathf.Abs(HeightAt(route[i + 1]) - HeightAt(route[i])), flat) * Mathf.Rad2Deg);
+            for (int i = 0; i + 1 < route.Count; i++)
+            {
+                float flat = Vector2.Distance(route[i], route[i + 1]);
+                float slope = SteepestBetween(route[i], route[i + 1], false);
+                length += flat;
+                steepest = Mathf.Max(steepest, slope);
+                steepestClimb = Mathf.Max(steepestClimb, Mathf.Atan2(Mathf.Abs(HeightAt(route[i + 1]) - HeightAt(route[i])), flat) * Mathf.Rad2Deg);
+                if (slope > 40f) steep.Add($"({route[i].x:F0}, {route[i].y:F0}) {slope:F0} deg");
+            }
         }
 
-        string steepSpots = string.Join(", ", Enumerable.Range(0, route.Count - 1)
-            .Where(i => SteepestBetween(route[i], route[i + 1], false) > 40f)
-            .Select(i => $"({route[i].x:F0}, {route[i].y:F0}) {SteepestBetween(route[i], route[i + 1], false):F0} deg"));
-        string misses = string.Join(", ", markers.Select(m => $"{m.name} {DistanceToRoute(route, Flat(m.position)):F1}m"));
-        Debug.Log($"[Trail] Built {length:F0}m of trail, {signCount} signs, {propCount} props switched off. " +
+        string steepSpots = string.Join(", ", steep);
+        string misses = string.Join(", ", markers.Select(m => $"{m.name} {sections.Min(route => DistanceToRoute(route, Flat(m.position))):F1}m"));
+        Debug.Log($"[Trail] Built {length:F0}m of trail, {sections.Count - 1} bridge(s), {signCount} signs, {propCount} props switched off. " +
                   $"Steepest ground underfoot {steepest:F0} deg, steepest climb along the path {steepestClimb:F0} deg. Spots over 40 deg (x, z): {(steepSpots == "" ? "none" : steepSpots)}.\n" +
                   $"Sideways distance from each marker to the path: {misses}");
     }
@@ -871,10 +964,11 @@ public static class TrailBuilder
     private static float SlopeAt(Vector2 p) => Ground(p, out RaycastHit hit) ? Slope(hit) : 90f;
     private static float Slope(RaycastHit hit) => Vector3.Angle(hit.normal, Vector3.up);
     private static Vector2 Flat(Vector3 p) => new Vector2(p.x, p.z);
+    private static Vector3 OnGround(Vector2 p) => new Vector3(p.x, HeightAt(p), p.y);
     private static Vector3 Unflat(Vector2 p) => new Vector3(p.x, 0f, p.y);
     private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
     private static float Jitter(System.Random random, float amount) => ((float)random.NextDouble() * 2f - 1f) * amount;
-    private static Vector2 Swatch(int column, int row) => new Vector2((column + 0.5f) / 4f, (row + 0.5f) / 4f);
+    internal static Vector2 Swatch(int column, int row) => new Vector2((column + 0.5f) / 4f, (row + 0.5f) / 4f);
 
     // Direction pointing to the left of the path, seen from above.
     private static Vector2 Side(List<Vector2> route, int i)
@@ -907,7 +1001,7 @@ public static class TrailBuilder
         return result;
     }
 
-    private static GameObject NewMeshObject(string name, Transform parent, Mesh mesh, Material material)
+    internal static GameObject NewMeshObject(string name, Transform parent, Mesh mesh, Material material)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -917,7 +1011,7 @@ public static class TrailBuilder
     }
 
     // Writes into the existing asset when there is one, so re-running never piles up files.
-    private static Mesh SaveMesh(FlatMesh source, string name)
+    internal static Mesh SaveMesh(FlatMesh source, string name)
     {
         KitPrefabBuilder.EnsureFolderExists(MeshFolder);
         string path = $"{MeshFolder}/{name}.asset";
@@ -931,7 +1025,7 @@ public static class TrailBuilder
     }
 
     // Collects flat-shaded polygons: every face gets its own corners and a single color.
-    private class FlatMesh
+    internal class FlatMesh
     {
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Vector3> normals = new List<Vector3>();

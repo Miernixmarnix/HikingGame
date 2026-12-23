@@ -17,6 +17,15 @@ public class ThrowableItem : MonoBehaviour
     [Tooltip("Off = it can be held and dropped, but not thrown.")]
     public bool canBeThrown = true;
 
+    [Tooltip("Several of these fit in one slot of the inventory.")]
+    public bool stackable;
+
+    [Tooltip("On = when the player goes to the next scene without it, it lies at its usual place there. Off = once picked up it never comes back there.")]
+    public bool returnsToItsPlace = true;
+
+    [Tooltip("Shown for a moment when it is taken in hand, for example \"Left mouse to open\". Empty for things that are thrown.")]
+    public string useHelp = "";
+
     [Header("In hand")]
     [Tooltip("Meters from the camera: right, up, forward.")]
     public Vector3 holdPosition = new Vector3(0.5f, -0.45f, 1f);
@@ -51,7 +60,7 @@ public class ThrowableItem : MonoBehaviour
     [Tooltip("Meters from the middle to the point. Only used when it can stick in the ground.")]
     public float pointDistance = 0.75f;
 
-    [Tooltip("Begins planted in the ground.")]
+    [Tooltip("Begins fixed in place, and nothing can move it until the player takes it.")]
     public bool startsStuck;
 
     public AudioClip[] impactClips;
@@ -90,6 +99,12 @@ public class ThrowableItem : MonoBehaviour
     // True while it is in the player's hand or inventory.
     public bool IsHeld { get; private set; }
 
+    // True once the player has ever had it. SaveSystem remembers it.
+    public bool WasTaken { get; set; }
+
+    // True while it is still fixed where the game put it.
+    public bool IsFixed => stuck && !IsHeld;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
@@ -107,7 +122,7 @@ public class ThrowableItem : MonoBehaviour
     {
         if (IsHeld) return;
 
-        if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck);
+        if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck && !WasTaken);
 
         if (thrower != null && !Overlaps(thrower.bounds)) IgnoreThrower(false);
         if (!stuck && !body.IsSleeping()) SettleDown();
@@ -149,6 +164,7 @@ public class ThrowableItem : MonoBehaviour
     public void Hold()
     {
         IsHeld = true;
+        WasTaken = true;
         stuck = false;
         IgnoreThrower(false);
         if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;

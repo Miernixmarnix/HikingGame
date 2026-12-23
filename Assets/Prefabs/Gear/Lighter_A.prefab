@@ -196,13 +196,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThrowableItem
   itemName: lighter
-  saveId: 
+  saveId: d1144d362ae19ce48812e8183aec4c37
   icon: {fileID: 21300000, guid: 924fa473704d7af4ea4ef51ad338b94c, type: 3}
   canBeThrown: 0
+  stackable: 0
+  returnsToItsPlace: 1
+  useHelp: 
   holdPosition: {x: 0.48, y: -0.4, z: 0.95}
   holdAngles: {x: 0, y: 15, z: -8}
   throwSpeed: {x: 5, y: 17}
   spin: 500
+  landingDrag: 2
+  landingSpinDrag: 4
+  landingSpinLoss: 0.5
+  landingSoftness: 0.4
   wildness: 0
   sticksInGround: 0
   pointDistance: 0.75

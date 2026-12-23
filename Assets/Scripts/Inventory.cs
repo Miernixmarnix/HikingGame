@@ -6,17 +6,17 @@ using UnityEngine;
 // the backpack, and a count of every simple Pickup by name.
 //
 // An item in a slot is the real object from the scene, switched off until it is taken in hand (see
-// ItemHolder). It can therefore never be in two places at once.
+// ItemHolder). It can therefore never be in two places at once. Things like pine cones share a slot.
 public class Inventory : MonoBehaviour
 {
     public const int HotbarSize = 5;
     public const int SlotCount = HotbarSize + 24; // the hotbar comes first, then the backpack
 
     private readonly Dictionary<string, int> counts = new Dictionary<string, int>();
-    private readonly ThrowableItem[] slots = new ThrowableItem[SlotCount];
+    private readonly List<ThrowableItem>[] slots = Array.ConvertAll(new int[SlotCount], _ => new List<ThrowableItem>()); // the last one is taken first
 
-    // Items from the save that don't exist in this scene. They are written back when saving, so
-    // that nothing is lost in a scene without them.
+    // Items from the save that the game no longer knows. They are written back when saving, so that
+    // nothing is ever lost.
     private readonly string[] absent = new string[SlotCount];
 
     private int collected;
@@ -27,7 +27,7 @@ public class Inventory : MonoBehaviour
         get
         {
             int total = collected;
-            foreach (ThrowableItem item in slots) if (item != null) total++;
+            foreach (List<ThrowableItem> stack in slots) total += stack.Count;
             return total;
         }
     }
@@ -43,9 +43,9 @@ public class Inventory : MonoBehaviour
     public int Selected { get; private set; }
 
     // Null when the selected slot is empty.
-    public ThrowableItem InHand => slots[Selected];
+    public ThrowableItem InHand => GetItem(Selected);
 
-    public bool HasRoom => FindFreeSlot() >= 0;
+    public bool HasRoomFor(ThrowableItem item) => FindSlotFor(item) >= 0;
 
     // Raised after anything here changed, so UI only has to refresh then.
     public event Action Changed;
@@ -53,17 +53,22 @@ public class Inventory : MonoBehaviour
     // ------------------------------------------------------------------
     // Items in slots
     // ------------------------------------------------------------------
-    public ThrowableItem GetItem(int slot) => slots[slot];
+    public ThrowableItem GetItem(int slot) => slots[slot].Count > 0 ? slots[slot][slots[slot].Count - 1] : null;
 
-    // Puts the item in the first free slot, hotbar first. It comes to hand if the hand is empty.
+    public int GetStackSize(int slot) => slots[slot].Count;
+
+    // True while the player carries the item with this save id.
+    public bool Carries(string saveId) => Array.Exists(slots, stack => stack.Exists(item => item.saveId == saveId));
+
+    // Onto a stack of the same thing, or else into the first free slot, hotbar first. It comes to
+    // hand if the hand is empty.
     public bool Take(ThrowableItem item)
     {
-        int slot = FindFreeSlot();
+        int slot = FindSlotFor(item);
         if (slot < 0) return false;
 
         if (InHand == null && slot < HotbarSize) Selected = slot;
-        slots[slot] = item;
-        absent[slot] = null;
+        slots[slot].Insert(0, item); // at the back, so what is in hand stays in hand
         item.PutAway();
         Changed?.Invoke();
         return true;
@@ -72,10 +77,10 @@ public class Inventory : MonoBehaviour
     // For an item that is thrown or dropped.
     public void Remove(ThrowableItem item)
     {
-        int slot = Array.IndexOf(slots, item);
-        if (slot < 0) return;
-        slots[slot] = null;
-        Changed?.Invoke();
+        foreach (List<ThrowableItem> stack in slots)
+        {
+            if (stack.Remove(item)) Changed?.Invoke();
+        }
     }
 
     public void Select(int hotbarSlot)
@@ -85,22 +90,40 @@ public class Inventory : MonoBehaviour
         Changed?.Invoke();
     }
 
-    // Swaps the two when both are filled.
+    // Puts the same things together, and swaps different ones.
     public void Move(int from, int to)
     {
         if (from == to) return;
-        (slots[from], slots[to]) = (slots[to], slots[from]);
-        (absent[from], absent[to]) = (absent[to], absent[from]);
+        if (GetItem(from) != null && Stacks(GetItem(from), to))
+        {
+            slots[to].InsertRange(0, slots[from]);
+            slots[from].Clear();
+        }
+        else
+        {
+            (slots[from], slots[to]) = (slots[to], slots[from]);
+            (absent[from], absent[to]) = (absent[to], absent[from]);
+        }
         Changed?.Invoke();
     }
 
-    private int FindFreeSlot()
+    private bool Stacks(ThrowableItem item, int slot)
+    {
+        ThrowableItem other = GetItem(slot);
+        return item.stackable && other != null && other.stackable && other.itemName == item.itemName;
+    }
+
+    private int FindSlotFor(ThrowableItem item)
     {
         if (!HasBackpack) return InHand == null ? Selected : -1;
 
         for (int i = 0; i < SlotCount; i++)
         {
-            if (slots[i] == null && string.IsNullOrEmpty(absent[i])) return i;
+            if (Stacks(item, i)) return i;
+        }
+        for (int i = 0; i < SlotCount; i++)
+        {
+            if (slots[i].Count == 0 && string.IsNullOrEmpty(absent[i])) return i;
         }
         return -1;
     }
@@ -144,28 +167,33 @@ public class Inventory : MonoBehaviour
         Changed?.Invoke();
     }
 
-    // The save id of the item in every slot, empty for an empty slot.
+    // The save ids of the items in every slot, with commas between them. Empty for an empty slot.
     public List<string> GetSaveSlots()
     {
-        List<string> ids = new List<string>();
-        for (int i = 0; i < SlotCount; i++) ids.Add(slots[i] != null ? slots[i].saveId : absent[i] ?? "");
-        return ids;
+        List<string> saved = new List<string>();
+        for (int i = 0; i < SlotCount; i++)
+        {
+            List<string> ids = slots[i].ConvertAll(item => item.saveId);
+            if (!string.IsNullOrEmpty(absent[i])) ids.Add(absent[i]);
+            saved.Add(string.Join(",", ids));
+        }
+        return saved;
     }
 
-    public void LoadSaveSlots(List<string> ids, int selected, ThrowableItem[] items)
+    // 'find' gives the item with a save id, or null when there is no such thing.
+    public void LoadSaveSlots(List<string> saved, int selected, Func<string, ThrowableItem> find)
     {
-        for (int i = 0; i < SlotCount && i < ids.Count; i++)
+        for (int i = 0; i < SlotCount && i < saved.Count; i++)
         {
-            if (string.IsNullOrEmpty(ids[i])) continue;
-            ThrowableItem item = Array.Find(items, x => x.saveId == ids[i]);
-            if (item == null)
+            foreach (string id in saved[i].Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
-                absent[i] = ids[i];
-            }
-            else if (Array.IndexOf(slots, item) < 0)
-            {
-                slots[i] = item;
-                item.PutAway();
+                ThrowableItem item = find(id);
+                if (item == null) absent[i] = string.IsNullOrEmpty(absent[i]) ? id : absent[i] + "," + id;
+                else if (!Carries(id))
+                {
+                    slots[i].Add(item);
+                    item.PutAway();
+                }
             }
         }
 

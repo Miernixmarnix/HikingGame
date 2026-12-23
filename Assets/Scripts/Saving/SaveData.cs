@@ -7,6 +7,10 @@ using UnityEngine;
 [Serializable]
 public class SaveData
 {
+    // 1 = the lighter and the knife have their new places (see SaveSystem). 0 = an older save.
+    public const int CurrentVersion = 1;
+    public int version;
+
     // The scene the player is in. Empty in saves from before there was a second scene.
     public string scene = "";
 
@@ -21,12 +25,15 @@ public class SaveData
     public bool hasBackpack;
     public bool hasOpenedInventory;
 
-    // Save id of the item in every inventory slot, hotbar first. Empty = nothing in it.
+    // Save ids of the items in every inventory slot, hotbar first, with commas between them.
     public List<string> slots = new List<string>();
     public int selectedSlot;
 
     // Where the items that are not carried were left, for the scene above only.
     public List<ThrowableState> throwables = new List<ThrowableState>();
+
+    // Save id of every item the player has ever had.
+    public List<string> takenItems = new List<string>();
 
     // Pickup.saveId of every pickup that is already gone from the world.
     public List<string> collectedPickups = new List<string>();

@@ -194,13 +194,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThrowableItem
   itemName: pocket knife
-  saveId: 
+  saveId: dc167693793fa224f815421c054e32bb
   icon: {fileID: 21300000, guid: 9ed17b1449ad4e345af4a7bc49daf074, type: 3}
   canBeThrown: 0
+  stackable: 0
+  returnsToItsPlace: 1
+  useHelp: 
   holdPosition: {x: 0.42, y: -0.32, z: 0.85}
   holdAngles: {x: 326, y: 217, z: 217}
   throwSpeed: {x: 5, y: 17}
   spin: 500
+  landingDrag: 2
+  landingSpinDrag: 4
+  landingSpinLoss: 0.5
+  landingSoftness: 0.4
   wildness: 0
   sticksInGround: 0
   pointDistance: 0.75

@@ -83,8 +83,8 @@ public class InventoryUI : MonoBehaviour
     private void ShowSlots()
     {
         slotsChanged = false;
-        for (int i = 0; i < slots.Length; i++) slots[i].Show(i == dragged ? null : inventory.GetItem(i), i == inventory.Selected);
-        for (int i = 0; i < hotbarSlots.Length; i++) hotbarSlots[i].Show(inventory.GetItem(i), i == inventory.Selected);
+        for (int i = 0; i < slots.Length; i++) slots[i].Show(i == dragged ? null : inventory.GetItem(i), inventory.GetStackSize(i), i == inventory.Selected);
+        for (int i = 0; i < hotbarSlots.Length; i++) hotbarSlots[i].Show(inventory.GetItem(i), inventory.GetStackSize(i), i == inventory.Selected);
     }
 
     private void DragItems()

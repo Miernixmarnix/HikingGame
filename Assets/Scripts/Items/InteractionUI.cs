@@ -30,7 +30,8 @@ public class InteractionUI : MonoBehaviour
         else if (interaction.Hint != null) text = interaction.Hint;
         else if (holder.Held != null && holder.Charge <= 0f && !InventoryUI.IsOpen && Time.time < helpUntil)
         {
-            text = holder.Held.canBeThrown ? "Hold left mouse to throw    [E]  Drop" : "[E]  Drop";
+            string help = holder.Held.canBeThrown ? "Hold left mouse to throw" : holder.Held.useHelp;
+            text = help == "" ? "[E]  Drop" : $"{help}    [E]  Drop";
         }
         if (prompt.text != text) prompt.text = text;
 

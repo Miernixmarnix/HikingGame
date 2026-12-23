@@ -195,9 +195,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThrowableItem
   itemName: giant pine cone
-  saveId: 
+  saveId: 7a2224c1780e7044f8ee93f1d99379f9
   icon: {fileID: 21300000, guid: 56acab7f631153540974529b930143e9, type: 3}
   canBeThrown: 1
+  stackable: 0
+  returnsToItsPlace: 1
+  useHelp: 
   holdPosition: {x: 0.55, y: -0.5, z: 1.15}
   holdAngles: {x: -20, y: 0, z: -15}
   throwSpeed: {x: 5, y: 17}

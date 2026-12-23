@@ -51,11 +51,11 @@ public class PlayerInteraction : MonoBehaviour
     private void Update()
     {
         Prompt = Hint = null;
-        if (PauseMenu.IsPaused || InventoryUI.IsOpen) return;
+        if (PauseMenu.IsPaused || InventoryUI.IsOpen || (itemHolder != null && !itemHolder.CanHold)) return;
 
         FindTarget(out Pickup pickup, out ThrowableItem throwable);
         if (pickup != null) Prompt = pickup.Prompt;
-        else if (throwable != null && inventory.HasRoom) Prompt = $"Pick up {throwable.itemName}";
+        else if (throwable != null && inventory.HasRoomFor(throwable)) Prompt = $"Pick up {throwable.itemName}";
         else if (throwable != null) Hint = inventory.HasBackpack ? "Your backpack is full" : "You need a backpack to carry more";
 
         Keyboard kb = Keyboard.current;
@@ -102,7 +102,7 @@ public class PlayerInteraction : MonoBehaviour
     private bool Check(Collider other, out Pickup pickup, out ThrowableItem throwable)
     {
         pickup = other.GetComponentInParent<Pickup>();
-        throwable = itemHolder != null && itemHolder.CanHold ? other.GetComponentInParent<ThrowableItem>() : null;
+        throwable = itemHolder != null ? other.GetComponentInParent<ThrowableItem>() : null;
         return pickup != null || throwable != null;
     }
 }

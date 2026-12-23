@@ -102,9 +102,6 @@ public class ItemHolder : MonoBehaviour
 
     private void Update()
     {
-        // Without a backpack there is nowhere to put it during a story moment.
-        if (!CanHold && !inventory.HasBackpack) Drop();
-
         ReadHotbarKeys();
         ReadMouseWheel();
         ShowSelected();

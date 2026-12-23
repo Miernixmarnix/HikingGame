@@ -68,7 +68,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BackpackPickup
   itemName: Backpack
-  saveId: 
+  saveId: c5ea04a68eb8f4d4ca9350c90cd78ae6
 --- !u!1001 &4711534864231783072
 PrefabInstance:
   m_ObjectHideFlags: 0

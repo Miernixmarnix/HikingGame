@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -12,7 +13,8 @@ using UnityEngine.UI;
 //
 // The lighter and the knife take the place of the three pink test boxes, which it removes.
 //
-// Run in the night scene, it only adds the inventory screen and the throwing, and places nothing.
+// Run it in the day scene and in the night scene. Every item has the same save id in both, so what
+// the player carries comes along, and what they left behind lies at its usual place again.
 //
 // The trees stand in their own group instead of under a scatterer, so Scatter, Build Trail and Fix
 // Clipping Props never move them.
@@ -80,7 +82,7 @@ public static class GearSetup
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
         if (screen == null) screen = BuildScreen();
         Undo.RecordObject(screen, "Setup Gear");
-        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount || screen.slots[0].background.sprite == null) BuildSlots(screen);
+        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount || screen.slots[0].count == null) BuildSlots(screen);
         screen.inventory = inventory;
         screen.player = player;
         screen.cameraController = camera;
@@ -89,15 +91,42 @@ public static class GearSetup
         prompts.interaction = interaction;
         prompts.holder = holder;
 
-        if (Object.FindAnyObjectByType<WakeUpSequence>() == null)
+        RemoveTestBoxes();
+        PlaceEverything(player.transform);
+
+        SaveSystem save = Object.FindAnyObjectByType<SaveSystem>();
+        if (save != null)
         {
-            RemoveTestBoxes();
-            PlaceEverything(player.transform);
+            Undo.RecordObject(save, "Setup Gear");
+            save.itemPrefabs = SaveIds.Keys.Select(LoadPrefab).Select(p => p.GetComponent<ThrowableItem>()).Where(i => i != null).ToArray();
         }
 
         PickupSaveIds.AssignIds(player.gameObject.scene);
         EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
         Debug.Log("[Gear] Backpack, inventory and items are ready. Save the scene to keep them.");
+    }
+
+    // The same in every scene and never to be changed, because saves refer to them.
+    private static readonly Dictionary<string, string> SaveIds = new Dictionary<string, string>
+    {
+        ["Backpack_A"] = "c5ea04a68eb8f4d4ca9350c90cd78ae6", ["WalkingStick_A"] = "905780b019496ae46a57678c2972a0bd",
+        ["PineCone_Big"] = "7a2224c1780e7044f8ee93f1d99379f9", ["Lighter_A"] = "d1144d362ae19ce48812e8183aec4c37",
+        ["PocketKnife_A"] = "dc167693793fa224f815421c054e32bb",
+    };
+
+    private static GameObject LoadPrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{name}.prefab");
+
+    private static void GiveSaveId(string name)
+    {
+        GameObject prefab = LoadPrefab(name);
+        ThrowableItem item = prefab.GetComponent<ThrowableItem>();
+        Pickup pickup = prefab.GetComponent<Pickup>();
+        if ((item != null ? item.saveId : pickup.saveId) == SaveIds[name]) return;
+        ChangePrefab(name, root =>
+        {
+            if (item != null) root.GetComponent<ThrowableItem>().saveId = SaveIds[name];
+            else root.GetComponent<Pickup>().saveId = SaveIds[name];
+        });
     }
 
     // ------------------------------------------------------------------
@@ -393,6 +422,7 @@ public static class GearSetup
         GameObject backpackPrefab = BackpackPrefab();
         GameObject stickPrefab = WithIcon(StickPrefab(), new Vector3(0f, 0f, -45f), 1.6f), conePrefab = WithIcon(ConePrefab(), new Vector3(-15f, 20f, 0f), 1.8f);
         GameObject lighterPrefab = WithIcon(LighterPrefab(), new Vector3(-12f, 25f, -8f)), knifePrefab = WithIcon(KnifePrefab(), new Vector3(0f, 0f, 40f));
+        foreach (string name in SaveIds.Keys) GiveSaveId(name);
         Physics.SyncTransforms();
 
         if (Object.FindAnyObjectByType<BackpackPickup>() == null)
@@ -415,7 +445,7 @@ public static class GearSetup
         PlaceLying(lighterPrefab, LighterSpot, 25f, items);
         PlaceLying(knifePrefab, KnifeSpot, 70f, items);
 
-        if (GameObject.Find(TreeGroupName) == null) PlaceTrees(player);
+        if (GameObject.Find(TreeGroupName) == null && Object.FindAnyObjectByType<WakeUpSequence>() == null) PlaceTrees(player);
     }
 
     // Flat on the ground, if there is none yet.
@@ -682,7 +712,16 @@ public static class GearSetup
         icon.preserveAspect = true;
         icon.enabled = false;
 
+        Text count = PauseMenuSetup.MakeText("Count", rect, "", Mathf.RoundToInt(size * 0.29f), FontStyle.Bold, TextAnchor.LowerRight);
+        PauseMenuSetup.Stretch(count.rectTransform);
+        count.rectTransform.offsetMax = new Vector2(-size * 0.11f, 0f);
+        count.rectTransform.offsetMin = new Vector2(0f, size * 0.06f);
+        Shadow shadow = count.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        shadow.effectDistance = new Vector2(2f, -2f);
+
         ItemSlotUI ui = image.gameObject.AddComponent<ItemSlotUI>();
+        ui.count = count;
         ui.background = image;
         ui.icon = icon;
         ui.normalColor = SlotColor;

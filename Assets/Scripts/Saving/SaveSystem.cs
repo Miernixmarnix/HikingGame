@@ -14,6 +14,9 @@ public class SaveSystem : MonoBehaviour
     public Inventory inventory;
     public CameraController cameraController;
 
+    [Tooltip("Everything that can be carried. A carried item that isn't in the next scene is made from its prefab here.")]
+    public ThrowableItem[] itemPrefabs = new ThrowableItem[0];
+
     [Tooltip("Seconds between automatic saves, so a crash never loses much progress.")]
     public float autosaveInterval = 30f;
 
@@ -33,6 +36,11 @@ public class SaveSystem : MonoBehaviour
     public bool Suspended { get; set; }
 
     private readonly HashSet<string> collectedPickups = new HashSet<string>();
+    private readonly HashSet<string> takenItems = new HashSet<string>();
+
+    // The lighter and the knife got new places. Where a save from before that remembers them lying
+    // doesn't count anymore.
+    private static readonly string[] MovedItems = { "d1144d362ae19ce48812e8183aec4c37", "dc167693793fa224f815421c054e32bb" };
 
     // The last place the player stood. Saved instead of the live position, so that quitting while
     // falling off the map doesn't trap the player there.
@@ -115,8 +123,15 @@ public class SaveSystem : MonoBehaviour
     {
         nextAutosave = Time.time + autosaveInterval;
 
+        ThrowableItem[] items = FindObjectsByType<ThrowableItem>(FindObjectsInactive.Include);
+        foreach (ThrowableItem item in items)
+        {
+            if (item.WasTaken) takenItems.Add(item.saveId);
+        }
+
         SaveData data = new SaveData
         {
+            version = SaveData.CurrentVersion,
             scene = sceneName,
             hasPosition = hasPosition,
             playerPosition = lastGroundedPosition,
@@ -124,6 +139,7 @@ public class SaveSystem : MonoBehaviour
             cameraPitch = cameraController.Pitch,
             items = inventory.GetSaveItems(),
             collectedPickups = new List<string>(collectedPickups),
+            takenItems = new List<string>(takenItems),
             hasBackpack = inventory.HasBackpack,
             hasOpenedInventory = inventory.HasOpenedInventory,
             slots = inventory.GetSaveSlots(),
@@ -133,7 +149,7 @@ public class SaveSystem : MonoBehaviour
         // Things that are not carried stay behind when the player moves on to another scene.
         if (sceneName == SceneManager.GetActiveScene().name)
         {
-            foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>())
+            foreach (ThrowableItem item in items)
             {
                 if (!item.IsHeld) data.throwables.Add(item.GetState());
             }
@@ -177,20 +193,54 @@ public class SaveSystem : MonoBehaviour
             if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
         }
 
-        ThrowableItem[] throwables = FindObjectsByType<ThrowableItem>();
+        LoadItems(data, isThisScene);
+        if (isThisScene && data.hasPosition) RestorePosition(data);
+        return true;
+    }
+
+    private void LoadItems(SaveData data, bool isThisScene)
+    {
+        takenItems.UnionWith(data.takenItems);
+        Dictionary<string, ThrowableItem> items = new Dictionary<string, ThrowableItem>();
+        foreach (ThrowableItem item in FindObjectsByType<ThrowableItem>())
+        {
+            items[item.saveId] = item;
+            item.WasTaken = takenItems.Contains(item.saveId);
+        }
+
+        // Items keep their save id from scene to scene. The part after a # tells copies apart.
+        ThrowableItem Find(string id)
+        {
+            if (items.TryGetValue(id, out ThrowableItem item)) return item;
+            ThrowableItem prefab = Array.Find(itemPrefabs, p => p.saveId == id.Split('#')[0]);
+            if (prefab == null) return null;
+            item = Instantiate(prefab, player.transform.position, prefab.transform.rotation);
+            item.name = prefab.name;
+            item.saveId = id;
+            item.WasTaken = true;
+            return items[id] = item;
+        }
+
+        HashSet<string> placed = new HashSet<string>();
         if (isThisScene)
         {
-            foreach (ThrowableItem item in throwables)
+            foreach (SaveData.ThrowableState state in data.throwables)
             {
-                SaveData.ThrowableState state = data.throwables.Find(s => s.id == item.saveId);
-                if (state != null) item.Restore(state);
+                if (data.version < 1 && Array.IndexOf(MovedItems, state.id) >= 0) continue;
+                ThrowableItem item = Find(state.id);
+                if (item == null) continue;
+                item.Restore(state);
+                placed.Add(state.id);
             }
         }
 
-        inventory.LoadSaveSlots(data.slots, data.selectedSlot, throwables);
+        inventory.LoadSaveSlots(data.slots, data.selectedSlot, Find);
 
-        if (isThisScene && data.hasPosition) RestorePosition(data);
-        return true;
+        // Picked up earlier and then left behind in the other scene.
+        foreach (ThrowableItem item in items.Values)
+        {
+            if (item.WasTaken && !item.IsHeld && !item.returnsToItsPlace && !placed.Contains(item.saveId)) Destroy(item.gameObject);
+        }
     }
 
     private void RestorePosition(SaveData data)

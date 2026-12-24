@@ -61,6 +61,12 @@ public class DayNightCycle : MonoBehaviour
     };
     public Color moonColor = new Color(0.86f, 0.91f, 1f);
 
+    [Header("During rain")]
+    [Tooltip("How much of the sunlight and moonlight a shower takes away.")]
+    [Range(0f, 1f)] public float rainDimming = 0.3f;
+    [Tooltip("How much thicker the fog gets. 1 = no change.")]
+    [Range(1f, 4f)] public float rainFog = 1.7f;
+
     [Header("Set by Trailhead > Setup Day Night Cycle")]
     public Light sun;
     public DistantScenery scenery;
@@ -119,6 +125,9 @@ public class DayNightCycle : MonoBehaviour
     public Vector3 ToSun { get; private set; }
     public Vector3 ToMoon { get; private set; }
     public bool IsShowing => showing;
+
+    // 0 = dry, 1 = a full shower. The Rain script sets it.
+    public float Rain { get; set; }
 
     private float hour;
     private bool showing;
@@ -233,6 +242,7 @@ public class DayNightCycle : MonoBehaviour
         PlaceSunAndMoon();
         float height = HeightOf(ToSun), moon = HeightOf(ToMoon);
         Look now = LookFor(height);
+        if (Rain > 0f) AddRain(ref now);
         Daylight = Mathf.InverseLerp(DuskHeight, HorizonHeight + 4f, height);
 
         // Sunlight fades out just above the horizon; moonlight comes in once the sun is well below it.
@@ -241,7 +251,7 @@ public class DayNightCycle : MonoBehaviour
         bool isSun = height > -1.5f;
         sun.transform.rotation = Quaternion.LookRotation(isSun ? -ToSun : -ToMoon);
         sun.color = isSun ? now.light : night.light;
-        sun.intensity = Mathf.Max(NoLight, isSun ? now.intensity * sunlight : night.intensity * moonlight);
+        sun.intensity = Mathf.Max(NoLight, (isSun ? now.intensity * sunlight : night.intensity * moonlight) * (1f - rainDimming * Rain));
 
         SphericalHarmonicsL2 ambient = AmbientFor(now, ToSun);
         RenderSettings.ambientMode = AmbientMode.Custom;
@@ -264,6 +274,7 @@ public class DayNightCycle : MonoBehaviour
         {
             // The beams are drawn for the morning sun, so they disappear when the sun moves away from there.
             float beams = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(38f, 6f, Vector3.Angle(ToSun, toMorningSun))) * sunlight;
+            beams *= 1f - 0.8f * Rain;
             lightShafts.enabled = beams > 0.001f;
             shaftBlock.SetFloat(ShaftStrengthId, shaftStrength * beams);
             lightShafts.SetPropertyBlock(shaftBlock);
@@ -299,6 +310,24 @@ public class DayNightCycle : MonoBehaviour
     {
         float angle = part * Mathf.PI;
         return (Mathf.Cos(angle) * pathSide + Mathf.Sin(angle) * top).normalized;
+    }
+
+    // A slightly darker and greyer sky, and a little more fog.
+    private void AddRain(ref Look look)
+    {
+        Color Grey(Color color, float amount)
+        {
+            float g = color.grayscale;
+            return Color.Lerp(color, new Color(g * 0.95f, g, g * 1.06f, color.a), amount * Rain);
+        }
+        look.ambient *= 1f - rainDimming * 0.35f * Rain;
+        look.fogAmount *= Mathf.Lerp(1f, rainFog, Rain);
+        look.valleyFogAmount *= Mathf.Lerp(1f, rainFog, Rain);
+        look.fog = Grey(look.fog, 0.45f);
+        look.skyTop = Grey(look.skyTop, 0.6f);
+        look.skyHorizon = Grey(look.skyHorizon, 0.5f);
+        look.sun *= 1f - 0.6f * Rain;
+        look.stars *= 1f - 0.7f * Rain;
     }
 
     private static float HeightOf(Vector3 direction) => Mathf.Asin(Mathf.Clamp(direction.y, -1f, 1f)) * Mathf.Rad2Deg;

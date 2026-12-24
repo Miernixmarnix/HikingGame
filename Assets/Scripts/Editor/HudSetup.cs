@@ -6,12 +6,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-// Everything on screen while playing: the stamina bar at the bottom left, the hotbar at the bottom
+// Everything on screen while playing: the dot in the middle, the stamina bar at the bottom left, the hotbar at the bottom
 // middle, the objectives at the top right and the small things around them. Run it in the day scene and in the night scene; both then
 // look the same. Safe to run again: it throws its own parts away and makes them anew.
 public static class HudSetup
 {
     private const float BarWidth = 330f, BarHeight = 40f, Margin = 26f;
+    private const float DotSize = 7f; // across, on a 1080p screen
 
     private static readonly Color SlotColor = new Color32(0x05, 0x0A, 0x06, 255);
     private static readonly Color TrailColor = new Color32(0x36, 0x66, 0x42, 255);
@@ -29,15 +30,15 @@ public static class HudSetup
 
         Canvas canvas = stamina.GetComponentInParent<Canvas>(true);
         ScaleWithScreen(canvas);
+        BuildCrosshair(canvas.transform, player);
         BuildStamina(canvas.transform, player);
-
         BuildObjectives(canvas.transform, player);
 
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
         if (screen != null) GearSetup.BuildSlots(screen);
 
         EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
-        Debug.Log("[HUD] The stamina bar, the hotbar and the objectives are new. Save the scene to keep them.");
+        Debug.Log("[HUD] The crosshair, the stamina bar, the hotbar and the objectives are new. Save the scene to keep them.");
     }
 
     // As large on every screen as on a 1080p one, like the inventory and the pause menu.
@@ -48,15 +49,35 @@ public static class HudSetup
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 1f;
-        Resize(canvas.transform.Find("CrosshairLine1"), new Vector2(20f, 3f));
-        Resize(canvas.transform.Find("CrosshairLine2"), new Vector2(3f, 20f));
     }
 
-    private static void Resize(Transform line, Vector2 size)
+    // One small round dot, exactly in the middle.
+    private static void BuildCrosshair(Transform canvas, PlayerMovement player)
     {
-        if (line == null) return;
-        Undo.RecordObject(line, "Setup HUD");
-        ((RectTransform)line).sizeDelta = size;
+        foreach (string old in new[] { "CrosshairLine1", "CrosshairLine2", "Crosshair" })
+        {
+            Transform part = canvas.Find(old);
+            if (part != null) Undo.DestroyObjectImmediate(part.gameObject);
+        }
+
+        Sprite round = DrawSprite("Dot", 16, 0f, p => new Vector2(1f, 7.5f - p.magnitude));
+        Image edge = PauseMenuSetup.MakeImage("Crosshair", canvas, new Color(0f, 0f, 0f, 0.3f));
+        Undo.RegisterCreatedObjectUndo(edge.gameObject, "Setup HUD");
+        edge.transform.SetAsFirstSibling();
+        Image dot = PauseMenuSetup.MakeImage("Dot", edge.transform, Color.white);
+        foreach ((Image image, float size) in new[] { (edge, DotSize + 2.5f), (dot, DotSize) })
+        {
+            image.sprite = round;
+            image.raycastTarget = false;
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * 0.5f;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = Vector2.one * (size * 16f / 15f); // the circle fills 15 of the 16
+        }
+        Crosshair crosshair = edge.gameObject.AddComponent<Crosshair>();
+        crosshair.interaction = player.GetComponentInChildren<PlayerInteraction>();
+        crosshair.dot = dot;
+        crosshair.edge = edge;
     }
 
     private static void BuildStamina(Transform canvas, PlayerMovement player)

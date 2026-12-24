@@ -16,6 +16,16 @@ public class CameraController : MonoBehaviour
     public float minPitch = -80f;
     public float maxPitch = 80f;
 
+    [Header("Zoom")]
+    [Tooltip("How many times closer everything looks while the zoom key is held. The player chooses the key in Settings.")]
+    [Range(1f, 4f)] public float zoomStrength = 1.6f;
+    [Tooltip("Seconds to zoom in or out.")]
+    [Range(0.02f, 1f)] public float zoomSeconds = 0.2f;
+
+    // 1 = normal, 1.6 = everything looks 1.6 times closer.
+    public float Zoom { get; private set; } = 1f;
+    private float zoomed; // 0 to 1
+
     [Header("Head Bob")]
     // How fast the head-bob sine wave cycles. Higher = faster bobbing.
     public float bobFrequency = 8f;
@@ -140,7 +150,7 @@ public class CameraController : MonoBehaviour
     private void Update()
     {
         HandleCursorLock();
-        cam.fieldOfView = GameSettings.FieldOfView + EffectFieldOfView;
+        EaseZoom();
 
         // Only rotate the camera from mouse movement while the cursor is actually locked —
         // otherwise, moving the mouse to click a UI element or the editor would also spin the view.
@@ -153,6 +163,18 @@ public class CameraController : MonoBehaviour
         EaseKick();
         transform.localPosition = headPosition + EffectOffset;
         ApplyRotation();
+    }
+
+    // Also moves on while the game is paused, so it never hangs halfway.
+    private void EaseZoom()
+    {
+        bool free = !PauseMenu.IsPaused && !InventoryUI.IsOpen && !LookLocked && (playerMovement == null || playerMovement.ControlFactor >= 1f);
+        zoomed = Mathf.MoveTowards(zoomed, free && GameKeys.IsHeld(GameKeys.Action.Zoom) ? 1f : 0f, Time.unscaledDeltaTime / zoomSeconds);
+        Zoom = Mathf.Lerp(1f, zoomStrength, Mathf.SmoothStep(0f, 1f, zoomed));
+
+        float view = GameSettings.FieldOfView;
+        if (zoomed > 0f) view = 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(view * 0.5f * Mathf.Deg2Rad) / Zoom);
+        cam.fieldOfView = view + EffectFieldOfView;
     }
 
     private void ApplyRotation()
@@ -208,7 +230,8 @@ public class CameraController : MonoBehaviour
 
         // Yaw (left/right look) rotates the PLAYER around the world Y axis, so movement
         // keys (which are relative to the player's facing) turn together with the camera.
-        float sensitivity = mouseSensitivity * GameSettings.MouseSensitivity;
+        // Zoomed in, the same movement would look faster, so it is slowed down just as much.
+        float sensitivity = mouseSensitivity * GameSettings.MouseSensitivity / Zoom;
         float yaw = delta.x * sensitivity;
         playerTransform.Rotate(Vector3.up, yaw, Space.World);
 

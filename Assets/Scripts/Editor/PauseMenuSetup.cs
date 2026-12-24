@@ -90,14 +90,15 @@ public static class PauseMenuSetup
         menu.settingsButton = MakeButton("SettingsButton", menu.mainPanel.transform, "Settings", 258f, false);
         menu.quitButton = MakeButton("QuitButton", menu.mainPanel.transform, "Quit", 354f, false);
 
-        menu.settingsPanel = MakePanel("SettingsPanel", backdrop.transform, "Settings", 690f);
+        menu.settingsPanel = MakePanel("SettingsPanel", backdrop.transform, "Settings", 786f);
         SettingsPanel settings = menu.settingsPanel.AddComponent<SettingsPanel>();
         Transform page = menu.settingsPanel.transform;
         settings.volumeSlider = MakeSliderRow(page, "Volume", 156f, out settings.volumeValue);
         settings.sensitivitySlider = MakeSliderRow(page, "Mouse sensitivity", 250f, out settings.sensitivityValue);
         settings.fieldOfViewSlider = MakeSliderRow(page, "Field of view", 344f, out settings.fieldOfViewValue);
-        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 444f, 48f));
-        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 550f, true);
+        MakeKeyRow(page, "Zoom (hold)", 440f, GameKeys.Action.Zoom);
+        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 536f, 48f));
+        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 644f, true);
 
         menu.settingsPanel.SetActive(false);
         menu.menuRoot.SetActive(false);
@@ -131,6 +132,25 @@ public static class PauseMenuSetup
         Slider slider = UIBuilder.MakeSlider("Slider", row, ContentWidth, 40f);
         UIBuilder.PlaceFromTop((RectTransform)slider.transform, 38f, ContentWidth, 40f);
         return slider;
+    }
+
+    // KeyRow makes the button as wide as the name of the key.
+    private static void MakeKeyRow(Transform parent, string label, float top, GameKeys.Action action)
+    {
+        const int height = 48;
+        RectTransform row = MakeRow(parent, label, top, height);
+        KeyRow keys = row.gameObject.AddComponent<KeyRow>();
+        keys.action = action;
+        keys.button = UIBuilder.MakeButton("Key", row, "", false, 92f, height, 24);
+        keys.resetButton = UIBuilder.MakeButton("Reset", row, "Reset", false, 88f, 36, 18);
+        foreach (Button button in new[] { keys.button, keys.resetButton })
+        {
+            RectTransform rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
+        }
+        keys.label = keys.button.GetComponentInChildren<Text>();
+        keys.note = UIBuilder.MakeText("Note", row, "", 19, FontStyle.Normal, TextAnchor.MiddleLeft);
+        UIBuilder.PlaceFromTop(keys.note.rectTransform, height + 6f, ContentWidth, 28f);
     }
 
     private static RectTransform MakeRow(Transform parent, string label, float top, float height)

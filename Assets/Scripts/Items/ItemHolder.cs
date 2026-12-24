@@ -43,11 +43,13 @@ public class ItemHolder : MonoBehaviour
     private ItemAction action;      // of the item in hand, or null
     private Quaternion handTurn;    // the eased rotation, without what the action adds
     private float nextScroll;
+    private CameraController view;
     private Rigidbody playerBody;
     private Collider playerCollider;
 
     private void Awake()
     {
+        view = GetComponent<CameraController>();
         playerBody = player.GetComponent<Rigidbody>();
         playerCollider = player.GetComponent<Collider>();
         if (inventory == null) inventory = player.GetComponent<Inventory>();
@@ -58,7 +60,7 @@ public class ItemHolder : MonoBehaviour
         if (!inventory.Take(item)) return;
         ShowSelected();
         // From where it lay into the hand, instead of up from the pocket.
-        if (Held == item) lastLocal = transform.InverseTransformPoint(item.transform.position);
+        if (Held == item) lastLocal = Vector3.Scale(transform.InverseTransformPoint(item.transform.position), new Vector3(1f, 1f, 1f / view.Zoom));
     }
 
     public void Drop()
@@ -145,7 +147,10 @@ public class ItemHolder : MonoBehaviour
         handTurn = Quaternion.Slerp(handTurn, transform.rotation * angles, t);
         Vector3 shift = action != null ? action.HandShift : Vector3.zero;
         Quaternion turn = action != null ? transform.rotation * action.HandTurn * Quaternion.Inverse(transform.rotation) : Quaternion.identity;
-        item.SetPositionAndRotation(transform.TransformPoint(lastLocal + shift), turn * handTurn);
+        // Farther away while zoomed in, so it looks just as large and stays in the same corner.
+        Vector3 place = lastLocal + shift;
+        place.z *= view.Zoom;
+        item.SetPositionAndRotation(transform.TransformPoint(place), turn * handTurn);
     }
 
     private Vector3 lastLocal;

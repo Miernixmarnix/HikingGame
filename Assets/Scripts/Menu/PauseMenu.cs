@@ -48,7 +48,7 @@ public class PauseMenu : MonoBehaviour
     private void Update()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+        if (kb == null || !kb.escapeKey.wasPressedThisFrame || KeyRow.IsListening) return;
 
         // The first Escape only closes the inventory.
         if (InventoryUI.IsOpen) InventoryUI.Current.Close();

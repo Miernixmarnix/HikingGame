@@ -114,6 +114,7 @@ public static class ItemActionSetup
         knife.swingClips = Sounds("Knife Swing");
         knife.tapClips = Sounds("Knife Tap");
         knife.rustleClips = Sounds("Leaves Rustle");
+        knife.splatClips = Sounds("Bug Splat");
         knife.markMaterial = MaterialAt("Assets/Materials/M_CutMark.mat", "Trailhead/Cut Mark");
         KitPrefabBuilder.EnsureFolderExists(EffectFolder);
         knife.chips = Pieces("WoodChips", false);

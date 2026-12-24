@@ -47,7 +47,12 @@ public static class InsectSetup
         StartForestOutput forest = Object.FindAnyObjectByType<StartForestOutput>();
         if (forest != null) route.AddRange(forest.backPath);
         insects.spots = Measure(route, player.gameObject.scene.name);
-        insects.material = GetMaterial();
+        insects.material = GetMaterial(MaterialPath, "Trailhead/Insects");
+
+        Splats splats = insects.GetComponent<Splats>();
+        if (splats == null) splats = Undo.AddComponent<Splats>(insects.gameObject);
+        splats.material = GetMaterial("Assets/Materials/M_Splat.mat", "Trailhead/Splat");
+        EditorUtility.SetDirty(splats);
 
         IEnumerable<Vector3> items = Object.FindObjectsByType<ThrowableItem>().Select(i => i.transform.position).Concat(Object.FindObjectsByType<Pickup>().Select(p => p.transform.position));
         insects.quietPlaces = items.Select(p => Quiet(p, ItemGap)).Append(Quiet(player.transform.position, StartGap)).Append(Quiet(trail.route[trail.route.Count - 1], SummitGap)).ToArray();
@@ -177,12 +182,12 @@ public static class InsectSetup
         return bounds;
     }
 
-    private static Material GetMaterial()
+    private static Material GetMaterial(string path, string shader)
     {
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material != null) return material;
-        material = new Material(Shader.Find("Trailhead/Insects")) { enableInstancing = true };
-        AssetDatabase.CreateAsset(material, MaterialPath);
+        material = new Material(Shader.Find(shader)) { enableInstancing = true };
+        AssetDatabase.CreateAsset(material, path);
         return material;
     }
 }

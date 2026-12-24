@@ -7271,7 +7271,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 48
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -47893,7 +47893,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -52584,6 +52584,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1075992631}
   - component: {fileID: 1075992630}
+  - component: {fileID: 1075992632}
   m_Layer: 0
   m_Name: Insects
   m_TagString: Untagged
@@ -52613,24 +52614,26 @@ MonoBehaviour:
   nightMoths: 3
   size: 1
   radius: 14
+  hitReach: 2.7
+  hitWidth: 0.26
   spots: {fileID: 11400000, guid: 6f2950650e417f54f8b480900eb19805, type: 2}
   material: {fileID: 2100000, guid: c1d1f5b0e2efc3c46bbc516c48291259, type: 2}
   quietPlaces:
+  - {x: -24.187378, y: -4.860606, z: -6.93807, w: 1.1}
+  - {x: -10.565166, y: 22.40935, z: 68.91949, w: 1.1}
+  - {x: -27.384653, y: -4.978053, z: -7.5715084, w: 1.1}
+  - {x: -27.791084, y: -3.0196304, z: -5.5171413, w: 1.1}
+  - {x: 59.466427, y: 46.797184, z: 77.50583, w: 1.1}
+  - {x: -17.266487, y: -4.8543363, z: -15.029473, w: 1.1}
   - {x: -32.408947, y: -6.4284782, z: -18.734015, w: 1.1}
   - {x: 61.306534, y: 46.797184, z: 77.07408, w: 1.1}
-  - {x: -27.083746, y: -3.0196304, z: -7.224804, w: 1.1}
-  - {x: -8.909042, y: 22.40935, z: 68.51538, w: 1.1}
-  - {x: -12.426081, y: 22.40935, z: 66.37805, w: 1.1}
-  - {x: -27.791084, y: -3.0196304, z: -5.5171413, w: 1.1}
-  - {x: -10.565166, y: 22.40935, z: 68.91949, w: 1.1}
-  - {x: -24.187378, y: -4.860606, z: -6.93807, w: 1.1}
-  - {x: -25.376083, y: -3.0196304, z: -7.9321413, w: 1.1}
   - {x: -15.788719, y: -5.555722, z: -18.536066, w: 1.1}
-  - {x: -17.266487, y: -4.8543363, z: -15.029473, w: 1.1}
-  - {x: -27.384653, y: -4.978053, z: -7.5715084, w: 1.1}
-  - {x: 59.466427, y: 46.797184, z: 77.50583, w: 1.1}
-  - {x: 59.976456, y: 44.947502, z: 76.85401, w: 1.1}
   - {x: -10.0722475, y: 20.21022, z: 69.55707, w: 1.1}
+  - {x: -12.426081, y: 22.40935, z: 66.37805, w: 1.1}
+  - {x: -25.376083, y: -3.0196304, z: -7.9321413, w: 1.1}
+  - {x: -8.909042, y: 22.40935, z: 68.51538, w: 1.1}
+  - {x: 59.976456, y: 44.947502, z: 76.85401, w: 1.1}
+  - {x: -27.083746, y: -3.0196304, z: -7.224804, w: 1.1}
   - {x: -17.253937, y: -5.9442973, z: -16.832203, w: 1.1}
   - {x: -29.43, y: -6.1288276, z: -20.8, w: 2.5}
   - {x: 123.753525, y: 99.125854, z: -43.09329, w: 45}
@@ -52649,6 +52652,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1075992632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1075992629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1714856e95a9d469c1ebf406fce661, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Splats
+  seconds: 4.5
+  most: 24
+  size: 1
+  material: {fileID: 2100000, guid: a6ac9a5103bb913428f4d3752b2946c0, type: 2}
 --- !u!1001 &1076052486
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -67028,7 +67047,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // The pocket knife: a click swings it, holding the button keeps swinging. It cuts at trees and logs:
-// they shake, chips fly and a mark stays for a while, but nothing ever breaks.
+// they shake, chips fly and a mark stays for a while, but nothing ever breaks. Insects do: they splat.
 // Trailhead > Setup Lighter And Knife puts it on the prefab.
 public class Knife : ItemAction
 {
@@ -42,7 +42,7 @@ public class Knife : ItemAction
 
     [Header("Sounds")]
     public AudioClip[] chopClips;
-    public AudioClip[] swingClips, tapClips, rustleClips;
+    public AudioClip[] swingClips, tapClips, rustleClips, splatClips;
     [Range(0f, 1f)] public float volume = 0.75f;
 
     // Where the hand is at the end of the wind-up and of the strike: right, up, forward and a turn.
@@ -53,7 +53,7 @@ public class Knife : ItemAction
     private static ParticleSystem chipsHere, leavesHere;
 
     private AudioSource source;
-    private AudioClip lastChop, lastSwing, lastTap;
+    private AudioClip lastChop, lastSwing, lastTap, lastSplat;
     private bool swinging, struck, hitSomething, again;
     private float time, pause;
 
@@ -80,6 +80,8 @@ public class Knife : ItemAction
             struck = true;
             time = windUp + strike;
             hitSomething = Strike(holder.transform);
+            // An insect is too small to stop the knife, so it doesn't change the swing.
+            if (Insects.Current != null && Insects.Current.Swat(new Ray(holder.transform.position, holder.transform.forward)) > 0) Play(splatClips, ref lastSplat, 0.9f);
             if (hitSomething) pause = hitPause;
         }
         Pose();

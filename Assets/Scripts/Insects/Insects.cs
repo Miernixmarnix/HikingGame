@@ -7,6 +7,8 @@ using UnityEngine.Rendering;
 // are never saved. They appear out of sight, live for a while, and leave by flying off, digging in or
 // walking into the bark.
 //
+// The knife can hit them, see Swat; what is left of them is made by Splats.
+//
 // Trailhead > Setup Insects adds this object. Run it again after moving rocks, logs or trees.
 public class Insects : MonoBehaviour
 {
@@ -33,6 +35,12 @@ public class Insects : MonoBehaviour
     [Range(0.4f, 3f)] public float size = 1f;
     [Tooltip("Meters around the player where insects live.")]
     [Range(6f, 30f)] public float radius = 14f;
+
+    [Header("Hitting them with the knife")]
+    [Tooltip("Meters from the eyes. A little more than the knife itself reaches, because they are so small.")]
+    [Range(1f, 4f)] public float hitReach = 2.7f;
+    [Tooltip("An insect within this many meters of where you aim is hit.")]
+    [Range(0.05f, 0.8f)] public float hitWidth = 0.26f;
 
     [Header("Set by Trailhead > Setup Insects")]
     public InsectSpots spots;
@@ -78,6 +86,7 @@ public class Insects : MonoBehaviour
         public bool active;
         public Vector3 center;
         public float show, life, seed;
+        public int hit;     // one bit for every gnat that the knife got
     }
 
     private class Batch
@@ -98,6 +107,9 @@ public class Insects : MonoBehaviour
     private readonly List<int> near = new List<int>(256);
     private readonly Plane[] view = new Plane[6];
 
+    public static Insects Current { get; private set; }
+
+    private Splats splats;
     private PlayerMovement player;
     private Transform playerPlace;
     private Camera eye;
@@ -110,6 +122,12 @@ public class Insects : MonoBehaviour
     {
         new Color(0.95f, 0.42f, 0.1f), new Color(0.95f, 0.9f, 0.75f), new Color(0.3f, 0.52f, 0.85f), new Color(0.95f, 0.75f, 0.15f),
     };
+
+    private void Awake()
+    {
+        Current = this;
+        splats = GetComponent<Splats>();
+    }
 
     private void Start()
     {
@@ -134,6 +152,7 @@ public class Insects : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Current == this) Current = null;
         foreach (Batch batch in batches)
         {
             if (batch != null && batch.mesh != null) Destroy(batch.mesh);
@@ -163,11 +182,7 @@ public class Insects : MonoBehaviour
             Insect insect = insects[i];
             if (dt > 0f && !Live(insect, dt))
             {
-                alive[(int)insect.kind]--;
-                if (insect.line != null) insect.line.ants--;
-                insects[i] = insects[insects.Count - 1];
-                insects.RemoveAt(insects.Count - 1);
-                unused.Push(insect);
+                Remove(i);
                 continue;
             }
             Vector3 place = insect.position - insect.normal * insect.sink;
@@ -197,6 +212,97 @@ public class Insects : MonoBehaviour
         batch.poses[batch.count] = new Vector4(legs, wings, cover, 0f);
         batch.tints[batch.count] = tint.linear;
         batch.count++;
+    }
+
+    private void Remove(int index)
+    {
+        Insect insect = insects[index];
+        alive[(int)insect.kind]--;
+        if (insect.line != null) insect.line.ants--;
+        insects[index] = insects[insects.Count - 1];
+        insects.RemoveAt(insects.Count - 1);
+        unused.Push(insect);
+    }
+
+    // ------------------------------------------------------------------
+    // The knife
+    // ------------------------------------------------------------------
+    private const float FlyerExtra = 0.12f;     // flying ones are harder to hit
+    private const int GnatsPerSwing = 5;
+
+    // Splats every insect close to where the player aims, and says how many that were. New ones come
+    // out of sight, like always.
+    public int Swat(Ray aim)
+    {
+        if (!enabled || splats == null || !splats.isActiveAndEnabled) return 0;
+        int hits = 0;
+        for (int i = insects.Count - 1; i >= 0; i--)
+        {
+            Insect insect = insects[i];
+            bool flying = IsFlying(insect);
+            if (insect.show < 0.35f || !IsHit(aim, insect.position, hitWidth + (flying ? FlyerExtra : 0f))) continue;
+            Color color = InsideOf(insect.kind, insect.tint);
+            float width = insect.size * size * (insect.kind == Kind.Moth || insect.kind == Kind.Butterfly ? 4.4f : 4f);
+            if (flying) Pop(aim, insect.position, color, width);
+            else
+            {
+                splats.Add(insect.position, insect.normal, color, width);
+                splats.Burst(insect.position + insect.normal * 0.02f, insect.normal, color, width, 5);
+            }
+            Remove(i);
+            hits++;
+        }
+
+        foreach (Cloud cloud in clouds)
+        {
+            if (cloud == null || !cloud.active) continue;
+            int left = GnatsPerSwing;
+            for (int i = 0; i < GnatsPerCloud && left > 0; i++)
+            {
+                Vector3 place = GnatPlace(cloud, i, Time.time);
+                if ((cloud.hit & 1 << i) != 0 || GnatShow(cloud, i) < 0.35f || !IsHit(aim, place, hitWidth)) continue;
+                cloud.hit |= 1 << i;
+                Pop(aim, place, InsideOf(Kind.Gnat, Color.white), 0.085f * size);
+                left--;
+                hits++;
+            }
+            if (cloud.hit == (1 << GnatsPerCloud) - 1) cloud.active = false;
+        }
+        return hits;
+    }
+
+    private static bool IsFlying(Insect insect) => insect.state == State.Fly || insect.state == State.Leave && insect.cover > 0.5f;
+
+    private bool IsHit(Ray aim, Vector3 place, float width)
+    {
+        Vector3 to = place - aim.origin;
+        float ahead = Vector3.Dot(to, aim.direction);
+        if (ahead < 0.15f || ahead > hitReach || (to - aim.direction * ahead).sqrMagnitude > width * width) return false;
+        // Not through a tree. The colliders are a bit thicker than what you see, so the last piece doesn't count.
+        float far = to.magnitude;
+        return far < 0.35f || !Physics.Raycast(aim.origin, to / far, far - 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+    }
+
+    // In the air: a puff of drops, and a smaller blob on whatever is right behind or below.
+    private void Pop(Ray aim, Vector3 place, Color color, float width)
+    {
+        splats.Burst(place, aim.direction * 0.5f + Vector3.up * 0.4f, color, width, 9);
+        if (Cast(place, aim.direction * 0.7f, out Vector3 point, out Vector3 normal)) splats.Add(point, normal, color, width * 0.8f, 0.06f);
+        else if (Cast(place, Vector3.down * 3f, out point, out normal)) splats.Add(point, normal, color, width * 0.8f, Mathf.Sqrt((place.y - point.y) * 0.2f));
+    }
+
+    // Funny colors, and nothing that looks like blood.
+    private static Color InsideOf(Kind kind, Color tint)
+    {
+        switch (kind)
+        {
+            case Kind.Ladybug: return new Color(0.98f, 0.66f, 0.12f);
+            case Kind.Beetle: return new Color(0.56f, 0.8f, 0.24f);
+            case Kind.Ant: return new Color(0.72f, 0.55f, 0.24f);
+            case Kind.Butterfly: return Color.Lerp(tint, new Color(1f, 0.92f, 0.6f), 0.35f);
+            case Kind.Moth: return new Color(0.88f, 0.82f, 0.62f);
+            default: return new Color(0.6f, 0.68f, 0.36f);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -682,6 +788,7 @@ public class Insects : MonoBehaviour
         cloud.active = true;
         cloud.center = center;
         cloud.show = 0f;
+        cloud.hit = 0;
         cloud.life = Random.Range(25f, 60f);
         cloud.seed = Random.Range(0f, 100f);
     }
@@ -700,14 +807,17 @@ public class Insects : MonoBehaviour
         }
         for (int i = 0; i < GnatsPerCloud; i++)
         {
-            // They come and go one by one.
-            float show = Mathf.Clamp01(cloud.show * 3f - i * 2f / GnatsPerCloud);
+            if ((cloud.hit & 1 << i) != 0) continue;
+            float show = GnatShow(cloud, i);
             Vector3 place = GnatPlace(cloud, i, Time.time), before = GnatPlace(cloud, i, Time.time - 0.03f);
             Vector3 way = place - before;
             Quaternion facing = way.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(way) : Quaternion.identity;
             Draw(Kind.Gnat, place, facing, 0.017f * show, 0f, Mathf.Sin(Time.time * 140f + i) * 0.8f, 1f, Color.white);
         }
     }
+
+    // They come and go one by one.
+    private static float GnatShow(Cloud cloud, int i) => Mathf.Clamp01(cloud.show * 3f - i * 2f / GnatsPerCloud);
 
     private static Vector3 GnatPlace(Cloud cloud, int i, float time)
     {

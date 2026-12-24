@@ -270,6 +270,11 @@ MonoBehaviour:
   rustleClips:
   - {fileID: 8300000, guid: 8c656bed6ced42b4886857ce5c6652c2, type: 3}
   - {fileID: 8300000, guid: d50097f80a9ad2b4e9bff743a6a1fccb, type: 3}
+  splatClips:
+  - {fileID: 8300000, guid: ce3d72a1307e1ad4c97c71500b3bb770, type: 3}
+  - {fileID: 8300000, guid: 752405e3c5a67104a9b7eccaf8e13ae7, type: 3}
+  - {fileID: 8300000, guid: 6dc4d6b29a2961c46a1cd8edd0660200, type: 3}
+  - {fileID: 8300000, guid: 41c1e9b10d214cb4294249c3533b42dc, type: 3}
   volume: 0.75
 --- !u!114 &4785563261028398333
 MonoBehaviour:

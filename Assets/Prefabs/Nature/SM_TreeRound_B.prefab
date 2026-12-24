@@ -112,3 +112,4 @@ MonoBehaviour:
   needles: 0
   crownHeight: 2.5852873
   crownRadius: 2
+  barkRadius: 0.65

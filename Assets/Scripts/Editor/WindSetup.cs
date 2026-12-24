@@ -16,7 +16,7 @@ public static class WindSetup
 
     private static readonly string[] Trees =
     {
-        "SM_Birch_A", "SM_Fir_A", "SM_FirYoung_A", "SM_Oak_A", "SM_PineCones_A", "SM_Pine_A", "SM_Pine_B", "SM_Pine_C",
+        "SM_Birch_A", "SM_Fir_A", "SM_FirYoung_A", "SM_Oak_A", "SM_OakBig_A", "SM_OakBig_B", "SM_PineCones_A", "SM_Pine_A", "SM_Pine_B", "SM_Pine_C",
         "SM_Sapling_A", "SM_Spruce_A", "SM_TreeDead_A", "SM_TreeRound_A", "SM_TreeRound_B",
     };
     private static readonly string[] Plants = { "SM_Bush_A", "SM_Bush_B", "SM_Fern_A" };
@@ -57,6 +57,8 @@ public static class WindSetup
         string path = AssetDatabase.GetAssetPath(renderer.sharedMaterial);
         return path == TreeMaterialPath || path == PlantMaterialPath;
     }
+
+    internal static void UseTreeMaterial(string model) => SetPrefabMaterial(model, WindMaterial(TreeMaterialPath, false));
 
     internal static bool IsTree(string objectName) => Trees.Any(objectName.StartsWith);
 

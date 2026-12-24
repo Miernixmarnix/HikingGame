@@ -42,6 +42,9 @@ public static class KitPrefabBuilder
         ("SM_Spruce_A", ColliderShape.Trunk, 0.36f, null),
         ("SM_Birch_A", ColliderShape.Trunk, 0.25f, null),
         ("SM_Oak_A", ColliderShape.Trunk, 0.55f, null),
+        // Kit_BigOak.blend
+        ("SM_OakBig_A", ColliderShape.Trunk, 1.25f, null),
+        ("SM_OakBig_B", ColliderShape.Trunk, 1.25f, null),
         ("SM_Boulder_A", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
         ("SM_Boulder_B", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),
         ("SM_Boulder_C", ColliderShape.Solid, 0f, SurfaceType.Surface.Rock),

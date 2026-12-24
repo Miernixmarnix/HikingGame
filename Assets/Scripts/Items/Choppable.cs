@@ -14,7 +14,10 @@ public class Choppable : MonoBehaviour
     [Tooltip("Meters above the foot where the leaves begin, and how far they reach to the side.")]
     public float crownHeight = 3f, crownRadius = 1.5f;
 
-    private const float BarkHeight = 5f, BarkRadius = 0.65f; // above this the wind moves the trunk too
+    [Tooltip("Bark farther than this from the middle of the tree belongs to a branch and moves in the wind.")]
+    public float barkRadius = 0.65f;
+
+    private const float BarkHeight = 5f; // above this the wind moves the trunk too
 
     // The corners of the wood of each model, three per triangle.
     private static readonly Dictionary<Mesh, Vector3[]> woods = new Dictionary<Mesh, Vector3[]>();
@@ -44,7 +47,7 @@ public class Choppable : MonoBehaviour
                 (int, int) swatch = ((int)(uv[triangles[i]].x * 4f), (int)(uv[triangles[i]].y * 4f));
                 Vector3 middle = (a + b + c) / 3f;
                 if (swatch != (3, 2) && swatch != (2, 1) && swatch != (3, 1)) continue;
-                if (Mathf.Min(a.y, b.y, c.y) > BarkHeight || middle.x * middle.x + middle.z * middle.z > BarkRadius * BarkRadius) continue;
+                if (Mathf.Min(a.y, b.y, c.y) > BarkHeight || middle.x * middle.x + middle.z * middle.z > barkRadius * barkRadius) continue;
             }
             corners.Add(a);
             corners.Add(b);

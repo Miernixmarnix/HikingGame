@@ -210,6 +210,7 @@ public class NatureScattererEditor : Editor
             placedCount++;
         }
 
+        BigOakSetup.MakeRoom();
         EditorSceneManager.MarkSceneDirty(scatterer.gameObject.scene);
         Debug.Log($"NatureScatterer '{scatterer.name}': placed {placedCount}/{scatterer.targetCount} props in {attempts} attempts.");
     }

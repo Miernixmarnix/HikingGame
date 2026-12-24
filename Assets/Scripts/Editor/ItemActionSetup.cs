@@ -208,7 +208,7 @@ public static class ItemActionSetup
 
     // ---- Trees and logs ----
 
-    private static int SetupWood()
+    internal static int SetupWood()
     {
         Texture2D palette = new Texture2D(2, 2);
         palette.LoadImage(File.ReadAllBytes(PalettePath));
@@ -233,6 +233,7 @@ public static class ItemActionSetup
             Choppable wood = target.GetComponent<Choppable>();
             if (wood == null) wood = target.AddComponent<Choppable>();
             wood.isTree = tree;
+            wood.barkRadius = name.StartsWith("SM_OakBig") ? 2.4f : 0.65f;
             wood.needles = name.Contains("Pine") || name.Contains("Fir") || name.Contains("Spruce");
             if (tree) FindLeaves(target.GetComponent<MeshFilter>().sharedMesh, palette, wood);
         }

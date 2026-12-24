@@ -174,6 +174,7 @@ public static class StartForestBuilder
         Undo.RegisterCreatedObjectUndo(root, "Build Start Forest");
         Physics.SyncTransforms();
         ClearWayToTrail();
+        BigOakSetup.MakeRoom();
         if (GameObject.Find("PineConeTrees") != null) ConeTreeSetup.Setup(); // one of its trees was in the old forest
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(root.scene);

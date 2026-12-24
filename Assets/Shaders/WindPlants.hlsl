@@ -26,7 +26,8 @@ float3 SwayInWind(float3 positionOS, float2 uv)
     // The trunk stands still up to five meters, and so do the ants on it. It is told apart from the
     // crown by its color in the palette texture (bark, birch bark and its dark bands).
     float2 swatch = floor(uv * 4);
-    bool trunk = (all(swatch == float2(3, 2)) || all(swatch == float2(2, 1)) || all(swatch == float2(3, 1))) && length(positionOS.xz) < 0.65;
+    bool trunk = (all(swatch == float2(3, 2)) || all(swatch == float2(2, 1)) || all(swatch == float2(3, 1)))
+        && (length(positionOS.xz) < 0.65 || frac(uv.x * 4) > 0.65); // the thick trunk of the big oaks is marked in its uv
     float bend = 0.0105 * pow(max(height - (trunk ? 5 : 1.8), 0), 1.6);
     float3 move = WindOffset(origin.xz, phase, bend, 0.75);
     float flutter = trunk ? 0 : 0.035 * saturate((height - 2.5) / 3);

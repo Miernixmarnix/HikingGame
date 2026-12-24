@@ -48,6 +48,8 @@ public static class GrassSetup
         Vector2 start = Flat(player.transform.position);
         paths.Add(start);
         Vector2 trailStart = paths[0];
+        BigOaks big = Object.FindAnyObjectByType<BigOaks>();
+        List<Vector2> oaks = big == null ? new List<Vector2>() : big.transform.Cast<Transform>().Select(t => Flat(t.position)).ToList();
         List<Vector2> items = Object.FindObjectsByType<ThrowableItem>().Where(i => i.GetComponent<HangingCone>() == null).Select(i => Flat(i.transform.position))
             .Concat(Object.FindObjectsByType<Pickup>().Select(p => Flat(p.transform.position))).ToList();
 
@@ -70,6 +72,8 @@ public static class GrassSetup
                 float patch = Mathf.PerlinNoise(spot.x * 0.13f + 50f, spot.y * 0.13f + 80f);
                 if (patch < 0.24f || (spot - start).magnitude < StartGap) continue;
                 if (DistanceToLine(spot, start, trailStart) < WayGap * Mathf.Lerp(0.6f, 1.4f, Mathf.PerlinNoise(spot.x * 0.45f, spot.y * 0.45f))) continue;
+                float shade = Shade(spot, oaks);
+                if (luck > Mathf.Lerp(0.4f, 1f, shade)) continue;
                 float toItem = Nearest(spot, items);
                 if (toItem < ItemGap) continue;
 
@@ -78,7 +82,7 @@ public static class GrassSetup
                 if (!Green.Contains(swatch)) continue;
                 if (!IsClear(spot, ground)) continue;
 
-                float size = Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(0.24f, 0.55f, patch)) * Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(ItemGap, ItemLow, toItem));
+                float size = Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(0.24f, 0.55f, patch)) * Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(ItemGap, ItemLow, toItem)) * Mathf.Lerp(0.45f, 1f, shade);
                 Color32 color = palette[swatch.y * 4 + swatch.x];
                 color.a = (byte)(size * 255f);
                 (int, int) key = (Mathf.FloorToInt(spot.x / CellSize), Mathf.FloorToInt(spot.y / CellSize));
@@ -122,6 +126,9 @@ public static class GrassSetup
         if (Object.FindAnyObjectByType<Wind>(FindObjectsInactive.Include) != null) return;
         Undo.RegisterCreatedObjectUndo(new GameObject("Wind").AddComponent<Wind>().gameObject, "Add Wind");
     }
+
+    // Under a big oak the grass is short and thin, so the squirrels can be seen. 1 = normal grass.
+    private static float Shade(Vector2 spot, List<Vector2> oaks) => oaks.Count == 0 ? 1f : Mathf.InverseLerp(3.5f, 8.5f, oaks.Min(o => Vector2.Distance(o, spot)));
 
     private static float DistanceToLine(Vector2 p, Vector2 a, Vector2 b)
     {

@@ -23,7 +23,6 @@ public static class BigOakSetup
     };
     private const int LookBack = 7; // points of the path, about 0.8 m apart
 
-    internal static readonly Vector3 HoleInModel = new Vector3(0f, 2.09f, 1.12f);
     private const float TrunkRoom = 2.6f, CrownRadius = 7.2f, CrownBottom = 4f; // meters
 
     [MenuItem("Trailhead/Setup Big Oaks")]
@@ -50,6 +49,7 @@ public static class BigOakSetup
             Vector2 look = Flat(path[Mathf.Max(nearest - LookBack, 0)]) - oak.place;
             GameObject tree = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabBuilder.GetPrefabPath(oak.model)), oaks.transform);
             tree.transform.SetPositionAndRotation(ground.point - Vector3.up * 0.1f, Quaternion.LookRotation(new Vector3(look.x, 0f, look.y)) * Quaternion.Euler(0f, oak.turn, 0f));
+            if (oak.model == Hollow) oaks.hollowOaks.Add(tree.transform);
         }
         Physics.SyncTransforms();
         MakeRoom();
@@ -68,6 +68,8 @@ public static class BigOakSetup
             Undo.DestroyObjectImmediate(old.gameObject);
         }
     }
+
+    internal static bool IsHollow(string objectName) => objectName.StartsWith(Hollow);
 
     // Switches off what stands in or right against an oak. The scatterers and the start forest call this
     // too, because they put new trees everywhere.
@@ -101,9 +103,9 @@ public static class BigOakSetup
     // Whether something stands between the path and the hollow.
     private static bool HidesHollow(Bounds prop, Transform oak)
     {
-        if (!oak.name.StartsWith(Hollow)) return false;
+        if (!IsHollow(oak.name)) return false;
         prop.Expand(new Vector3(-0.4f, 0f, -0.4f));
-        Vector3 hole = oak.TransformPoint(HoleInModel);
+        Vector3 hole = oak.TransformPoint(OakTrunk.Hole);
         return prop.IntersectRay(new Ray(hole, oak.forward + Vector3.down * 0.06f), out float distance) && distance < 11f;
     }
 

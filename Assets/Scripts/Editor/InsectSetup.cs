@@ -96,6 +96,7 @@ public static class InsectSetup
             InsectSpots.Kind kind = Rocks.Any(renderer.name.StartsWith) ? InsectSpots.Kind.Rock : Logs.Any(renderer.name.StartsWith) ? InsectSpots.Kind.Log
                 : WindSetup.IsTree(renderer.name) ? InsectSpots.Kind.Trunk : InsectSpots.Kind.Other;
             bool trunk = kind == InsectSpots.Kind.Trunk;
+            if (BigOakSetup.IsHollow(renderer.name)) continue; // the squirrels live there, not the ants
             if (!trunk && mesh.triangles.Length > 1200) continue;
 
             if (!known.TryGetValue((mesh, trunk), out var shape))

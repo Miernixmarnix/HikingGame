@@ -15,6 +15,7 @@ public static class ConeTreeSetup
     private const string ConePath = "Assets/Prefabs/Gear/PineCone_Big.prefab";
 
     private const int Seed = 12;
+    private const int StartPine = 3;
     // One tree in each of these parts of the way, from 0 (the beginning) to 1 (the end).
     private static readonly Vector2[] AlongTrail = { new Vector2(0.12f, 0.32f), new Vector2(0.4f, 0.6f) };
     private const float NearestToPath = 4.6f, FarthestFromPath = 7.5f; // from the middle of the path to the trunk
@@ -47,9 +48,9 @@ public static class ConeTreeSetup
         System.Random random = new System.Random(Seed);
         List<Transform> trees = new List<Transform>();
 
-        // One of the closest pines that the player looks towards at the start.
-        Vector3[] spots = StartForestBuilder.StartPines.Select(p => (Vector3)p).Where(p => Flat(p, player.transform.position) < 16.7f && Vector3.Dot(p - player.transform.position, player.transform.forward) > 0f).ToArray();
-        Vector3 spot = spots[random.Next(spots.Length)];
+        // A fixed pine close to the start, on the right of the way to the trail.
+        Vector3 spot = StartForestBuilder.StartPines[StartPine];
+        random.Next(); // keeps the other trees where they were
         Transform start = Object.FindObjectsByType<Choppable>().Select(c => c.transform).FirstOrDefault(t => t.name.StartsWith(TreeModel) && Flat(t.position, spot) < 0.1f);
         if (start != null) trees.Add(start);
 

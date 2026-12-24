@@ -36,10 +36,10 @@ public static class GearSetup
     private static readonly Color SelectedSlotColor = new Color32(74, 48, 40, 255);
     private static readonly Vector2 MessagePosition = new Vector2(26f, 122f); // above the stamina bar and the hotbar
 
-    // The knife lies on a log right in front of the player. The lighter is only in the night scene, a
+    // The knife lies on a log in front of the player, just left of the way to the trail. The lighter is only in the night scene, a
     // short walk away, where its glow shows through the fog.
     private const string KnifeLogName = "KnifeLog";
-    private static readonly Vector2 KnifeLogSpot = new Vector2(-0.55f, 2.9f);
+    private static readonly Vector2 KnifeLogSpot = new Vector2(-1.5f, 3.3f);
     private static readonly Vector2 LighterSpot = new Vector2(4.5f, 11.5f);
     private static readonly Vector2 OldLighterSpot = new Vector2(1.52f, -10.8f); // in world space (x, z)
     private const string KnifeMaterialPath = "Assets/Materials/M_PocketKnife.mat";
@@ -480,7 +480,7 @@ public static class GearSetup
             wood.transform.localScale = Vector3.one * (KnifeLogLength / Mathf.Max(model.size.x, model.size.z));
             wood.transform.rotation = Quaternion.Euler(0f, player.eulerAngles.y + (alongX ? 0f : 90f) + 12f, 0f);
             Vector3 spot = FromPlayer(player, KnifeLogSpot);
-            Physics.Raycast(spot + Vector3.up, Vector3.down, out RaycastHit floor, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            Ground(spot, out RaycastHit floor);
             wood.transform.position = floor.point;
             Bounds bounds = wood.GetComponentInChildren<Renderer>().bounds;
             wood.transform.position += new Vector3(spot.x - bounds.center.x, floor.point.y - 0.02f - bounds.min.y, spot.z - bounds.center.z);
@@ -497,6 +497,21 @@ public static class GearSetup
         ThrowableItem settings = item.GetComponent<ThrowableItem>();
         settings.startsStuck = true;
         PrefabUtility.RecordPrefabInstancePropertyModifications(settings);
+    }
+
+    // Puts the log and the knife in front of the player again, after the start was moved.
+    internal static void MoveKnifeToStart(Transform player)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Gear/PocketKnife_A.prefab"), log = GameObject.Find(KnifeLogName);
+        ThrowableItem knife = Object.FindObjectsByType<ThrowableItem>().FirstOrDefault(i => IsFrom(i, prefab));
+        if (log == null || knife == null)
+        {
+            Debug.LogWarning("[Gear] There is no knife on a log here to move. Run Trailhead > Setup Backpack And Items first.");
+            return;
+        }
+        Undo.DestroyObjectImmediate(log);
+        Physics.SyncTransforms();
+        PlaceKnife(prefab, knife, player);
     }
 
     private const float KnifeLogLength = 1.8f;

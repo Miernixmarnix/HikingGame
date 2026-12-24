@@ -8,6 +8,9 @@ public class StartForestOutput : MonoBehaviour
     [Tooltip("Middle of the path behind the starting spot, up to its dead end, in world space. Drawn as a line when this object is selected.")]
     public List<Vector3> backPath = new List<Vector3>();
 
+    [Tooltip("Trees and plants switched off to open the way from the start to the main trail.")]
+    public List<GameObject> clearedProps = new List<GameObject>();
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.cyan;

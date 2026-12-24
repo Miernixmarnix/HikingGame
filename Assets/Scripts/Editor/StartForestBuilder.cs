@@ -6,6 +6,7 @@ using UnityEngine;
 
 // Builds the dense forest around the starting spot, so the mountains stay hidden until the summit,
 // and a path behind the start that ends in a dead end between the trees.
+// The way from the start to the main trail stays open (see ClearWayToTrail).
 // Works in the day and the night scene. Everything goes under one "StartForest" object, and only
 // that object is replaced when you run it again; nothing else in the scene is moved or switched off.
 //
@@ -41,6 +42,11 @@ public static class StartForestBuilder
     // --- Logs ---
     private const int LogCount = 18;
 
+    // --- The way from the start to the main trail. Nothing stands on it, so the player sees where to go ---
+    private const float WayWidth = 3f;           // open on both sides of the straight line to the trail
+    private const float TrailWayWidth = 2.6f;    // open on both sides of the first part of the trail
+    private const int TrailWayPoints = 30;
+
     private static readonly Vector2 Backpack = new Vector2(-17.25f, -16.8f);
     private static readonly Vector2 Pickups = new Vector2(1.5f, -11f);
 
@@ -48,7 +54,7 @@ public static class StartForestBuilder
     internal static readonly Vector4[] StartPines =
     {
         new Vector4(-13.45f, -5.87f, -20.88f, 1.00f), new Vector4(-17.70f, -4.95f, -9.12f, 1.12f), new Vector4(-17.57f, -6.89f, -27.15f, 0.92f), new Vector4(-25.38f, -5.16f, -5.52f, 1.05f),
-        new Vector4(-4.74f, -4.05f, -21.46f, 1.15f), new Vector4(-35.28f, -5.11f, -1.65f, 1.10f), new Vector4(-46.30f, -3.64f, -3.50f, 0.95f), new Vector4(-44.71f, -5.36f, -16.75f, 1.05f),
+        new Vector4(-4.74f, -4.05f, -21.46f, 1.15f), new Vector4(-35.28f, -5.11f, -1.65f, 1.10f), new Vector4(-44.71f, -5.36f, -16.75f, 1.05f),
     };
 
     // Name, size range, how common it is, and which part of the forest it likes (see PickTree).
@@ -118,6 +124,7 @@ public static class StartForestBuilder
         }
 
         PrepareModels();
+        ShowClearedProps();
         Remove();
         Physics.SyncTransforms();
         random = new System.Random(Seed);
@@ -166,6 +173,7 @@ public static class StartForestBuilder
 
         Undo.RegisterCreatedObjectUndo(root, "Build Start Forest");
         Physics.SyncTransforms();
+        ClearWayToTrail();
         if (GameObject.Find("PineConeTrees") != null) ConeTreeSetup.Setup(); // one of its trees was in the old forest
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(root.scene);
@@ -424,12 +432,65 @@ public static class StartForestBuilder
         if (Vector2.Distance(p, Backpack) < low + 4.5f || Vector2.Distance(p, Pickups) < low + 5f) return false;
         if (FlatDistance(p, backPath) < low + 1.1f + pathGap || FlatDistance(p, mainTrail) < low + 1.4f + pathGap) return false;
         // Open lanes from the clearing to the main trail and to the pickups, so both can be found.
-        if (DistanceToLine(p, start, Flat(mainTrail[0])) < low + 2f) return false;
+        if (DistanceToWay(p, start, mainTrail) < low) return false;
         // Over the lane to the pickups only high crowns may hang, so they stay in sight from the start
         // while the mountain above them doesn't.
         float lane = low;
         for (float y = thing.foot.y; y < startEye + 0.8f; y += Band * 0.5f) lane = Mathf.Max(lane, thing.RadiusAt(y));
         return DistanceToLine(p, start, Pickups) >= lane + 2f;
+    }
+
+    // How far a spot is from the open way to the trail. 0 or less = on it.
+    private static float DistanceToWay(Vector2 p, Vector2 from, List<Vector3> trail)
+    {
+        float distance = DistanceToLine(p, from, Flat(trail[0])) - WayWidth;
+        for (int i = 0; i < TrailWayPoints && i < trail.Count; i++) distance = Mathf.Min(distance, Vector2.Distance(p, Flat(trail[i])) - TrailWayWidth);
+        return distance;
+    }
+
+    // Switches off the trees, bushes and logs (not rocks) that reach over the way to the trail at eye height or
+    // lower. Safe to run again: what doesn't stand in the way anymore comes back.
+    internal static List<GameObject> ClearWayToTrail()
+    {
+        StartForestOutput forest = Object.FindAnyObjectByType<StartForestOutput>();
+        TrailOutput trail = Object.FindAnyObjectByType<TrailOutput>();
+        PlayerMovement player = Object.FindAnyObjectByType<PlayerMovement>();
+        if (forest == null || trail == null || player == null) return new List<GameObject>();
+        groundMask = LayerMask.GetMask("Ground");
+
+        ShowClearedProps();
+        Undo.RecordObject(forest, "Clear Way To Trail");
+        IEnumerable<Transform> props = Object.FindObjectsByType<NatureScatterer>().SelectMany(s => s.container != null ? new[] { s.transform, s.container } : new[] { s.transform })
+            .Append(forest.transform).SelectMany(group => group.GetComponentsInChildren<Transform>()).Distinct();
+        foreach (Transform prop in props)
+        {
+            if (!prop.name.StartsWith("SM_") || prop.name.StartsWith("SM_Boulder") || prop.parent.name.StartsWith("SM_")) continue;
+            MeshFilter filter = prop.GetComponentInChildren<MeshFilter>();
+            if (filter == null || DistanceToWay(Flat(prop.position), Flat(player.transform.position), trail.route) > 12f) continue;
+            float ground = OnGround(Flat(prop.position)).y;
+            bool blocks = filter.sharedMesh.vertices.Select(filter.transform.TransformPoint)
+                .Any(v => v.y > ground + 0.35f && v.y < ground + 2.6f && DistanceToWay(Flat(v), Flat(player.transform.position), trail.route) < 0f);
+            if (!blocks) continue;
+            Undo.RecordObject(prop.gameObject, "Clear Way To Trail");
+            prop.gameObject.SetActive(false);
+            forest.clearedProps.Add(prop.gameObject);
+        }
+        EditorSceneManager.MarkSceneDirty(forest.gameObject.scene);
+        return forest.clearedProps;
+    }
+
+    private static void ShowClearedProps()
+    {
+        foreach (StartForestOutput forest in Object.FindObjectsByType<StartForestOutput>(FindObjectsInactive.Include))
+        {
+            Undo.RecordObject(forest, "Clear Way To Trail");
+            foreach (GameObject prop in forest.clearedProps.Where(p => p != null))
+            {
+                Undo.RecordObject(prop, "Clear Way To Trail");
+                prop.SetActive(true);
+            }
+            forest.clearedProps.Clear();
+        }
     }
 
     private static bool IsFree(Thing thing, float gap)

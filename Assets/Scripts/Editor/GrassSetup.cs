@@ -24,6 +24,7 @@ public static class GrassSetup
     private const float MinUp = 0.78f;            // steeper ground stays bare
     private const float PropGap = 0.35f;          // meters around a path, rock or log
     private const float StartGap = 3f;
+    private const float WayGap = 0.9f;            // a trodden line through the grass, from the start to the trail
     private const float ItemGap = 1.3f, ItemLow = 3f; // bare, and up to where it stays low
 
     // Columns and rows of the palette texture that are green ground.
@@ -46,6 +47,7 @@ public static class GrassSetup
         if (forest != null) paths.AddRange(forest.backPath.Select(Flat));
         Vector2 start = Flat(player.transform.position);
         paths.Add(start);
+        Vector2 trailStart = paths[0];
         List<Vector2> items = Object.FindObjectsByType<ThrowableItem>().Where(i => i.GetComponent<HangingCone>() == null).Select(i => Flat(i.transform.position))
             .Concat(Object.FindObjectsByType<Pickup>().Select(p => Flat(p.transform.position))).ToList();
 
@@ -67,6 +69,7 @@ public static class GrassSetup
                 // Bare patches here and there look more natural than a lawn.
                 float patch = Mathf.PerlinNoise(spot.x * 0.13f + 50f, spot.y * 0.13f + 80f);
                 if (patch < 0.24f || (spot - start).magnitude < StartGap) continue;
+                if (DistanceToLine(spot, start, trailStart) < WayGap * Mathf.Lerp(0.6f, 1.4f, Mathf.PerlinNoise(spot.x * 0.45f, spot.y * 0.45f))) continue;
                 float toItem = Nearest(spot, items);
                 if (toItem < ItemGap) continue;
 
@@ -118,6 +121,12 @@ public static class GrassSetup
     {
         if (Object.FindAnyObjectByType<Wind>(FindObjectsInactive.Include) != null) return;
         Undo.RegisterCreatedObjectUndo(new GameObject("Wind").AddComponent<Wind>().gameObject, "Add Wind");
+    }
+
+    private static float DistanceToLine(Vector2 p, Vector2 a, Vector2 b)
+    {
+        float t = Mathf.Clamp01(Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude);
+        return Vector2.Distance(p, Vector2.Lerp(a, b, t));
     }
 
     // The first thing below the sky that can be seen has to be the ground. Invisible walls don't count.

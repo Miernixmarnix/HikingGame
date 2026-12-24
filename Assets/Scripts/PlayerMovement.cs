@@ -61,6 +61,9 @@ public class PlayerMovement : MonoBehaviour
     // Read this from other scripts (e.g. CameraController) if you need to know if the player is grounded.
     public bool IsGrounded { get; private set; }
 
+    // Called the moment the player really takes off, not when Space does nothing. JumpSounds uses it.
+    public event System.Action Jumped;
+
     // 1 = normal control, 0 = the player can't move or jump. Story moments turn it down.
     public float ControlFactor { get; set; } = 1f;
 
@@ -211,6 +214,7 @@ public class PlayerMovement : MonoBehaviour
             // ForceMode.Impulse applies an instant change in velocity, ignoring mass-over-time —
             // exactly what you want for a snappy jump.
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            Jumped?.Invoke();
         }
 
         // Always clear the request after this physics step, whether or not the jump happened,

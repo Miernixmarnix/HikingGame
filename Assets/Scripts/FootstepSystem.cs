@@ -107,7 +107,8 @@ public class FootstepSystem : MonoBehaviour
     // Fires a ray straight down from the player and checks whether whatever it hits has a
     // SurfaceType component. Reads the collider's real height, same approach as
     // PlayerMovement's ground check, so it keeps working if the player's collider changes size.
-    private SurfaceType.Surface DetectSurface()
+    // JumpSounds uses it too, for landings.
+    public SurfaceType.Surface DetectSurface()
     {
         float distanceToColliderBottom = col != null ? col.bounds.extents.y : 0.5f;
         float rayDistance = distanceToColliderBottom + surfaceCheckBuffer;

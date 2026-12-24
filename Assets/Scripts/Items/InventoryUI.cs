@@ -40,7 +40,7 @@ public class InventoryUI : MonoBehaviour
     private Vector2 messagePosition;
     private float messageTime;
     private bool slotsChanged = true;
-    private int dragged = -1;
+    private int dragged = -1, hovered = -1;
 
     private void Awake()
     {
@@ -109,9 +109,18 @@ public class InventoryUI : MonoBehaviour
         dragIcon.gameObject.SetActive(dragged >= 0);
         dragIcon.transform.position = pointer;
 
+        ShowHover(under);
         int named = dragged >= 0 ? dragged : under;
         ThrowableItem item = named >= 0 ? inventory.GetItem(named) : null;
         itemLabel.text = item != null ? char.ToUpper(item.itemName[0]) + item.itemName.Substring(1) : "";
+    }
+
+    private void ShowHover(int slot)
+    {
+        if (slot == hovered) return;
+        if (hovered >= 0) slots[hovered].ShowHover(false);
+        if (slot >= 0) slots[slot].ShowHover(true);
+        hovered = slot;
     }
 
     private void StopDragging()
@@ -131,6 +140,7 @@ public class InventoryUI : MonoBehaviour
     public void Close()
     {
         StopDragging();
+        ShowHover(-1);
         panel.SetActive(false);
         cameraController.SetCursorLocked(true);
     }

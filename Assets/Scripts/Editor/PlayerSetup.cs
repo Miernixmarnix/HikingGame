@@ -109,14 +109,9 @@ public static class PlayerSetup
             rect.sizeDelta = new Vector2(240f, 36f);
 
             Text text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 24;
-            text.fontStyle = FontStyle.Bold;
             text.alignment = TextAnchor.UpperRight;
-            text.color = Color.white;
             text.raycastTarget = false;
             text.text = "Items: 0";
-            go.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
 
             counter = go.AddComponent<PickupCounterUI>();
             counter.label = text;
@@ -124,9 +119,24 @@ public static class PlayerSetup
 
         Undo.RecordObject(counter, "Assign Inventory");
         counter.inventory = inventory;
+        StyleCounter(counter);
 
         EditorSceneManager.MarkSceneDirty(player.scene);
         Debug.Log("[Player Setup] Pickup counter ready.");
+    }
+
+    internal static void StyleCounter(PickupCounterUI counter)
+    {
+        Text text = counter.label;
+        Undo.RecordObject(text, "Style Counter");
+        UIBuilder.SetBodyFont(text, true);
+        text.fontSize = 22;
+        text.color = HixzStyle.White;
+        Shadow shadow = text.GetComponent<Shadow>();
+        if (shadow == null) shadow = Undo.AddComponent<Shadow>(text.gameObject);
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.7f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+        EditorUtility.SetDirty(text);
     }
 
     private static FootstepSystem.SurfaceFootstepSet MakeSet(SurfaceType.Surface surface, AudioClip[] walk, AudioClip[] run, float volume)

@@ -14,7 +14,7 @@ public static class HudSetup
     private const float BarWidth = 330f, BarHeight = 40f, Margin = 26f;
     private const float DotSize = 7f; // across, on a 1080p screen
 
-    private static readonly Color SlotColor = new Color32(0x05, 0x0A, 0x06, 255);
+    private static readonly Color SlotColor = HixzStyle.Panel;
     private static readonly Color TrailColor = new Color32(0x36, 0x66, 0x42, 255);
 
     [MenuItem("Trailhead/Setup HUD")]
@@ -35,10 +35,12 @@ public static class HudSetup
         BuildObjectives(canvas.transform, player);
 
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
-        if (screen != null) GearSetup.BuildSlots(screen);
+        if (screen != null) GearSetup.BuildParts(screen);
+        PickupCounterUI counter = canvas.GetComponentInChildren<PickupCounterUI>(true);
+        if (counter != null) PlayerSetup.StyleCounter(counter);
 
         EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
-        Debug.Log("[HUD] The crosshair, the stamina bar, the hotbar and the objectives are new. Save the scene to keep them.");
+        Debug.Log("[HUD] The crosshair, the stamina bar, the hotbar, the backpack, the prompts and the objectives are new. Save the scene to keep them.");
     }
 
     // As large on every screen as on a 1080p one, like the inventory and the pause menu.
@@ -61,10 +63,10 @@ public static class HudSetup
         }
 
         Sprite round = DrawSprite("Dot", 16, 0f, p => new Vector2(1f, 7.5f - p.magnitude));
-        Image edge = PauseMenuSetup.MakeImage("Crosshair", canvas, new Color(0f, 0f, 0f, 0.3f));
+        Image edge = UIBuilder.MakeImage("Crosshair", canvas, new Color(0f, 0f, 0f, 0.3f));
         Undo.RegisterCreatedObjectUndo(edge.gameObject, "Setup HUD");
         edge.transform.SetAsFirstSibling();
-        Image dot = PauseMenuSetup.MakeImage("Dot", edge.transform, Color.white);
+        Image dot = UIBuilder.MakeImage("Dot", edge.transform, Color.white);
         foreach ((Image image, float size) in new[] { (edge, DotSize + 2.5f), (dot, DotSize) })
         {
             image.sprite = round;
@@ -88,7 +90,7 @@ public static class HudSetup
             if (part != null) Undo.DestroyObjectImmediate(part.gameObject);
         }
 
-        Image board = PauseMenuSetup.MakeImage("StaminaBar", canvas, Color.white);
+        Image board = UIBuilder.MakeImage("StaminaBar", canvas, Color.white);
         Undo.RegisterCreatedObjectUndo(board.gameObject, "Setup HUD");
         board.sprite = GearSetup.WoodSprite("HotbarBoard", 80, 10f, false);
         board.type = Image.Type.Sliced;
@@ -97,10 +99,10 @@ public static class HudSetup
         rect.anchoredPosition = new Vector2(Margin, Margin);
         rect.sizeDelta = new Vector2(BarWidth, BarHeight);
 
-        Image slot = PauseMenuSetup.MakeImage("Slot", rect, SlotColor);
+        Image slot = UIBuilder.MakeImage("Slot", rect, SlotColor);
         slot.sprite = RoundedSprite("StaminaSlot", 28, 8f, (y, inside) => Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(inside / Mathf.Lerp(3f, 7f, y))));
         slot.type = Image.Type.Sliced;
-        PauseMenuSetup.Stretch(slot.rectTransform);
+        UIBuilder.Stretch(slot.rectTransform);
         slot.rectTransform.offsetMin = Vector2.one * 6f;
         slot.rectTransform.offsetMax = -Vector2.one * 6f;
 
@@ -117,7 +119,7 @@ public static class HudSetup
         Objectives ui = canvas.GetComponentInChildren<Objectives>(true);
         if (ui == null)
         {
-            RectTransform holder = PauseMenuSetup.MakeRect("Objectives", canvas);
+            RectTransform holder = UIBuilder.MakeRect("Objectives", canvas);
             Undo.RegisterCreatedObjectUndo(holder.gameObject, "Setup HUD");
             AudioSource source = holder.gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
@@ -143,34 +145,30 @@ public static class HudSetup
         ui.doneSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Items/Objective Done.wav");
         if (ui.row != null) Undo.DestroyObjectImmediate(ui.row.gameObject);
 
-        Image board = PauseMenuSetup.MakeImage("Row", area, Color.white);
-        board.sprite = GearSetup.WoodSprite("HotbarBoard", 80, 10f, false);
-        board.type = Image.Type.Sliced;
+        Image board = UIBuilder.MakeCard("Row", area, 0.68f, 16);
         RectTransform rect = board.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(340f, 54f);
+        rect.sizeDelta = new Vector2(340f, 50f);
 
         ObjectiveRow row = board.gameObject.AddComponent<ObjectiveRow>();
         row.group = board.gameObject.AddComponent<CanvasGroup>();
         row.group.blocksRaycasts = row.group.interactable = false;
+        row.spacing = 58f;
 
-        row.box = PauseMenuSetup.MakeImage("Box", rect, new Color32(118, 82, 63, 255));
-        row.box.sprite = GearSetup.WoodSprite("InventorySlot", 84, 9f, true);
-        FromLeft(row.box.rectTransform, 8f, 38f, 38f);
-        row.tick = PauseMenuSetup.MakeImage("Tick", row.box.transform, new Color32(0x8D, 0xD4, 0x9D, 255));
+        row.box = UIBuilder.MakeRounded("Box", rect, HixzStyle.DeepGreen, 8);
+        UIBuilder.PlaceFromLeft(row.box.rectTransform, 14f, 26f, 26f);
+        UIBuilder.AddBorder(row.box, HixzStyle.TrailGreen, 8);
+        row.tick = UIBuilder.MakeImage("Tick", row.box.transform, HixzStyle.LightGreen);
         row.tick.sprite = TickSprite();
-        row.tick.rectTransform.sizeDelta = new Vector2(36f, 36f);
+        row.tick.rectTransform.sizeDelta = new Vector2(30f, 30f);
 
-        row.label = PauseMenuSetup.MakeText("Text", rect, "Objective", 27, FontStyle.Bold, TextAnchor.MiddleLeft);
-        PauseMenuSetup.Stretch(row.label.rectTransform);
-        row.label.rectTransform.offsetMin = new Vector2(58f, 0f);
-        Shadow shadow = row.label.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
-        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+        row.label = UIBuilder.MakeText("Text", rect, "Objective", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
+        UIBuilder.Stretch(row.label.rectTransform);
+        row.label.rectTransform.offsetMin = new Vector2(54f, 0f);
 
-        row.line = PauseMenuSetup.MakeImage("Line", rect, new Color32(0xE4, 0xF2, 0xE0, 230));
-        FromLeft(row.line.rectTransform, 58f, 0f, 3f);
+        row.line = UIBuilder.MakeImage("Line", rect, HixzStyle.Fade(HixzStyle.LightGreen, 0.9f));
+        UIBuilder.PlaceFromLeft(row.line.rectTransform, 54f, 0f, 2.5f);
         board.gameObject.SetActive(false);
         ui.row = row;
         EditorUtility.SetDirty(ui);
@@ -180,13 +178,6 @@ public static class HudSetup
     {
         ThrowableItem item = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Gear/{prefab}.prefab").GetComponent<ThrowableItem>();
         return new Objectives.Objective { id = id, text = text, goal = Objectives.Goal.CarriesItem, item = item };
-    }
-
-    private static void FromLeft(RectTransform rect, float left, float width, float height)
-    {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = new Vector2(left, 0f);
-        rect.sizeDelta = new Vector2(width, height);
     }
 
     // A thick tick with round ends.
@@ -205,7 +196,7 @@ public static class HudSetup
     private static Image MakeFill(string name, RectTransform slot, Color color)
     {
         // Lighter along the top, like light on something round.
-        Image bar = PauseMenuSetup.MakeImage(name, slot, color);
+        Image bar = UIBuilder.MakeImage(name, slot, color);
         bar.sprite = RoundedSprite("StaminaFill", 20, 6f, (y, inside) => y > 0.62f ? 1f : Mathf.Lerp(0.74f, 0.86f, y / 0.62f));
         bar.type = Image.Type.Sliced;
         RectTransform rect = bar.rectTransform;
@@ -225,9 +216,11 @@ public static class HudSetup
     });
 
     // 'draw' gives the brightness at a place from the middle, and the distance to the edge of the shape.
-    private static Sprite DrawSprite(string name, int size, float radius, Func<Vector2, Vector2> draw)
+    // 'border' is how much of each side keeps its shape when the sprite is stretched.
+    internal const int Sharpness = 3;
+
+    internal static Sprite DrawSprite(string name, int size, float radius, Func<Vector2, Vector2> draw, float border = -1f)
     {
-        const int Sharpness = 3;
         string path = $"{GearSetup.IconFolder}/{name}.png";
         if (AssetDatabase.LoadAssetAtPath<Sprite>(path) != null) return AssetDatabase.LoadAssetAtPath<Sprite>(path);
 
@@ -251,7 +244,7 @@ public static class HudSetup
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.spritePixelsPerUnit = 100f * Sharpness;
-        importer.spriteBorder = Vector4.one * (radius * Sharpness * 1.4f);
+        importer.spriteBorder = Vector4.one * (border >= 0f ? border * Sharpness : radius * Sharpness * 1.4f);
         importer.alphaIsTransparency = true;
         importer.mipmapEnabled = true;
         importer.textureCompression = TextureImporterCompression.Uncompressed;

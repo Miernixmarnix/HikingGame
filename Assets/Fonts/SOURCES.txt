@@ -1,0 +1,6 @@
+Both fonts are free for any use, also in a game that is sold, under the SIL Open Font License 1.1.
+Keep the licence files next to the fonts.
+
+ArchivoBlack-Regular.ttf  Archivo Black 1.006, from github.com/google/fonts (ofl/archivoblack). Licence: ArchivoBlack-OFL.txt
+Inter-Regular.ttf         Inter 4.001, the file Inter[opsz,wght].ttf from github.com/google/fonts (ofl/inter), of which Unity uses the regular weight. Licence: Inter-OFL.txt
+Inter-Bold.ttf            Inter 3.012 Bold, the copy that was installed on this PC, because Unity can't take the bold weight out of the file above. Licence: Inter-OFL.txt

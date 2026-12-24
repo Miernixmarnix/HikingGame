@@ -74,7 +74,7 @@ public static class GearSetup
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
         if (screen == null) screen = BuildScreen();
         Undo.RecordObject(screen, "Setup Gear");
-        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount || screen.slots[0].count == null) BuildSlots(screen);
+        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount || screen.slots[0].count == null) BuildParts(screen);
         screen.inventory = inventory;
         screen.player = player;
         screen.cameraController = camera;
@@ -582,7 +582,7 @@ public static class GearSetup
     }
 
     // ------------------------------------------------------------------
-    // Screen, in the same style as the pause menu
+    // Screen
     // ------------------------------------------------------------------
     private static InventoryUI BuildScreen()
     {
@@ -597,25 +597,8 @@ public static class GearSetup
         scaler.matchWidthOrHeight = 1f;
 
         InventoryUI screen = canvasObject.AddComponent<InventoryUI>();
-        InteractionUI prompts = canvasObject.AddComponent<InteractionUI>();
-
-        prompts.prompt = PauseMenuSetup.MakeText("Prompt", canvasObject.transform, "", 34, FontStyle.Bold, TextAnchor.MiddleCenter);
-        prompts.prompt.rectTransform.sizeDelta = new Vector2(900f, 50f);
-        prompts.prompt.rectTransform.anchoredPosition = new Vector2(0f, -110f);
-        Shadow shadow = prompts.prompt.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.7f);
-        shadow.effectDistance = new Vector2(2f, -2f);
-
-        Image bar = PauseMenuSetup.MakeImage("ThrowCharge", canvasObject.transform, PauseMenuSetup.PanelEdge);
-        bar.rectTransform.sizeDelta = new Vector2(220f, 18f);
-        bar.rectTransform.anchoredPosition = new Vector2(0f, -60f);
-        Image fill = PauseMenuSetup.MakeImage("Fill", bar.transform, PauseMenuSetup.Orange);
-        PauseMenuSetup.Stretch(fill.rectTransform);
-        prompts.chargeBar = bar.gameObject;
-        prompts.chargeFill = fill.rectTransform;
-        bar.gameObject.SetActive(false);
-
-        screen.message = BuildMessage(canvasObject.transform);
+        canvasObject.AddComponent<InteractionUI>();
+        BuildParts(screen);
         return screen;
     }
 
@@ -630,34 +613,73 @@ public static class GearSetup
             return;
         }
         Undo.RecordObject(screen, "Rebuild Hotbar");
-        BuildSlots(screen);
+        BuildParts(screen);
         EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
         Debug.Log("[Gear] The hotbar and the inventory screen are new. Save the scene to keep them.");
     }
 
-    // The inventory screen and the hotbar: a wooden board with rounded slots sunk into it, where the
-    // selected slot is a darker brown. Replaces the ones from before.
-    internal static void BuildSlots(InventoryUI screen)
+    // Everything on this canvas: the prompts, the message about Tab, the hotbar and the backpack window.
+    // The hotbar is a wooden board with slots sunk into it, where the selected slot is a darker brown;
+    // the rest is in the HIXZ style. Replaces the ones from before.
+    internal static void BuildParts(InventoryUI screen)
     {
+        InteractionUI prompts = screen.GetComponent<InteractionUI>();
+        Undo.RecordObject(prompts, "Setup Gear");
+        foreach (string old in new[] { "Prompt", "ThrowCharge", "OpenInventoryMessage" })
+        {
+            Transform part = screen.transform.Find(old);
+            if (part != null) Undo.DestroyObjectImmediate(part.gameObject);
+        }
         if (screen.panel != null) Undo.DestroyObjectImmediate(screen.panel);
         if (screen.hotbar != null) Undo.DestroyObjectImmediate(screen.hotbar);
         if (screen.dragIcon != null) Undo.DestroyObjectImmediate(screen.dragIcon.gameObject);
 
-        screen.message.anchoredPosition = MessagePosition;
+        BuildPrompts(prompts);
+        screen.message = BuildMessage(screen.transform);
         BuildHotbar(screen);
         BuildPanel(screen);
 
-        screen.dragIcon = PauseMenuSetup.MakeImage("DraggedItem", screen.transform, Color.white);
+        screen.dragIcon = UIBuilder.MakeImage("DraggedItem", screen.transform, Color.white);
         screen.dragIcon.rectTransform.sizeDelta = new Vector2(100f, 100f);
         screen.dragIcon.preserveAspect = true;
         screen.dragIcon.gameObject.SetActive(false);
-        foreach (GameObject made in new[] { screen.hotbar, screen.panel, screen.dragIcon.gameObject }) Undo.RegisterCreatedObjectUndo(made, "Setup Gear");
+        foreach (GameObject made in new[] { prompts.card.gameObject, prompts.chargeBar, screen.message.gameObject, screen.hotbar, screen.panel, screen.dragIcon.gameObject }) Undo.RegisterCreatedObjectUndo(made, "Setup Gear");
+        EditorUtility.SetDirty(prompts);
+    }
+
+    // InteractionUI places the pieces next to each other and makes the card as wide as they need.
+    private static void BuildPrompts(InteractionUI prompts)
+    {
+        Image card = UIBuilder.MakeCard("Prompt", prompts.transform, 0.66f, 27);
+        card.rectTransform.sizeDelta = new Vector2(300f, 54f);
+        card.rectTransform.anchoredPosition = new Vector2(0f, -112f);
+        prompts.card = card.rectTransform;
+        prompts.help = UIBuilder.MakeText("Help", card.transform, "", 26, FontStyle.Normal, TextAnchor.MiddleLeft);
+        prompts.key = UIBuilder.MakeKey("Key", card.transform, "E", 36f, 36, 22);
+        prompts.prompt = UIBuilder.MakeText("Text", card.transform, "", 26, FontStyle.Bold, TextAnchor.MiddleLeft);
+        foreach (RectTransform part in new[] { prompts.help.rectTransform, prompts.prompt.rectTransform }) UIBuilder.PlaceFromLeft(part, 0f, 0f, 54f);
+        UIBuilder.PlaceFromLeft(prompts.key, 0f, 36f, 36f);
+        card.gameObject.SetActive(false);
+
+        const int height = 14;
+        Image bar = UIBuilder.MakeCard("ThrowCharge", prompts.transform, 0.75f, height / 2);
+        bar.rectTransform.sizeDelta = new Vector2(220f, height);
+        bar.rectTransform.anchoredPosition = new Vector2(0f, -60f);
+        RectTransform room = UIBuilder.MakeRect("Room", bar.transform);
+        UIBuilder.Stretch(room);
+        room.offsetMin = Vector2.one * 3f;
+        room.offsetMax = -Vector2.one * 3f;
+        Image fill = UIBuilder.MakeRounded("Fill", room, HixzStyle.TrailGreen, height / 2 - 3);
+        UIBuilder.Stretch(fill.rectTransform);
+        prompts.chargeBar = bar.gameObject;
+        prompts.chargeFill = fill.rectTransform;
+        bar.gameObject.SetActive(false);
     }
 
     private static void BuildHotbar(InventoryUI screen)
     {
         const float slot = 84f, gap = 6f, edge = 7f;
-        Image board = PauseMenuSetup.MakeImage("Hotbar", screen.transform, Color.white);
+        Image board = UIBuilder.MakeImage("Hotbar", screen.transform, Color.white);
         board.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
         board.type = Image.Type.Sliced;
         RectTransform bar = board.rectTransform;
@@ -723,22 +745,26 @@ public static class GearSetup
 
     private static ItemSlotUI BuildSlot(Transform parent, int index, float left, float top, float size)
     {
-        Image image = PauseMenuSetup.MakeImage(index < Inventory.HotbarSize ? $"Hotbar Slot ({index + 1})" : $"Slot ({index - Inventory.HotbarSize + 1})", parent, SlotColor);
-        image.sprite = WoodSprite("InventorySlot", 84, 9f, true);
+        bool wooden = index < Inventory.HotbarSize;
+        string name = wooden ? $"Hotbar Slot ({index + 1})" : $"Slot ({index - Inventory.HotbarSize + 1})";
+        Color color = wooden ? SlotColor : HixzStyle.Fade(HixzStyle.DeepGreen, 0.75f);
+        Image image = wooden ? UIBuilder.MakeImage(name, parent, color) : UIBuilder.MakeRounded(name, parent, color, 14);
+        if (wooden) image.sprite = WoodSprite("InventorySlot", 84, 9f, true);
+        Image border = wooden ? null : UIBuilder.AddBorder(image, HixzStyle.Border, 14);
         RectTransform rect = image.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
         rect.sizeDelta = new Vector2(size, size);
         rect.anchoredPosition = new Vector2(left, -top);
 
-        Image icon = PauseMenuSetup.MakeImage("Icon", rect, Color.white);
-        PauseMenuSetup.Stretch(icon.rectTransform);
+        Image icon = UIBuilder.MakeImage("Icon", rect, Color.white);
+        UIBuilder.Stretch(icon.rectTransform);
         icon.rectTransform.offsetMin = Vector2.one * (size * 0.07f);
         icon.rectTransform.offsetMax = -Vector2.one * (size * 0.07f);
         icon.preserveAspect = true;
         icon.enabled = false;
 
-        Text count = PauseMenuSetup.MakeText("Count", rect, "", Mathf.RoundToInt(size * 0.29f), FontStyle.Bold, TextAnchor.LowerRight);
-        PauseMenuSetup.Stretch(count.rectTransform);
+        Text count = UIBuilder.MakeText("Count", rect, "", Mathf.RoundToInt(size * 0.29f), FontStyle.Bold, TextAnchor.LowerRight);
+        UIBuilder.Stretch(count.rectTransform);
         count.rectTransform.offsetMax = new Vector2(-size * 0.11f, 0f);
         count.rectTransform.offsetMin = new Vector2(0f, size * 0.06f);
         Shadow shadow = count.gameObject.AddComponent<Shadow>();
@@ -749,33 +775,31 @@ public static class GearSetup
         ui.count = count;
         ui.background = image;
         ui.icon = icon;
-        ui.normalColor = SlotColor;
-        ui.selectedColor = SelectedSlotColor;
+        ui.border = border;
+        ui.normalColor = color;
+        ui.selectedColor = wooden ? SelectedSlotColor : color;
         return ui;
     }
 
     private static RectTransform BuildMessage(Transform parent)
     {
-        Image box = PauseMenuSetup.MakeImage("OpenInventoryMessage", parent, PauseMenuSetup.PanelColor);
+        Image box = UIBuilder.MakeCard("OpenInventoryMessage", parent, 0.78f, 24);
         RectTransform rect = box.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
         rect.anchoredPosition = MessagePosition;
-        rect.sizeDelta = new Vector2(760f, 116f);
-        PauseMenuSetup.AddEdge(box, PauseMenuSetup.PanelEdge, 8f);
 
-        Text press = PauseMenuSetup.MakeText("Press", rect, "Press", 46, FontStyle.Bold, TextAnchor.MiddleLeft);
-        PlaceFromLeft(press.rectTransform, 28f, 140f);
+        Text press = UIBuilder.MakeText("Press", rect, "Press", 40, FontStyle.Bold, TextAnchor.MiddleLeft);
+        float left = 36f;
+        UIBuilder.PlaceFromLeft(press.rectTransform, left, press.preferredWidth, 80f);
+        left += press.preferredWidth + 22f;
 
-        Image key = PauseMenuSetup.MakeImage("Key", rect, PauseMenuSetup.Orange);
-        PlaceFromLeft(key.rectTransform, 172f, 130f);
-        key.rectTransform.sizeDelta = new Vector2(130f, 76f);
-        PauseMenuSetup.AddEdge(key, PauseMenuSetup.OrangeEdge, 8f);
-        Text keyLabel = PauseMenuSetup.MakeText("Label", key.transform, "TAB", 46, FontStyle.Bold, TextAnchor.MiddleCenter);
-        keyLabel.color = PauseMenuSetup.DarkText;
-        PauseMenuSetup.Stretch(keyLabel.rectTransform);
+        RectTransform key = UIBuilder.MakeKey("Key", rect, "TAB", 118f, 60, 32);
+        UIBuilder.PlaceFromLeft(key, left, 118f, 60f);
+        left += 118f + 22f;
 
-        Text rest = PauseMenuSetup.MakeText("Rest", rect, "to open inventory", 46, FontStyle.Bold, TextAnchor.MiddleLeft);
-        PlaceFromLeft(rest.rectTransform, 326f, 430f);
+        Text rest = UIBuilder.MakeText("Rest", rect, "to open inventory", 40, FontStyle.Bold, TextAnchor.MiddleLeft);
+        UIBuilder.PlaceFromLeft(rest.rectTransform, left, rest.preferredWidth, 80f);
+        rect.sizeDelta = new Vector2(left + rest.preferredWidth + 38f, 104f);
 
         box.gameObject.SetActive(false);
         return rect;
@@ -784,18 +808,14 @@ public static class GearSetup
     private static void BuildPanel(InventoryUI screen)
     {
         const int columns = 6, rows = 4;
-        const float slot = 120f, gap = 9f, margin = 48f, top = 130f, nameHeight = 56f;
+        const float slot = 114f, gap = 10f, margin = 52f, top = 142f, nameHeight = 62f, boardEdge = 8f;
         float width = columns * slot + (columns - 1) * gap + margin * 2f;
         float hotbarTop = top + rows * (slot + gap) + nameHeight;
-        float height = hotbarTop + slot + 76f;
+        float height = hotbarTop + slot + 86f;
 
-        Image panel = PauseMenuSetup.MakeImage("Panel", screen.transform, Color.white);
-        panel.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
-        panel.type = Image.Type.Sliced;
+        Image panel = UIBuilder.MakeCard("Panel", screen.transform, 0.9f, 24);
         panel.rectTransform.sizeDelta = new Vector2(width, height);
-
-        Text title = PauseMenuSetup.MakeText("Title", panel.transform, "BACKPACK", 60, FontStyle.Bold, TextAnchor.MiddleCenter);
-        PauseMenuSetup.PlaceFromTop(title.rectTransform, 28f, width, 80f);
+        UIBuilder.PlaceFromTop(UIBuilder.MakeTitle("Title", panel.transform, "Backpack", 48).rectTransform, 42f, width, 70f);
 
         screen.slots = new ItemSlotUI[Inventory.SlotCount];
         for (int i = 0; i < columns * rows; i++)
@@ -804,23 +824,23 @@ public static class GearSetup
             screen.slots[index] = BuildSlot(panel.transform, index, margin + i % columns * (slot + gap), top + i / columns * (slot + gap), slot);
         }
 
-        screen.itemLabel = PauseMenuSetup.MakeText("ItemName", panel.transform, "", 34, FontStyle.Bold, TextAnchor.MiddleCenter);
-        PauseMenuSetup.PlaceFromTop(screen.itemLabel.rectTransform, hotbarTop - nameHeight - 6f, width, nameHeight);
+        screen.itemLabel = UIBuilder.MakeText("ItemName", panel.transform, "", 28, FontStyle.Bold, TextAnchor.MiddleCenter);
+        screen.itemLabel.color = HixzStyle.LightGreen;
+        UIBuilder.PlaceFromTop(screen.itemLabel.rectTransform, hotbarTop - nameHeight - 9f, width, nameHeight);
 
-        float left = (width - Inventory.HotbarSize * (slot + gap) + gap) / 2f;
-        for (int i = 0; i < Inventory.HotbarSize; i++) screen.slots[i] = BuildSlot(panel.transform, i, left + i * (slot + gap), hotbarTop, slot);
+        // The hotbar, on the same wooden board as on screen.
+        float barWidth = Inventory.HotbarSize * (slot + gap) - gap + boardEdge * 2f;
+        Image board = UIBuilder.MakeImage("Hotbar", panel.transform, Color.white);
+        board.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
+        board.type = Image.Type.Sliced;
+        UIBuilder.PlaceFromTop(board.rectTransform, hotbarTop - boardEdge, barWidth, slot + boardEdge * 2f);
+        for (int i = 0; i < Inventory.HotbarSize; i++) screen.slots[i] = BuildSlot(board.transform, i, boardEdge + i * (slot + gap), boardEdge, slot);
 
-        Text close = PauseMenuSetup.MakeText("Close", panel.transform, "Tab to close", 30, FontStyle.Normal, TextAnchor.MiddleCenter);
-        PauseMenuSetup.PlaceFromTop(close.rectTransform, height - 62f, width, 44f);
+        Text close = UIBuilder.MakeText("Close", panel.transform, "<color=#8DD49D>TAB</color>  to close", 22, FontStyle.Bold, TextAnchor.MiddleCenter);
+        close.color = HixzStyle.MutedText;
+        UIBuilder.PlaceFromTop(close.rectTransform, height - 62f, width, 44f);
 
         panel.gameObject.SetActive(false);
         screen.panel = panel.gameObject;
-    }
-
-    private static void PlaceFromLeft(RectTransform rect, float left, float width)
-    {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = new Vector2(left, 3f);
-        rect.sizeDelta = new Vector2(width, 80f);
     }
 }

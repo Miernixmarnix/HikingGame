@@ -20,6 +20,13 @@ public class Insects : MonoBehaviour
     [Range(0, 15)] public int butterflies = 4;
     [Range(0, 15)] public int moths = 0;
     [Range(0, 6)] public int gnatClouds = 2;
+    [Tooltip("Extra moths in the dark, only in a scene with the day and night cycle.")]
+    [Range(0, 15)] public int nightMoths = 3;
+
+    // 1 = day, 0 = night. Set by the day and night cycle. Insects that are already there finish
+    // what they were doing; fewer new ones appear.
+    public float Daylight { get; set; } = 1f;
+    private int ByDay(int count) => Mathf.RoundToInt(count * Daylight);
 
     [Header("Look")]
     [Tooltip("1 = normal. They are drawn larger than real insects, or you would never see them.")]
@@ -200,10 +207,10 @@ public class Insects : MonoBehaviour
         spawnTurn = (spawnTurn + 1) % 7;
         switch (spawnTurn)
         {
-            case 0: case 1: if (alive[(int)Kind.Ladybug] < ladybugs) SpawnCrawler(Kind.Ladybug); break;
+            case 0: case 1: if (alive[(int)Kind.Ladybug] < ByDay(ladybugs)) SpawnCrawler(Kind.Ladybug); break;
             case 2: if (alive[(int)Kind.Beetle] < beetles) SpawnCrawler(Kind.Beetle); break;
-            case 3: if (alive[(int)Kind.Butterfly] < butterflies) SpawnFlyer(Kind.Butterfly); break;
-            case 4: if (alive[(int)Kind.Moth] < moths) SpawnFlyer(Kind.Moth); break;
+            case 3: if (alive[(int)Kind.Butterfly] < ByDay(butterflies)) SpawnFlyer(Kind.Butterfly); break;
+            case 4: if (alive[(int)Kind.Moth] < moths + nightMoths - ByDay(nightMoths)) SpawnFlyer(Kind.Moth); break;
             case 5: StartLine(); break;
             case 6: StartCloud(); break;
         }
@@ -666,7 +673,7 @@ public class Insects : MonoBehaviour
             if (c.active) active++;
             else cloud = c;
         }
-        if (cloud == null || active >= gnatClouds) return;
+        if (cloud == null || active >= ByDay(gnatClouds)) return;
 
         float turn = Random.Range(0f, Mathf.PI * 2f), away = Random.Range(4f, radius * 0.9f);
         if (!GroundBelow(feet + new Vector3(Mathf.Sin(turn) * away, 0f, Mathf.Cos(turn) * away), out Vector3 floor)) return;

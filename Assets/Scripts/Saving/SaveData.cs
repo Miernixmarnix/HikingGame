@@ -20,6 +20,9 @@ public class SaveData
     public float playerYaw;
     public float cameraPitch;
 
+    // Hour of the day in the day scene, 0 to 24. Below 0 in saves from before there was a night.
+    public float timeOfDay = -1f;
+
     public List<ItemCount> items = new List<ItemCount>();
 
     public bool hasBackpack;

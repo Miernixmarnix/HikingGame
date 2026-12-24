@@ -13,6 +13,10 @@ using UnityEngine.Rendering;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class DistantScenery : MonoBehaviour
 {
+    private static readonly int SkyTopId = Shader.PropertyToID("_SkyTop"), SkyHorizonId = Shader.PropertyToID("_SkyHorizon"), SkyBlendId = Shader.PropertyToID("_SkyBlend"),
+        SunColorId = Shader.PropertyToID("_SunColor"), FogColorId = Shader.PropertyToID("_FogColor"), MountainColorId = Shader.PropertyToID("_MountainColor"),
+        MoonColorId = Shader.PropertyToID("_MoonColor"), StarsId = Shader.PropertyToID("_Stars"), SunDirectionId = Shader.PropertyToID("_SunDirection"), MoonDirectionId = Shader.PropertyToID("_MoonDirection");
+
     [Tooltip("Another number gives other hills and other mountains.")]
     public int seed = 7;
 
@@ -73,6 +77,19 @@ public class DistantScenery : MonoBehaviour
     private bool changed;
     private Camera view;
 
+    // What the day and night cycle shows at this moment, instead of the values above.
+    private bool showsMoment;
+    private Moment moment;
+    private Material momentSky;
+
+    // One moment of the day: everything about the fog and the sky that changes with the time.
+    public struct Moment
+    {
+        public Color fogColor, skyTop, skyHorizon, sunColor, mountainColor, moonColor;
+        public float fogAmount, valleyFogAmount, horizonGlowHeight, stars;
+        public Vector3 toSun, toMoon;
+    }
+
     private void OnEnable() => Apply();
     private void OnValidate() => changed = true;
 
@@ -80,22 +97,66 @@ public class DistantScenery : MonoBehaviour
     private void Update()
     {
         if (changed) Apply();
-        if (!Application.isPlaying || valleyFogAmount <= 0f) return;
+        if (!Application.isPlaying || (showsMoment ? moment.valleyFogAmount : valleyFogAmount) <= 0f) return;
+        SetFogDensity();
+    }
+
+    private void SetFogDensity()
+    {
         if (view == null) view = Camera.main;
         if (view != null) RenderSettings.fogDensity = FogFor(view.transform.position.y);
+    }
+
+    // Shows another time of day. The values in the Inspector and the sky material stay as they are:
+    // this draws with its own copy of the material. Cheap enough to call every frame.
+    public void Show(in Moment now)
+    {
+        if (skyMaterial == null) return;
+        moment = now;
+        showsMoment = true;
+        if (momentSky == null) momentSky = new Material(skyMaterial) { name = "Sky At This Moment (generated)", hideFlags = HideFlags.DontSave };
+
+        momentSky.SetColor(SkyTopId, now.skyTop);
+        momentSky.SetColor(SkyHorizonId, now.skyHorizon);
+        momentSky.SetFloat(SkyBlendId, now.horizonGlowHeight);
+        momentSky.SetColor(SunColorId, now.sunColor);
+        momentSky.SetColor(FogColorId, now.fogColor);
+        momentSky.SetColor(MountainColorId, now.mountainColor);
+        momentSky.SetColor(MoonColorId, now.moonColor);
+        momentSky.SetFloat(StarsId, now.stars);
+        momentSky.SetVector(SunDirectionId, new Vector4(now.toSun.x, now.toSun.y, now.toSun.z, 1f));
+        momentSky.SetVector(MoonDirectionId, new Vector4(now.toMoon.x, now.toMoon.y, now.toMoon.z, 1f));
+        if (RenderSettings.skybox != momentSky) RenderSettings.skybox = momentSky;
+
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = now.fogColor;
+        if (Application.isPlaying) SetFogDensity();
+        else RenderSettings.fogDensity = now.fogAmount;
+    }
+
+    // Back to the values in the Inspector.
+    public void StopShowing()
+    {
+        showsMoment = false;
+        ApplyFogAndSky();
+        DestroyGenerated(momentSky);
+        momentSky = null;
     }
 
     // How thick the fog is for someone standing at this height.
     public float FogFor(float height)
     {
-        if (valleyFogAmount <= 0f) return fogAmount;
-        return Mathf.Lerp(valleyFogAmount, fogAmount, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(valleyFogHeights.x, valleyFogHeights.y, height)));
+        float low = showsMoment ? moment.valleyFogAmount : valleyFogAmount, high = showsMoment ? moment.fogAmount : fogAmount;
+        if (low <= 0f) return high;
+        return Mathf.Lerp(low, high, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(valleyFogHeights.x, valleyFogHeights.y, height)));
     }
 
     private void OnDisable()
     {
         DestroyGenerated(mesh);
         DestroyGenerated(colors);
+        DestroyGenerated(momentSky);
+        showsMoment = false;
     }
 
     // Call this after changing a value from another script.

@@ -49,6 +49,8 @@ public class SaveSystem : MonoBehaviour
     private bool hasGroundedPosition;
     private float nextAutosave;
     private bool loaded;
+    private DayNightCycle dayNight;     // only in the day scene
+    private float timeOfDay = -1f;
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -69,6 +71,7 @@ public class SaveSystem : MonoBehaviour
 
     private void Start()
     {
+        dayNight = FindAnyObjectByType<DayNightCycle>();
         if (!Load()) return; // another scene is being opened
         loaded = true;
         nextAutosave = Time.time + autosaveInterval;
@@ -145,6 +148,7 @@ public class SaveSystem : MonoBehaviour
             playerPosition = lastGroundedPosition,
             playerYaw = player.transform.eulerAngles.y,
             cameraPitch = cameraController.Pitch,
+            timeOfDay = dayNight != null ? dayNight.Hour : timeOfDay,
             items = inventory.GetSaveItems(),
             collectedPickups = new List<string>(collectedPickups),
             takenItems = new List<string>(takenItems),
@@ -205,6 +209,9 @@ public class SaveSystem : MonoBehaviour
 
         LoadItems(data, isThisScene);
         if (isThisScene && data.hasPosition) RestorePosition(data);
+
+        timeOfDay = data.timeOfDay;
+        if (isThisScene && dayNight != null && timeOfDay >= 0f) dayNight.Hour = timeOfDay;
         return true;
     }
 

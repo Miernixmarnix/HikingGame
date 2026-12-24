@@ -13,6 +13,10 @@ Shader "Trailhead/Mountain Sky"
         _MountainHeight ("Mountain Height", Range(0, 0.5)) = 0.14
         _Seed ("Seed", Float) = 0
         _Stars ("Stars", Range(0, 1)) = 0
+        // Set while the game runs by the day and night cycle. w = 0: the sun is at the main light, no moon.
+        [HideInInspector] _SunDirection ("Sun Direction", Vector) = (0, 1, 0, 0)
+        [HideInInspector] _MoonDirection ("Moon Direction", Vector) = (0, -1, 0, 0)
+        [HideInInspector] _MoonColor ("Moon Color", Color) = (0, 0, 0, 1)
     }
     SubShader
     {
@@ -30,6 +34,8 @@ Shader "Trailhead/Mountain Sky"
             CBUFFER_START(UnityPerMaterial)
             half4 _SkyTop, _SkyHorizon, _SunColor, _FogColor, _MountainColor;
             float _SkyBlend, _MountainHeight, _Seed, _Stars;
+            float4 _SunDirection, _MoonDirection;
+            half4 _MoonColor;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -93,6 +99,21 @@ Shader "Trailhead/Mountain Sky"
                 return shine * brightness * step(0.45, Hash(id, 15u));
             }
 
+            // A round moon with a soft glow and a few flat grey spots.
+            half3 AddMoon(half3 color, float3 dir)
+            {
+                float3 moon = _MoonDirection.xyz;
+                float toMoon = saturate(dot(dir, moon));
+                color += _MoonColor.rgb * (0.05 * pow(toMoon, 40) + 0.1 * pow(toMoon, 600));
+
+                float3 side = normalize(cross(float3(0, 1, 0), moon) + float3(1e-4, 0, 0));
+                float2 p = float2(dot(dir, side), dot(dir, cross(moon, side))) / 0.04;
+                float away = length(p), edge = max(fwidth(away), 1e-3);
+                float spots = step(length(p - float2(-0.3, 0.25)), 0.32) + step(length(p - float2(0.35, 0.05)), 0.2) + step(length(p - float2(-0.05, -0.45)), 0.24);
+                float disc = (1 - smoothstep(1 - edge, 1 + edge, away)) * step(0.5, toMoon);
+                return lerp(color, _MoonColor.rgb * (1 - 0.16 * saturate(spots)), disc * saturate(max(_MoonColor.r, max(_MoonColor.g, _MoonColor.b))));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 dir = normalize(i.dir);
@@ -103,8 +124,10 @@ Shader "Trailhead/Mountain Sky"
                 color += _Stars * StarLight(dir) * smoothstep(0.05, 0.35, dir.y);
 
                 // The sun sits wherever the scene's Directional Light points from.
-                float toSun = saturate(dot(dir, normalize(_MainLightPosition.xyz)));
+                float3 sun = _SunDirection.w > 0.5 ? _SunDirection.xyz : normalize(_MainLightPosition.xyz);
+                float toSun = saturate(dot(dir, sun));
                 color += _SunColor.rgb * (0.35 * pow(toSun, 60) + smoothstep(0.997, 0.9995, toSun));
+                if (_MoonDirection.w > 0.5) color = AddMoon(color, dir);
 
                 float around = atan2(dir.x, dir.z) / TWO_PI + 0.5;
                 half3 farTint = lerp(_MountainColor.rgb, _FogColor.rgb, 0.45);

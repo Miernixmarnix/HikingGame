@@ -83,7 +83,7 @@ public static class NightMoodSetup
     {
         moon = RenderSettings.sun;
         scenery = Object.FindAnyObjectByType<DistantScenery>();
-        volume = Object.FindObjectsByType<Volume>(FindObjectsInactive.Exclude).FirstOrDefault(v => v.isGlobal);
+        volume = Object.FindObjectsByType<Volume>(FindObjectsInactive.Exclude).Where(v => v.isGlobal).OrderBy(v => v.priority).FirstOrDefault();
 
         string problem = null;
         if (EditorApplication.isPlaying) problem = "Stop Play mode first.";

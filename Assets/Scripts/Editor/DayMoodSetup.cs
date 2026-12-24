@@ -110,11 +110,11 @@ public static class DayMoodSetup
         volume.sharedProfile = old.profile;
     }
 
-    private static bool FindParts(out Light sun, out DistantScenery scenery, out Volume volume)
+    internal static bool FindParts(out Light sun, out DistantScenery scenery, out Volume volume)
     {
         sun = RenderSettings.sun;
         scenery = Object.FindAnyObjectByType<DistantScenery>();
-        volume = Object.FindObjectsByType<Volume>(FindObjectsInactive.Exclude).FirstOrDefault(v => v.isGlobal);
+        volume = Object.FindObjectsByType<Volume>(FindObjectsInactive.Exclude).Where(v => v.isGlobal).OrderBy(v => v.priority).FirstOrDefault();
 
         string problem = null;
         if (EditorApplication.isPlaying) problem = "Stop Play mode first.";

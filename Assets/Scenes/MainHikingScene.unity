@@ -18181,6 +18181,115 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4300126978652193811, guid: 026a2129b018cc14e8d5872407746655, type: 3}
   m_PrefabInstance: {fileID: 404291689}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &405053847
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 405053849}
+  - component: {fileID: 405053848}
+  m_Layer: 0
+  m_Name: DayNightCycle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &405053848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 405053847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e26abae27b91264f8b6906b5ba6ef0d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayNightCycle
+  dayLength: 276
+  nightLength: 84
+  noonHeight: 62
+  moonHeight: 48
+  midday:
+    light: {r: 1, g: 0.955, b: 0.87, a: 1}
+    intensity: 4.3
+    ambient: 0.95
+    fog: {r: 0.67, g: 0.7, b: 0.72, a: 1}
+    fogAmount: 0.0022
+    valleyFogAmount: 0.0065
+    skyTop: {r: 0.33, g: 0.51, b: 0.71, a: 1}
+    skyHorizon: {r: 0.78, g: 0.84, b: 0.86, a: 1}
+    glowHeight: 0.26
+    sun: {r: 1, g: 0.95, b: 0.85, a: 1}
+    mountains: {r: 0.36, g: 0.43, b: 0.55, a: 1}
+    stars: 0
+  horizon:
+    light: {r: 1, g: 0.56, b: 0.32, a: 1}
+    intensity: 3.6
+    ambient: 1.25
+    fog: {r: 0.6, g: 0.42, b: 0.44, a: 1}
+    fogAmount: 0.0026
+    valleyFogAmount: 0.009
+    skyTop: {r: 0.25, g: 0.3, b: 0.5, a: 1}
+    skyHorizon: {r: 1, g: 0.5, b: 0.28, a: 1}
+    glowHeight: 0.24
+    sun: {r: 1, g: 0.6, b: 0.35, a: 1}
+    mountains: {r: 0.31, g: 0.25, b: 0.39, a: 1}
+    stars: 0
+  dusk:
+    light: {r: 0.9, g: 0.55, b: 0.5, a: 1}
+    intensity: 1
+    ambient: 2.1
+    fog: {r: 0.27, g: 0.3, b: 0.42, a: 1}
+    fogAmount: 0.0026
+    valleyFogAmount: 0.007
+    skyTop: {r: 0.1, g: 0.14, b: 0.32, a: 1}
+    skyHorizon: {r: 0.48, g: 0.37, b: 0.45, a: 1}
+    glowHeight: 0.2
+    sun: {r: 0.5, g: 0.25, b: 0.2, a: 1}
+    mountains: {r: 0.17, g: 0.18, b: 0.32, a: 1}
+    stars: 0.25
+  night:
+    light: {r: 0.64, g: 0.75, b: 0.95, a: 1}
+    intensity: 1
+    ambient: 4.6
+    fog: {r: 0.125, g: 0.165, b: 0.26, a: 1}
+    fogAmount: 0.0024
+    valleyFogAmount: 0.005
+    skyTop: {r: 0.04, g: 0.065, b: 0.15, a: 1}
+    skyHorizon: {r: 0.125, g: 0.185, b: 0.31, a: 1}
+    glowHeight: 0.3
+    sun: {r: 0, g: 0, b: 0, a: 1}
+    mountains: {r: 0.085, g: 0.115, b: 0.2, a: 1}
+    stars: 1
+  moonColor: {r: 0.86, g: 0.91, b: 1, a: 1}
+  sun: {fileID: 410087040}
+  scenery: {fileID: 1350101594}
+  middayGrading: {fileID: 714416424}
+  nightGrading: {fileID: 544898392}
+  lightShafts: {fileID: 668506698}
+  insects: {fileID: 1075992630}
+--- !u!4 &405053849
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 405053847}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 714416425}
+  - {fileID: 544898393}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &405814068
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24624,6 +24733,55 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5163294696362780299, guid: ea01ffc89636df2418454794afe6d0dc, type: 3}
   m_PrefabInstance: {fileID: 544786967}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &544898391
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 544898393}
+  - component: {fileID: 544898392}
+  m_Layer: 0
+  m_Name: Night Grading
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &544898392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544898391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 2
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: f75a4fc74441a6b419d0d7672af50795, type: 2}
+--- !u!4 &544898393
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544898391}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 405053849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &545400554 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1972394594787780144, guid: 70c5257ae067c04468a546a48e990e0a, type: 3}
@@ -32555,6 +32713,55 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d7bbf3af4dd05af4fb3e9da7b28b13c4, type: 3}
+--- !u!1 &714416423
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 714416425}
+  - component: {fileID: 714416424}
+  m_Layer: 0
+  m_Name: Midday Grading
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &714416424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 714416423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 1
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: 83bdd2b4aa076884abf545e052d9592b, type: 2}
+--- !u!4 &714416425
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 714416423}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 405053849}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &718548182
 GameObject:
   m_ObjectHideFlags: 0
@@ -47972,6 +48179,7 @@ MonoBehaviour:
   butterflies: 4
   moths: 0
   gnatClouds: 2
+  nightMoths: 3
   size: 1
   radius: 14
   spots: {fileID: 11400000, guid: 6f2950650e417f54f8b480900eb19805, type: 2}
@@ -99511,3 +99719,4 @@ SceneRoots:
   - {fileID: 1075992631}
   - {fileID: 1012712863}
   - {fileID: 407693642}
+  - {fileID: 405053849}

@@ -100,8 +100,8 @@ public static class StartMenuSetup
         menu.lines = lines.gameObject;
 
         // One word in two colors.
-        Text trail = MakeText("Trail", lines, "TRAIL", TitleSize, HixzStyle.TrailGreen, 4f);
-        Text head = MakeText("Head", lines, "HEAD", TitleSize, Color.white, 4f);
+        Text trail = MakeText("Trail", lines, "TRAIL", TitleSize, HixzStyle.TrailGreen, 0f);
+        Text head = MakeText("Head", lines, "HEAD", TitleSize, Color.white, 0f);
         Place(trail.rectTransform, Left - 6f, TitleTop, trail.preferredWidth, TitleSize * 1.2f);
         Place(head.rectTransform, Left - 6f + trail.preferredWidth, TitleTop, head.preferredWidth, TitleSize * 1.2f);
 
@@ -153,12 +153,13 @@ public static class StartMenuSetup
 
     private const float Pad = 24f; // around a line, so it's easy to hit
 
-    // Big plain letters with a thin black line around them.
+    // Big plain letters, with a thin black line around them if 'line' is more than 0.
     private static Text MakeText(string name, Transform parent, string content, int size, Color color, float line)
     {
         Text text = UIBuilder.MakeText(name, parent, content, size, FontStyle.Normal, TextAnchor.MiddleLeft);
         text.font = UIBuilder.TitleFont;
         text.color = color;
+        if (line <= 0f) return text;
         Outline outline = text.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0f, 0f, 0f, 0.95f);
         outline.effectDistance = new Vector2(line, line) * 0.7f;

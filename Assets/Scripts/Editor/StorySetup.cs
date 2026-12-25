@@ -44,6 +44,18 @@ public static class StorySetup
         ending.hud = FindHud();
         if (ending.vision == null) ending.vision = MakeVision(ending.transform);
 
+        ClimbEffects climb = ending.GetComponent<ClimbEffects>();
+        if (climb == null) climb = Undo.AddComponent<ClimbEffects>(ending.gameObject);
+        Undo.RecordObject(climb, "Setup Summit Ending");
+        climb.player = player;
+        climb.cameraController = camera;
+        climb.breathing = ending.breathing;
+        climb.eyelids = ending.vision;
+        if (climb.haloImage == null) climb.haloImage = MakeClimbVision(ending.transform);
+        ending.climb = climb;
+        EditorUtility.SetDirty(climb);
+        EditorUtility.SetDirty(ending);
+
         EditorSceneManager.MarkSceneDirty(ending.gameObject.scene);
         Debug.Log("[Story] The summit ending is ready. Save the scene to keep it.", ending);
     }
@@ -133,6 +145,22 @@ public static class StorySetup
     {
         StaminaUI stamina = Object.FindAnyObjectByType<StaminaUI>();
         return stamina != null ? stamina.GetComponentInParent<Canvas>() : null;
+    }
+
+    private static ClimbVision MakeClimbVision(Transform parent)
+    {
+        // Behind the crosshair, the stamina bar and the hotbar, so those stay easy to read.
+        Canvas canvas = new GameObject("ClimbCanvas", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
+        canvas.transform.SetParent(parent, false);
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = -10;
+
+        ClimbVision vision = new GameObject("ClimbVision", typeof(RectTransform)).AddComponent<ClimbVision>();
+        vision.transform.SetParent(canvas.transform, false);
+        UIBuilder.Stretch(vision.rectTransform);
+        vision.color = new Color(0.02f, 0.02f, 0.03f);
+        vision.raycastTarget = false;
+        return vision;
     }
 
     private static VisionMask MakeVision(Transform parent)

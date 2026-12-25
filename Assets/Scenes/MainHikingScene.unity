@@ -3466,6 +3466,71 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: fba300b9bf996ab4abd8e4186d53b529, type: 3}
+--- !u!1 &72031961
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 72031964}
+  - component: {fileID: 72031963}
+  - component: {fileID: 72031962}
+  m_Layer: 0
+  m_Name: ClimbVision
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &72031962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 72031961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b39677fddc7c8f4eb118d68eda9456c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClimbVision
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.02, g: 0.02, b: 0.03, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!222 &72031963
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 72031961}
+  m_CullTransparentMesh: 1
+--- !u!224 &72031964
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 72031961}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 376433205}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &72239893
 GameObject:
   m_ObjectHideFlags: 0
@@ -26106,6 +26171,67 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8655974714705960728, guid: b9c5869e7dbbd354ea840ab84d334494, type: 3}
   m_PrefabInstance: {fileID: 248422281}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &376433204
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 376433205}
+  - component: {fileID: 376433206}
+  m_Layer: 0
+  m_Name: ClimbCanvas
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &376433205
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 376433204}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 72031964}
+  m_Father: {fileID: 1094768712}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0, y: 0}
+--- !u!223 &376433206
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 376433204}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 0
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: -10
+  m_TargetDisplay: 0
 --- !u!1001 &376840789
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32701,7 +32827,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -52223,7 +52349,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -57421,7 +57547,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -65680,6 +65806,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1094768712}
   - component: {fileID: 1094768711}
+  - component: {fileID: 1094768713}
   m_Layer: 0
   m_Name: SummitEnding
   m_TagString: Untagged
@@ -65699,13 +65826,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe81a3ab2c0a219439518cf4007282be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SummitSequence
-  triggerDistance: 3
-  calmBefore: 2.5
-  panicDuration: 9
+  triggerDistance: 4.5
+  faintDelay: 0.6
+  fallSeconds: 0.9
   panicBreathing: {fileID: 8300000, guid: 82ab81a8e24a6c545b438b15d1181cc3, type: 3}
   panicVolume: 0.9
-  breathingSpeed: {x: 1, y: 1.5}
-  shakiness: 1
   blackDuration: 2.5
   nextScene: NightHikingScene
   player: {fileID: 1498559668}
@@ -65713,6 +65838,7 @@ MonoBehaviour:
   breathing: {fileID: 1498559677}
   saveSystem: {fileID: 1717528064}
   vision: {fileID: 1393251014}
+  climb: {fileID: 1094768713}
   hud: {fileID: 293028511}
 --- !u!4 &1094768712
 Transform:
@@ -65728,8 +65854,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 926589097}
+  - {fileID: 376433205}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1094768713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1094768710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 693a14df54f545741b36d3fbff8c9c9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ClimbEffects
+  startHeight: 0.42
+  curve: 1.25
+  easeSeconds: 2.5
+  halo: 0.8
+  dots: 0.9
+  heavyBreathing: 0.8
+  slowestSpeed: 0.68
+  sway: 0.7
+  blinkEvery: {x: 14, y: 5}
+  blinkSeconds: {x: 0.35, y: 0.75}
+  blinkDepth: 0.85
+  player: {fileID: 1498559668}
+  cameraController: {fileID: 330585548}
+  breathing: {fileID: 1498559677}
+  haloImage: {fileID: 72031962}
+  eyelids: {fileID: 1393251014}
 --- !u!1001 &1096481224
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -69723,7 +69878,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 84
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

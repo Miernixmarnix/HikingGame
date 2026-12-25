@@ -67,6 +67,10 @@ public class PlayerMovement : MonoBehaviour
     // 1 = normal control, 0 = the player can't move or jump. Story moments turn it down.
     public float ControlFactor { get; set; } = 1f;
 
+    // Only makes walking and sprinting slower, everything else stays possible. ClimbEffects uses it on
+    // the mountain.
+    public float SpeedFactor { get; set; } = 1f;
+
     // We cache the Rigidbody reference here so we don't look it up every frame.
     private Rigidbody rb;
 
@@ -200,12 +204,14 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // --- Apply movement ---
-        float currentSpeed = IsSprinting ? sprintSpeed : walkSpeed;
+        float currentSpeed = (IsSprinting ? sprintSpeed : walkSpeed) * SpeedFactor;
         Vector3 velocity = moveInput * currentSpeed;
 
         // Apply movement by setting the Rigidbody's velocity directly.
         // We preserve the current Y velocity so gravity (and jumping) still work normally.
-        rb.linearVelocity = new Vector3(velocity.x, rb.linearVelocity.y, velocity.z);
+        float upward = rb.linearVelocity.y;
+        if (isMoving && upward < StepSpeed && IsAtTrailStep(moveInput.normalized)) upward = StepSpeed;
+        rb.linearVelocity = new Vector3(velocity.x, upward, velocity.z);
 
         // --- Jump ---
         // Only jump if a press was recorded since the last physics step AND the player is grounded.
@@ -221,4 +227,25 @@ public class PlayerMovement : MonoBehaviour
         // so holding Space doesn't cause repeated jumps every step you're grounded.
         jumpRequested = false;
     }
+
+    private const float StepHeight = 1.05f, StepSpeed = 3f;
+
+    // True when an edge in the trail, up to about a meter high, is in the way. Without this the player hangs on it, with the
+    // feet just off the ground, and can't even jump. Rocks and logs next to the trail still need a jump.
+    private bool IsAtTrailStep(Vector3 direction)
+    {
+        if (col == null) return false;
+        Bounds bounds = col.bounds;
+        Vector3 feet = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        float reach = bounds.extents.x + 0.2f;
+
+        // Something steep right in front of the feet...
+        if (!Physics.Raycast(feet + Vector3.up * 0.2f, direction, out RaycastHit wall, reach) || wall.normal.y > 0.6f || !IsTrail(wall)) return false;
+
+        // ...with a flat top that is low enough.
+        return Physics.Raycast(feet + direction * (reach + 0.1f) + Vector3.up * StepHeight, Vector3.down, out RaycastHit top, StepHeight - 0.1f)
+            && top.normal.y > 0.7f;
+    }
+
+    private static bool IsTrail(RaycastHit hit) => hit.collider.GetComponentInParent<TrailOutput>() != null;
 }

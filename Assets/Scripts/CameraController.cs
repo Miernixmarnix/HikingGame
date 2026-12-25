@@ -265,7 +265,7 @@ public class CameraController : MonoBehaviour
         if (isMoving && isGrounded)
         {
             // Advance the sine wave over time and use it to offset the camera's height.
-            bobTimer += Time.deltaTime * currentBobFrequency;
+            bobTimer += Time.deltaTime * currentBobFrequency * playerMovement.SpeedFactor;
             float bobOffset = Mathf.Sin(bobTimer) * currentBobAmplitude;
 
             Vector3 bobbedPosition = baseLocalPosition;

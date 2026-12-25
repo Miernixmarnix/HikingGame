@@ -26,6 +26,9 @@ public class BreathingSystem : MonoBehaviour
     // Fades both sounds out while a story moment plays its own breathing.
     public bool Muted { get; set; }
 
+    // How out of breath the player is without sprinting, from 0 to 1. ClimbEffects uses it on the mountain.
+    public float Strain { get; set; }
+
     private PlayerMovement playerMovement;
 
     private void Awake()
@@ -44,8 +47,8 @@ public class BreathingSystem : MonoBehaviour
 
         // Sprinting fades toward Heavy; walking or standing still both fade toward Calm.
         bool isSprinting = playerMovement.IsSprinting;
-        float calmTarget = isSprinting || Muted ? 0f : calmVolume;
-        float heavyTarget = isSprinting && !Muted ? heavyVolume : 0f;
+        float calmTarget = isSprinting || Muted ? 0f : calmVolume * (1f - Strain);
+        float heavyTarget = Muted ? 0f : heavyVolume * (isSprinting ? 1f : Strain);
 
         // MoveTowards steps volume toward its target at a constant rate and stops exactly
         // there — unlike Lerp, it actually reaches the target instead of endlessly approaching it.

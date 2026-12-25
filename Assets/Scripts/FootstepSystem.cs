@@ -77,7 +77,7 @@ public class FootstepSystem : MonoBehaviour
         bool isSprinting = playerMovement.IsSprinting;
         float interval = isSprinting ? runStepInterval : walkStepInterval;
 
-        stepTimer += Time.deltaTime;
+        stepTimer += Time.deltaTime * playerMovement.SpeedFactor; // slower legs take slower steps
         if (stepTimer >= interval)
         {
             stepTimer = 0f;

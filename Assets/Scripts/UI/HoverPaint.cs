@@ -3,8 +3,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // A wooden button gets a coat of green paint and moves a little under the mouse. Also works while the
-// game is paused.
-public class HoverPaint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
+// game is paused. On pages that can be used with the keyboard, the chosen button is painted too.
+public class HoverPaint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler
 {
     [Tooltip("The layer of paint on the plank.")]
     public Graphic paint;
@@ -17,23 +17,31 @@ public class HoverPaint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private const float Seconds = 0.13f;
 
     private float amount;
-    private bool over, down;
+    private bool over, down, chosen;
 
     private void OnEnable()
     {
-        over = down = false;
+        over = down = chosen = false;
         amount = 0f;
         Show();
     }
 
-    public void OnPointerEnter(PointerEventData eventData) => over = true;
+    public void OnPointerEnter(PointerEventData eventData) 
+    {
+        over = true;
+        if (chosen || EventSystem.current == null) return;
+        EventSystem.current.SetSelectedGameObject(null);
+    }
+    // A click selects a button as well, but then it should not stay painted.
+    public void OnSelect(BaseEventData eventData) => chosen = !(eventData is PointerEventData);
+    public void OnDeselect(BaseEventData eventData) => chosen = false;
     public void OnPointerExit(PointerEventData eventData) => over = false;
     public void OnPointerDown(PointerEventData eventData) => down = true;
     public void OnPointerUp(PointerEventData eventData) => down = false;
 
     private void Update()
     {
-        amount = Mathf.MoveTowards(amount, over ? 1f : 0f, Time.unscaledDeltaTime / Seconds);
+        amount = Mathf.MoveTowards(amount, over || chosen ? 1f : 0f, Time.unscaledDeltaTime / Seconds);
         Show();
     }
 

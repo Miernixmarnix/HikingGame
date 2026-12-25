@@ -4,13 +4,14 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Makes the start menu in the day scene: a trail sign on ropes, with the forest behind it. Safe to run
-// again: the menu is made anew, and the view and the times from the Inspector are kept.
+// Makes the start menu in the day scene: the title and the lines of text on a darker left side, with the
+// hiker on his hill behind them (see MenuStageBuilder). Safe to run again: everything is made anew, and the
+// settings on StartMenu and MenuStage are kept.
 public static class StartMenuSetup
 {
-    private const int SignWidth = 900, TitleHeight = 176, ButtonWidth = 430, ButtonHeight = 80;
-    private const float ButtonStep = 96f, TitleTop = 120f, FirstButton = 392f;
-    private const string SwitchPath = "Trailhead/Show Start Menu In Editor", MistPath = "Assets/Materials/M_MenuMist.mat";
+    private const float Left = 96f, TitleTop = 84f, FirstLine = 352f, LineStep = 100f, SmallStep = 66f;
+    private const int TitleSize = 158, LineSize = 72, SmallSize = 42;
+    private const string SwitchPath = "Trailhead/Show Start Menu In Editor";
 
     [MenuItem("Trailhead/Setup Start Menu")]
     public static void Setup()
@@ -18,7 +19,7 @@ public static class StartMenuSetup
         PlayerMovement player = Object.FindAnyObjectByType<PlayerMovement>();
         PauseMenu pause = Object.FindAnyObjectByType<PauseMenu>();
         DayNightCycle dayNight = Object.FindAnyObjectByType<DayNightCycle>();
-        if (EditorApplication.isPlaying || player == null || pause == null || dayNight == null)
+        if (EditorApplication.isPlaying || player == null || pause == null || dayNight == null || dayNight.sun == null || dayNight.scenery == null)
         {
             Debug.LogError("[Start Menu] Stop Play mode, open the day scene, and run Trailhead > Setup Pause Menu first.");
             return;
@@ -31,7 +32,7 @@ public static class StartMenuSetup
             Undo.RegisterCreatedObjectUndo(menu.gameObject, "Setup Start Menu");
         }
         Undo.RecordObject(menu, "Setup Start Menu");
-        while (menu.transform.childCount > 0) Undo.DestroyObjectImmediate(menu.transform.GetChild(0).gameObject);
+        foreach (Transform old in menu.transform.Cast<Transform>().Where(t => t.GetComponent<MenuStage>() == null).ToArray()) Undo.DestroyObjectImmediate(old.gameObject);
 
         menu.player = player;
         menu.cameraController = player.GetComponentInChildren<CameraController>();
@@ -41,7 +42,7 @@ public static class StartMenuSetup
         menu.hud = new Component[] { Object.FindAnyObjectByType<StaminaUI>(), Object.FindAnyObjectByType<InventoryUI>() }.Where(c => c != null).Select(c => c.GetComponentInParent<Canvas>()).ToArray();
         Connect(pause);
         BuildScreen(menu);
-        menu.mist = BuildMist(menu);
+        menu.stage = MenuStageBuilder.Build(menu);
 
         EditorUtility.SetDirty(menu);
         EditorSceneManager.MarkSceneDirty(menu.gameObject.scene);
@@ -82,32 +83,39 @@ public static class StartMenuSetup
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         menu.pictureImage.gameObject.SetActive(false);
 
-        // Hangs from above the screen, at the left, so the view stays open.
-        RectTransform sign = UIBuilder.MakeRect("Sign", root);
-        sign.anchorMin = sign.anchorMax = new Vector2(0f, 1f);
-        sign.pivot = new Vector2(0.5f, 1f);
-        sign.anchoredPosition = new Vector2(520f, 0f);
-        sign.sizeDelta = new Vector2(SignWidth, 800f);
-        menu.sign = sign;
+        System.Random random = new System.Random(1);
+        // The left side is darker, and that fades out before the hiker.
+        Image shade = UIBuilder.MakeImage("Shade", root, new Color(0.02f, 0.035f, 0.03f, 0.9f));
+        shade.sprite = HudSetup.DrawSprite("SideShade", 128, 0f, p =>
+        {
+            float across = Mathf.Clamp01(p.x / 126f + 0.5f), left = 1f - across * across * (3f - 2f * across);
+            // A little noise, or the dark would show stripes in the evening sky.
+            return new Vector2(1f, (left - 0.5f + (float)(random.NextDouble() - 0.5) / 128f * left) / HudSetup.Sharpness);
+        }, 0f);
+        UIBuilder.Stretch(shade.rectTransform);
+        shade.rectTransform.anchorMax = new Vector2(0.56f, 1f);
 
-        foreach (int side in new[] { -1, 1 }) UIBuilder.MakeRope(sign, side * 340f, -30f, TitleTop + 60f);
-        float ropeTop = TitleTop + TitleHeight - 20f;
-        menu.longRopes = new[] { -1, 1 }.Select(side => UIBuilder.MakeRope(sign, side * 150f, ropeTop, FirstButton + 3f * ButtonStep + 30f - ropeTop)).ToArray();
-        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Title", sign, "Trailhead", SignWidth, TitleHeight, 84), TitleTop, SignWidth, TitleHeight);
+        RectTransform lines = UIBuilder.MakeRect("Lines", root);
+        UIBuilder.Stretch(lines);
+        menu.lines = lines.gameObject;
 
-        Image small = UIBuilder.MakePlank("Maker", sign, HixzStyle.BoardWood, 220, 44, 2);
-        UIBuilder.PlaceFromTop(small.rectTransform, TitleTop + TitleHeight + 16f, 220f, 44f);
-        Text maker = UIBuilder.MakeText("Text", small.transform, "A HIXZ game", 20, FontStyle.Bold, TextAnchor.MiddleCenter);
-        UIBuilder.AddShadow(maker, 0.45f, 1.5f);
-        UIBuilder.Stretch(maker.rectTransform);
+        // One word in two colors.
+        Text trail = MakeText("Trail", lines, "TRAIL", TitleSize, HixzStyle.TrailGreen, 4f);
+        Text head = MakeText("Head", lines, "HEAD", TitleSize, Color.white, 4f);
+        Place(trail.rectTransform, Left - 6f, TitleTop, trail.preferredWidth, TitleSize * 1.2f);
+        Place(head.rectTransform, Left - 6f + trail.preferredWidth, TitleTop, head.preferredWidth, TitleSize * 1.2f);
 
-        menu.buttonStep = ButtonStep;
-        menu.continueButton = MakeButton("ContinueButton", sign, "Continue", FirstButton, 0);
-        menu.otherButtons = UIBuilder.MakeRect("OtherButtons", sign);
-        UIBuilder.PlaceFromTop(menu.otherButtons, FirstButton + ButtonStep, ButtonWidth, ButtonStep * 3f);
-        menu.newButton = MakeButton("NewHikeButton", menu.otherButtons, "New hike", 0f, 1);
-        menu.settingsButton = MakeButton("SettingsButton", menu.otherButtons, "Settings", ButtonStep, 2);
-        menu.quitButton = MakeButton("QuitButton", menu.otherButtons, "Quit", ButtonStep * 2f, 3);
+        menu.buttonStep = LineStep;
+        menu.newButton = MakeLine("StartButton", lines, "START", FirstLine, LineSize);
+        menu.continueButton = MakeLine("ContinueButton", lines, "CONTINUE", FirstLine + LineStep, LineSize);
+        menu.otherButtons = UIBuilder.MakeRect("OtherLines", lines);
+        Place(menu.otherButtons, 0f, FirstLine + LineStep * 2f + 14f, 600f, SmallStep * 2f);
+        menu.settingsButton = MakeLine("SettingsButton", menu.otherButtons, "SETTINGS", 0f, SmallSize);
+        menu.storyButton = MakeLine("StoryButton", menu.otherButtons, "HIXZ STORY", SmallStep, SmallSize);
+        menu.quitButton = MakeLine("QuitButton", lines, "QUIT", 0f, 26);
+        RectTransform quit = (RectTransform)menu.quitButton.transform;
+        quit.anchorMin = quit.anchorMax = quit.pivot = Vector2.zero;
+        quit.anchoredPosition = new Vector2(Left - Pad, 52f);
 
         // Room for a logo: put a picture in this Image and switch the object on.
         Image logo = UIBuilder.MakeImage("LogoSpot", root, Color.white);
@@ -118,89 +126,72 @@ public static class StartMenuSetup
         logo.gameObject.SetActive(false);
 
         menu.confirm = PauseMenuSetup.MakePanel("Confirm", root, "New hike", 330, out Transform page);
-        Text question = UIBuilder.MakeText("Question", page, "This starts over at the beginning.\nYour current hike will be lost.", 26, FontStyle.Bold, TextAnchor.MiddleCenter);
-        UIBuilder.AddShadow(question, 0.45f, 1.5f);
-        UIBuilder.PlaceFromTop(question.rectTransform, 14f, 520f, 84f);
+        MakePageText(page, "This starts over at the beginning.\nYour current hike will be lost.", 14f, 84f);
         menu.startOverButton = PauseMenuSetup.MakeButton("StartOverButton", page, "Start over", 127f, 1);
         menu.keepButton = PauseMenuSetup.MakeButton("KeepButton", page, "Keep my hike", 238f, 2);
+        UseKeyboard(menu.startOverButton, menu.keepButton);
         menu.confirm.SetActive(false);
+
+        menu.storyPage = PauseMenuSetup.MakePanel("StoryPage", root, "HIXZ story", 420, out page, 590);
+        menu.storyText = MakePageText(page, menu.story, 20f, 280f);
+        menu.storyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        menu.storyBackButton = PauseMenuSetup.MakeButton("BackButton", page, "Back", 332f, 0);
+        UseKeyboard(menu.storyBackButton);
+        menu.storyPage.SetActive(false);
 
         menu.black = UIBuilder.MakeImage("Black", root, Color.clear);
         UIBuilder.Stretch(menu.black.rectTransform);
     }
 
-    // Its end points the way, like the signs along the trail.
-    private static Button MakeButton(string name, Transform parent, string label, float top, int number)
+    private static Text MakePageText(Transform page, string content, float top, float height)
     {
-        Button button = UIBuilder.MakeButton(name, parent, label, ButtonWidth, ButtonHeight, 30, number, arrow: true);
-        UIBuilder.PlaceFromTop((RectTransform)button.transform, top, ButtonWidth, ButtonHeight);
+        Text text = UIBuilder.MakeText("Text", page, content, 26, FontStyle.Bold, TextAnchor.MiddleCenter);
+        UIBuilder.AddShadow(text, 0.45f, 1.5f);
+        UIBuilder.PlaceFromTop(text.rectTransform, top, 500f, height);
+        return text;
+    }
+
+    private const float Pad = 24f; // around a line, so it's easy to hit
+
+    // Big plain letters with a thin black line around them.
+    private static Text MakeText(string name, Transform parent, string content, int size, Color color, float line)
+    {
+        Text text = UIBuilder.MakeText(name, parent, content, size, FontStyle.Normal, TextAnchor.MiddleLeft);
+        text.font = UIBuilder.TitleFont;
+        text.color = color;
+        Outline outline = text.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        outline.effectDistance = new Vector2(line, line) * 0.7f;
+        outline.useGraphicAlpha = true;
+        return text;
+    }
+
+    private static Button MakeLine(string name, Transform parent, string content, float top, int size)
+    {
+        Image area = UIBuilder.MakeImage(name, parent, Color.clear);
+        area.raycastTarget = true;
+        Text label = MakeText("Label", area.transform, content, size, Color.white, Mathf.Clamp(size * 0.045f, 1.5f, 3.2f));
+        Place(area.rectTransform, Left - Pad, top, label.preferredWidth + Pad * 2f, size * 1.36f);
+        UIBuilder.Stretch(label.rectTransform);
+        label.rectTransform.offsetMin = new Vector2(Pad, 0f);
+
+        Button button = area.gameObject.AddComponent<Button>();
+        button.transition = Selectable.Transition.None;
+        button.navigation = new Navigation { mode = Navigation.Mode.Vertical };
+        area.gameObject.AddComponent<MenuLine>().label = label;
         return button;
     }
 
-    // Big, very thin clouds that drift between the trees below the camera.
-    private static GameObject BuildMist(StartMenu menu)
+    private static void UseKeyboard(params Button[] buttons)
     {
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(MistPath);
-        if (material == null)
-        {
-            material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-            material.SetFloat("_Surface", 1f);
-            material.SetFloat("_Blend", 0f);
-            material.SetFloat("_ZWrite", 0f);
-            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_SoftParticlesEnabled", 1f);
-            material.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1f / 3f, 0f, 0f));
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.EnableKeyword("_SOFTPARTICLES_ON");
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            material.SetTexture("_BaseMap", HudSetup.DrawSprite("SoftCloud", 64, 0f, p =>
-            {
-                float out01 = Mathf.Clamp01(1f - p.magnitude / 31f);
-                return new Vector2(1f, (out01 * out01 * (3f - 2f * out01) - 0.5f) / HudSetup.Sharpness);
-            }).texture);
-            AssetDatabase.CreateAsset(material, MistPath);
-        }
+        foreach (Button button in buttons) button.navigation = new Navigation { mode = Navigation.Mode.Vertical };
+    }
 
-        GameObject go = new GameObject("Mist", typeof(ParticleSystem));
-        Undo.RegisterCreatedObjectUndo(go, "Setup Start Menu");
-        go.transform.SetParent(menu.transform, false);
-        Quaternion ahead = Quaternion.Euler(0f, menu.viewAngles.y, 0f);
-        go.transform.SetPositionAndRotation(menu.viewPosition + ahead * new Vector3(0f, -5.5f, 26f), ahead);
-
-        ParticleSystem mist = go.GetComponent<ParticleSystem>();
-        ParticleSystem.MainModule main = mist.main;
-        main.loop = main.playOnAwake = main.prewarm = true;
-        main.duration = 20f;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(16f, 24f);
-        main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(9f, 17f);
-        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        main.startColor = new Color(1f, 0.86f, 0.78f, 0.13f);
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 60;
-        ParticleSystem.EmissionModule emission = mist.emission;
-        emission.rateOverTime = 2.2f;
-        ParticleSystem.ShapeModule shape = mist.shape;
-        shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(56f, 2.5f, 34f);
-        ParticleSystem.VelocityOverLifetimeModule move = mist.velocityOverLifetime;
-        move.enabled = true;
-        move.space = ParticleSystemSimulationSpace.World;
-        move.x = new ParticleSystem.MinMaxCurve(0.35f, 0.8f);
-        move.y = new ParticleSystem.MinMaxCurve(0f, 0.04f);
-        move.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
-        ParticleSystem.ColorOverLifetimeModule color = mist.colorOverLifetime;
-        color.enabled = true;
-        Gradient gradient = new Gradient();
-        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.35f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
-        color.color = gradient;
-        ParticleSystemRenderer look = go.GetComponent<ParticleSystemRenderer>();
-        look.sharedMaterial = material;
-        look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        look.receiveShadows = false;
-        go.SetActive(false);
-        return go;
+    // From the top left corner.
+    private static void Place(RectTransform rect, float left, float top, float width, float height)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(left, -top);
+        rect.sizeDelta = new Vector2(width, height);
     }
 }

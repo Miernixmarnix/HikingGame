@@ -11,6 +11,7 @@ internal static class UIBuilder
 {
     private const string FontFolder = "Assets/Fonts";
 
+    internal static Font TitleFont => LoadFont("ArchivoBlack-Regular");
     private static Font LoadFont(string name) => AssetDatabase.LoadAssetAtPath<Font>($"{FontFolder}/{name}.ttf");
 
     // ---- Text ----

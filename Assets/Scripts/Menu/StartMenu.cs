@@ -1,11 +1,12 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The start menu: a wooden sign in front of the real forest, filmed by the player's own camera from a nice
-// place. Until the player chooses something, the hike itself stands still: no clock, rain, saving or
+// The start menu: the title and a few lines of text, with the hiker on the hill of MenuStage behind it, filmed
+// by the player's own camera. Until the player chooses something, the hike itself stands still: no clock, rain, saving or
 // player sounds. Lives in the day scene only, so it never shows between the summit and the night.
 // Trailhead > Setup Start Menu makes it, and Trailhead > Show Start Menu In Editor turns it off for testing.
 [DefaultExecutionOrder(-100)] // before everything that asks whether it is open
@@ -18,19 +19,14 @@ public class StartMenu : MonoBehaviour
 
     public const string SkipKey = "Trailhead.SkipStartMenu";
 
-    [Header("View")]
-    [Tooltip("Where the camera stands, and which way it looks.")]
-    public Vector3 viewPosition = new Vector3(-46f, 6.86f, 24f);
-    public Vector3 viewAngles = new Vector3(4f, 195f, 0f);
-    [Range(20f, 90f)] public float fieldOfView = 60f;
-
-    [Tooltip("How far the camera drifts, in meters and in degrees.")]
-    public float drift = 0.7f, turn = 1.5f;
-    [Tooltip("Seconds for one slow drift there and back.")]
-    public float driftSeconds = 48f;
-
-    [Tooltip("Put a picture here to show that instead of the forest.")]
+    [Header("Look")]
+    [Tooltip("The hill with the hiker. The camera, the pan and the hiker's color are set there.")]
+    public MenuStage stage;
+    [Tooltip("Put a picture here to show that instead of the hill.")]
     public Sprite picture;
+
+    [Header("HIXZ Story page")]
+    [TextArea(3, 14)] public string story = "The HIXZ story is coming soon.";
 
     [Header("Fading")]
     public float fadeIn = 1.6f;
@@ -43,21 +39,21 @@ public class StartMenu : MonoBehaviour
     public PauseMenu pauseMenu;
     public DayNightCycle dayNight;
     public Rain rain;
-    public GameObject mist;
     [Tooltip("Hidden while the menu is open.")]
     public Canvas[] hud;
 
     [Header("Parts")]
     public Canvas canvas;
     public Image pictureImage;
-    public RectTransform sign;
-    public GameObject confirm;
+    [Tooltip("Everything that disappears while another page is open.")]
+    public GameObject lines;
+    public GameObject confirm, storyPage;
+    public Text storyText;
     public Image black;
-    public Button continueButton, newButton, settingsButton, quitButton, startOverButton, keepButton;
+    public Button continueButton, newButton, settingsButton, storyButton, quitButton, startOverButton, keepButton, storyBackButton;
     [Tooltip("What moves up when there is no hike to continue.")]
     public RectTransform otherButtons;
     public float buttonStep = 96f;
-    public RectTransform[] longRopes;
 
     private Transform view;
     private Camera cam;
@@ -65,8 +61,10 @@ public class StartMenu : MonoBehaviour
     private Renderer playerRenderer;
     private Vector3 startPosition, eyePosition;
     private Quaternion startRotation;
-    private float time;
     private bool busy;
+
+    // Where the player waits: a sheltered spot in the forest, for the sound of birds and leaves.
+    private static readonly Vector3 WaitingPlace = new Vector3(-46f, 4.46f, 24f);
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -81,7 +79,7 @@ public class StartMenu : MonoBehaviour
         WasAskedFor = false;
         IsOpen = !skip;
         canvas.gameObject.SetActive(IsOpen);
-        if (mist != null) mist.SetActive(IsOpen);
+        stage.gameObject.SetActive(false);
         enabled = IsOpen;
         if (!IsOpen) return;
 
@@ -93,11 +91,10 @@ public class StartMenu : MonoBehaviour
         startPosition = player.transform.position;
         startRotation = player.transform.rotation;
 
-        // The player waits, out of sight, below the camera, so the insects and the sounds are the ones of this place.
         player.ControlFactor = 0f;
         player.enabled = false;
         body.isKinematic = true;
-        Place(viewPosition + Vector3.down * 2.4f, Quaternion.Euler(0f, viewAngles.y, 0f));
+        Place(WaitingPlace, startRotation);
         if (playerRenderer != null) playerRenderer.enabled = false;
         SetPlayerSounds(false);
         cameraController.enabled = false;
@@ -107,23 +104,23 @@ public class StartMenu : MonoBehaviour
 
         bool hasSave = SaveSystem.SavedScene != null;
         continueButton.gameObject.SetActive(hasSave);
-        if (!hasSave)
-        {
-            otherButtons.anchoredPosition += Vector2.up * buttonStep;
-            foreach (RectTransform rope in longRopes) rope.sizeDelta -= Vector2.up * buttonStep;
-        }
+        if (!hasSave) otherButtons.anchoredPosition += Vector2.up * buttonStep;
         continueButton.onClick.AddListener(() => Choose(Continue()));
-        newButton.onClick.AddListener(() => { if (hasSave) ShowConfirm(true); else Choose(NewHike()); });
+        newButton.onClick.AddListener(() => { if (hasSave) Open(confirm); else Choose(NewHike()); });
         startOverButton.onClick.AddListener(() => Choose(NewHike()));
-        keepButton.onClick.AddListener(() => ShowConfirm(false));
+        keepButton.onClick.AddListener(() => Open(lines));
+        storyText.text = story;
+        storyButton.onClick.AddListener(() => Open(storyPage));
+        storyBackButton.onClick.AddListener(() => Open(lines));
         settingsButton.onClick.AddListener(() =>
         {
-            sign.gameObject.SetActive(false);
-            pauseMenu.OpenSettings(() => sign.gameObject.SetActive(true));
+            if (busy) return;
+            Open(null);
+            pauseMenu.OpenSettings(() => Open(lines));
         });
         quitButton.onClick.AddListener(PauseMenu.QuitGame);
 
-        confirm.SetActive(false);
+        Open(lines);
         pictureImage.gameObject.SetActive(picture != null);
         if (picture != null)
         {
@@ -137,8 +134,9 @@ public class StartMenu : MonoBehaviour
     {
         AudioListener.pause = false;
         cameraController.SetCursorLocked(false);
-        dayNight.Hour = dayNight.StartHour;
-        MoveCamera();
+        dayNight.Hour = picture == null ? stage.hour : dayNight.StartHour;
+        if (picture == null) stage.Begin(cam);
+        MeasureText();
         yield return null; // the first frame of a scene is slow
         yield return null;
         if (!busy) yield return Fade(1f, 0f, fadeIn);
@@ -149,25 +147,31 @@ public class StartMenu : MonoBehaviour
     private void LateUpdate()
     {
         if (!IsOpen) return;
-        time += Time.deltaTime;
-        MoveCamera();
-        sign.localRotation = Quaternion.Euler(0f, 0f, 0.35f * Mathf.Sin(time * 0.9f));
-        if (confirm.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ShowConfirm(false);
+        MeasureText();
+        Keyboard keys = Keyboard.current;
+        if (keys == null || busy) return;
+        if (keys.escapeKey.wasPressedThisFrame && (confirm.activeSelf || storyPage.activeSelf)) Open(lines);
+
+        // The first press of an arrow key chooses the first line; after that Unity moves the choice.
+        GameObject chosen = EventSystem.current.currentSelectedGameObject;
+        if (chosen != null && chosen.activeInHierarchy) return;
+        if (!keys.downArrowKey.wasPressedThisFrame && !keys.upArrowKey.wasPressedThisFrame && !keys.sKey.wasPressedThisFrame && !keys.wKey.wasPressedThisFrame) return;
+        Button first = confirm.activeSelf ? keepButton : storyPage.activeSelf ? storyBackButton : lines.activeSelf ? newButton : null;
+        if (first != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
     }
 
-    private void MoveCamera()
+    // The hiker stays to the right of the widest line, on every screen.
+    private void MeasureText()
     {
-        float swing = Mathf.Sin(time / driftSeconds * Mathf.PI * 2f), slow = Mathf.Sin(time / driftSeconds * Mathf.PI * 1.3f + 1f);
-        Quaternion look = Quaternion.Euler(viewAngles + new Vector3(slow * turn * 0.35f, swing * turn, 0f));
-        view.SetPositionAndRotation(viewPosition + look * new Vector3(swing * drift, slow * drift * 0.3f, 0f), look);
-        cam.fieldOfView = fieldOfView;
+        RectTransform widest = (RectTransform)continueButton.transform;
+        stage.TextEdge = widest.TransformPoint(widest.rect.max).x / Screen.width;
     }
 
-    private void ShowConfirm(bool show)
+    private void Open(GameObject page)
     {
         if (busy) return;
-        confirm.SetActive(show);
-        sign.gameObject.SetActive(!show);
+        foreach (GameObject one in new[] { lines, confirm, storyPage }) one.SetActive(one == page);
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 
     private void Choose(IEnumerator what)
@@ -210,10 +214,10 @@ public class StartMenu : MonoBehaviour
         cameraController.Pitch = 0f;
         rain.enabled = true;
         dayNight.StandsStill = false;
-        if (mist != null) mist.SetActive(false);
+        dayNight.Hour = dayNight.StartHour;
+        stage.End();
         pictureImage.gameObject.SetActive(false);
-        confirm.SetActive(false);
-        sign.gameObject.SetActive(false);
+        foreach (Transform part in canvas.transform) part.gameObject.SetActive(part == black.transform);
         IsOpen = false;
         saveSystem.Begin();
         yield return new WaitForFixedUpdate(); // so the player stands on the ground

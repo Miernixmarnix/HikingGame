@@ -53,7 +53,7 @@ public static class ItemActionSetup
         lighter.openSound = Sound("Lighter Open");
         lighter.flameSound = Sound("Lighter Flame");
         lighter.closeSound = Sound("Lighter Close");
-        root.GetComponent<ThrowableItem>().useHelp = "Left mouse to open or close";
+        root.GetComponent<ThrowableItem>().useHelp = "Click to open or close";
         ItemGlow glow = root.GetComponent<ItemGlow>();
         if (glow.fogGlow == 0f) glow.fogGlow = 1.2f; // so it can be found in the fog
     }
@@ -119,7 +119,7 @@ public static class ItemActionSetup
         KitPrefabBuilder.EnsureFolderExists(EffectFolder);
         knife.chips = Pieces("WoodChips", false);
         knife.leaves = Pieces("FallingLeaves", true);
-        root.GetComponent<ThrowableItem>().useHelp = "Left mouse to cut";
+        root.GetComponent<ThrowableItem>().useHelp = "Click to cut";
     }
 
     // A particle system that throws small low-poly pieces around when the knife asks for it.

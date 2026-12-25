@@ -626,6 +626,7 @@ public static class GearSetup
         if (screen.dragIcon != null) Undo.DestroyObjectImmediate(screen.dragIcon.gameObject);
 
         BuildPrompts(prompts);
+        BuildHint(prompts);
         screen.message = BuildMessage(screen.transform);
         BuildHotbar(screen);
         BuildPanel(screen);
@@ -664,6 +665,22 @@ public static class GearSetup
         prompts.chargeBar = bar.gameObject;
         prompts.chargeFill = fill.rectTransform;
         bar.gameObject.SetActive(false);
+    }
+
+    // Just above the hotbar, below everything the player can hold.
+    private static void BuildHint(InteractionUI prompts)
+    {
+        Text text = UIBuilder.MakeText("ItemHint", prompts.transform, "", 17, FontStyle.Normal, TextAnchor.LowerCenter);
+        Undo.RegisterCreatedObjectUndo(text.gameObject, "Setup Gear");
+        text.color = new Color(0.86f, 0.86f, 0.84f, 0.8f);
+        UIBuilder.AddShadow(text, 0.4f, 1f);
+        RectTransform rect = text.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 120f);
+        rect.sizeDelta = new Vector2(400f, 22f);
+        ItemHint hint = text.gameObject.AddComponent<ItemHint>();
+        hint.holder = prompts.holder;
+        hint.label = text;
     }
 
     private static void BuildHotbar(InventoryUI screen)

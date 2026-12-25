@@ -206,7 +206,7 @@ MonoBehaviour:
   canBeThrown: 0
   stackable: 0
   returnsToItsPlace: 1
-  useHelp: Left mouse to open or close
+  useHelp: Click to open or close
   holdPosition: {x: 0.48, y: -0.4, z: 0.95}
   holdAngles: {x: 0, y: 15, z: -8}
   throwSpeed: {x: 5, y: 17}

@@ -202,7 +202,7 @@ MonoBehaviour:
   canBeThrown: 0
   stackable: 0
   returnsToItsPlace: 1
-  useHelp: Left mouse to cut
+  useHelp: Click to cut
   holdPosition: {x: 0.42, y: -0.32, z: 0.85}
   holdAngles: {x: 326, y: 217, z: 217}
   throwSpeed: {x: 5, y: 17}

@@ -17,22 +17,35 @@ internal static class MenuStageBuilder
     private const float HikerHeight = 1.85f, HikerThickness = 0.14f;
     private const int Seed = 5;
 
-    // The logo figure, traced from the logo file. The feet are at y = 0 and he is 451 high. Don't change his shape.
-    private static readonly int[] Outline =
+    // The logo figure, traced from the logo file and cut into a body and two arms. The feet are at y = 0 and he is
+    // 451 high. Together these are exactly the logo; don't change his shape. What sticks out at the joints, and the
+    // finger of the arm on his hip, hides behind the rest until he moves.
+    private static readonly int[] Body =
     {
-        123,449, 101,449, 87,444, 84,439, 81,439, 81,435, 73,424, 72,409, 77,404, 78,393, 82,394, 84,386, 89,385, 92,382, 93,370, 80,354,
-        58,344, 33,318, 21,303, 0,269, 0,263, 14,250, 42,236, 65,229, 72,229, 71,246, 36,263, 28,270, 28,272, 43,286, 61,310, 65,307,
-        71,296, 76,277, 76,213, 63,166, 60,128, 50,100, 44,66, 44,53, 34,19, 34,8, 41,2, 53,2, 61,12, 74,54, 77,78, 81,88, 94,146,
-        102,166, 110,177, 116,177, 118,175, 124,157, 126,76, 130,48, 129,25, 132,8, 136,2, 142,0, 151,1, 156,5, 158,11, 154,139,
-        156,147, 155,185, 149,220, 150,251, 154,286, 169,327, 176,338, 199,346, 236,365, 239,369, 237,375, 195,416, 171,430, 144,441,
-        131,444, 129,447,
+        123,449, 101,449, 87,444, 84,439, 81,439, 81,435, 73,424, 72,409, 77,404, 78,393, 82,394, 84,386, 89,385, 92,382, 93,370, 80,354, 58,344,
+        54,334, 56,320, 61,310, 65,307, 71,296, 76,277, 76,213, 63,166, 60,128, 50,100, 44,66, 44,53, 34,19, 34,8, 41,2, 53,2, 61,12,
+        74,54, 77,78, 81,88, 94,146, 102,166, 110,177, 116,177, 118,175, 124,157, 126,76, 130,48, 129,25, 132,8, 136,2, 142,0, 151,1, 156,5,
+        158,11, 154,139, 156,147, 155,185, 149,220, 150,251, 154,286, 169,327, 174,337, 172,350, 164,359, 154,361, 142,360, 136,363, 127,376, 126,381, 129,385,
+        132,385, 133,389, 136,390, 136,393, 139,396, 140,406, 137,408, 141,412, 141,422, 144,430, 142,438, 131,444, 129,447,
     };
-    // Between the raised arm and the head.
-    private static readonly int[] Hole =
+    private static readonly int[] LeftUpperArm = // left and right as we see him
     {
-        141,422, 145,425, 151,423, 158,415, 192,387, 201,376, 169,366, 160,361, 142,360, 136,363, 127,376, 126,381, 129,385, 132,385,
-        133,389, 136,390, 136,393, 139,396, 140,406, 137,408, 141,412,
+        70,345, 58,344, 33,318, 21,303, 0,269, 0,263, 6,257, 16,255, 26,262, 28,272, 43,286, 61,310, 72,316, 78,330,
     };
+    private static readonly int[] LeftForearm =
+    {
+        0,269, 0,263, 14,250, 42,236, 65,229, 72,229, 78,228, 97,225, 99,229, 97,233, 80,238, 77,244, 71,246, 36,263, 28,270, 24,277, 14,281,
+        5,277,
+    };
+    private static readonly int[] RightUpperArm =
+    {
+        152,350, 158,334, 169,327, 176,338, 199,346, 236,365, 239,369, 237,375, 230,384, 215,382, 201,376, 169,366, 160,361,
+    };
+    private static readonly int[] RightForearm =
+    {
+        236,365, 239,369, 237,375, 195,416, 171,430, 144,441, 132,440, 130,430, 141,422, 145,425, 151,423, 158,415, 192,387, 201,376, 210,364, 224,359,
+    };
+    private static readonly Vector2 LeftShoulder = new Vector2(62f, 328f), LeftElbow = new Vector2(14f, 267f), RightShoulder = new Vector2(163f, 345f), RightElbow = new Vector2(223f, 371f);
     private const float LogoHeight = 451f, BetweenFeet = 97f;
 
     // Squares of the palette.
@@ -50,6 +63,7 @@ internal static class MenuStageBuilder
         }
         Undo.RecordObject(stage, "Setup Start Menu");
         stage.gameObject.SetActive(true); // or the ground below can't be found
+        string hikerSettings = stage.hiker != null ? EditorJsonUtility.ToJson(stage.hiker) : null;
         while (stage.transform.childCount > 0) Undo.DestroyObjectImmediate(stage.transform.GetChild(0).gameObject);
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Models", "Menu");
 
@@ -57,8 +71,7 @@ internal static class MenuStageBuilder
         stage.transform.SetPositionAndRotation(Place, Quaternion.Euler(0f, Mathf.Atan2(toSun.x, toSun.z) * Mathf.Rad2Deg - SunBesideHiker, 0f));
 
         Material world = AssetDatabase.LoadAssetAtPath<Material>(KitPrefabBuilder.MaterialPath);
-        stage.hiker = Add(stage.transform, "Hiker", Save(HikerMesh()), HikerMaterial());
-        stage.hiker.transform.localPosition = Vector3.down * 0.015f; // so the feet never float above a slope
+        stage.hiker = BuildHiker(stage.transform, hikerSettings);
         MeshRenderer hill = Add(stage.transform, "Hill", Save(LandMesh("MenuHill", new Rect(-46f, -15f, 92f, 62f), 1.15f, HillHeight, 0.13f)), world);
         Add(stage.transform, "Valley", Save(LandMesh("MenuValley", new Rect(-340f, 30f, 680f, 330f), 11f, ValleyHeight, 1.6f)), world).shadowCastingMode = ShadowCastingMode.Off;
         AddMountains(stage.transform, world);
@@ -333,21 +346,49 @@ internal static class MenuStageBuilder
         return material;
     }
 
-    internal static Mesh HikerMesh()
+    private static MenuHiker BuildHiker(Transform stage, string settings)
     {
-        List<Vector2> outline = Points(Outline), hole = Points(Hole);
-        if (Area(outline) < 0f) outline.Reverse(); // counterclockwise
-        if (Area(hole) > 0f) hole.Reverse();       // the other way around
-        List<Vector3> corners = new List<Vector3>();
-        Vector3 front = Vector3.back * (HikerThickness * 0.5f), back = -front;
-        foreach (Vector2[] t in Triangulate(Join(outline, hole)))
+        Material material = HikerMaterial();
+        MeshRenderer body = Add(stage, "Hiker", Save(PartMesh("MenuHiker", Body, new Vector2(BetweenFeet, 0f), new Vector2(66f, 325f), 15f, HikerThickness)), material);
+        body.transform.localPosition = Vector3.down * 0.015f; // so the feet never float above a slope
+        MenuHiker hiker = body.gameObject.AddComponent<MenuHiker>();
+        if (settings != null) EditorJsonUtility.FromJsonOverwrite(settings, hiker);
+
+        Transform Part(string name, Transform parent, Vector2 parentJoint, int[] shape, Vector2 joint, Vector2 disc, float radius, float thickness)
         {
-            // The camera looks at the side where z is lowest.
-            corners.Add((Vector3)t[0] + front); corners.Add((Vector3)t[2] + front); corners.Add((Vector3)t[1] + front);
-            corners.Add((Vector3)t[0] + back); corners.Add((Vector3)t[1] + back); corners.Add((Vector3)t[2] + back);
+            Transform part = Add(parent, name, Save(PartMesh("MenuHiker" + name, shape, joint, disc, radius, thickness)), material).transform;
+            part.localPosition = (joint - parentJoint) * (HikerHeight / LogoHeight);
+            return part;
         }
-        foreach (List<Vector2> edge in new[] { outline, hole })
+        // Each a little thinner than the last, so no two sides are in exactly the same place.
+        Vector2 feet = new Vector2(BetweenFeet, 0f);
+        hiker.leftShoulder = Part("LeftUpperArm", body.transform, feet, LeftUpperArm, LeftShoulder, LeftElbow, 13f, HikerThickness * 0.94f);
+        hiker.leftElbow = Part("LeftForearm", hiker.leftShoulder, LeftShoulder, LeftForearm, LeftElbow, LeftElbow, 0f, HikerThickness * 0.88f);
+        hiker.rightShoulder = Part("RightUpperArm", body.transform, feet, RightUpperArm, RightShoulder, RightElbow, 11.5f, HikerThickness * 0.94f);
+        hiker.rightElbow = Part("RightForearm", hiker.rightShoulder, RightShoulder, RightForearm, RightElbow, RightElbow, 0f, HikerThickness * 0.88f);
+        return hiker;
+    }
+
+    // A flat shape with some thickness that turns around 'joint', and a round piece to keep a bent joint smooth.
+    private static Mesh PartMesh(string name, int[] shape, Vector2 joint, Vector2 disc, float radius, float thickness)
+    {
+        List<Vector2> outline = new List<Vector2>(), round = new List<Vector2>();
+        for (int i = 0; i < shape.Length; i += 2) outline.Add(new Vector2(shape[i], shape[i + 1]));
+        for (int i = 0; i < 20 && radius > 0f; i++) round.Add(disc + radius * new Vector2(Mathf.Cos(i * Mathf.PI / 10f), Mathf.Sin(i * Mathf.PI / 10f)));
+
+        List<Vector3> corners = new List<Vector3>();
+        Vector3 front = Vector3.back * (thickness * 0.5f), back = -front;
+        foreach (List<Vector2> points in new[] { outline, round })
         {
+            if (points.Count == 0) continue;
+            List<Vector2> edge = points.Select(p => (p - joint) * (HikerHeight / LogoHeight)).ToList();
+            if (Area(edge) < 0f) edge.Reverse(); // counterclockwise
+            foreach (Vector2[] t in Triangulate(edge))
+            {
+                // The camera looks at the side where z is lowest.
+                corners.Add((Vector3)t[0] + front); corners.Add((Vector3)t[2] + front); corners.Add((Vector3)t[1] + front);
+                corners.Add((Vector3)t[0] + back); corners.Add((Vector3)t[1] + back); corners.Add((Vector3)t[2] + back);
+            }
             for (int i = 0; i < edge.Count; i++)
             {
                 Vector3 a = edge[i], b = edge[(i + 1) % edge.Count];
@@ -355,37 +396,11 @@ internal static class MenuStageBuilder
                 corners.Add(a + front); corners.Add(b + back); corners.Add(a + back);
             }
         }
-        return MakeMesh("MenuHiker", corners, null);
-    }
-
-    private static List<Vector2> Points(int[] numbers)
-    {
-        List<Vector2> points = new List<Vector2>();
-        for (int i = 0; i < numbers.Length; i += 2) points.Add(new Vector2(numbers[i] - BetweenFeet, numbers[i + 1]) * (HikerHeight / LogoHeight));
-        return points;
+        return MakeMesh(name, corners, null);
     }
 
     private static float Cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     private static float Area(List<Vector2> p) => p.Select((a, i) => a.x * p[(i + 1) % p.Count].y - p[(i + 1) % p.Count].x * a.y).Sum() * 0.5f;
-
-    // Makes one loop out of both, with a cut from the hole to the nearest corner of the outline.
-    private static List<Vector2> Join(List<Vector2> outline, List<Vector2> hole)
-    {
-        int from = 0, to = 0;
-        float nearest = float.MaxValue;
-        for (int o = 0; o < outline.Count; o++)
-        {
-            for (int h = 0; h < hole.Count; h++)
-            {
-                float away = (outline[o] - hole[h]).sqrMagnitude;
-                if (away < nearest) (nearest, from, to) = (away, o, h);
-            }
-        }
-        List<Vector2> loop = outline.Take(from + 1).ToList();
-        for (int i = 0; i <= hole.Count; i++) loop.Add(hole[(to + i) % hole.Count]);
-        loop.AddRange(outline.Skip(from));
-        return loop;
-    }
 
     // Cuts off one corner at a time.
     private static List<Vector2[]> Triangulate(List<Vector2> loop)

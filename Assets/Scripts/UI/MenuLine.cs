@@ -30,7 +30,8 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (EventSystem.current.currentSelectedGameObject == gameObject) EventSystem.current.SetSelectedGameObject(null);
+        EventSystem events = EventSystem.current; // already gone when the game stops
+        if (events != null && events.currentSelectedGameObject == gameObject) events.SetSelectedGameObject(null);
     }
 
     public void OnSelect(BaseEventData eventData) => chosen = true;

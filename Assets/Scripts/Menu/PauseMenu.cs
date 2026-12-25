@@ -1,11 +1,10 @@
-using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The Escape menu: Resume, Settings, Main Menu and Quit. The start menu uses the same Settings page. Lives on its own Canvas, which
+// The Escape menu: Resume, Settings, Main Menu and Quit. Lives on its own Canvas, which
 // Trailhead > Setup Pause Menu creates and wires. Escape opens it, steps back out of Settings,
 // and closes it again.
 public class PauseMenu : MonoBehaviour
@@ -32,7 +31,6 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("The scene with the start menu.")]
     public string startScene = "MainHikingScene";
 
-    private Action settingsClosed;  // only while the start menu has the Settings page open
     private bool leaving;
 
     private void Awake()
@@ -43,7 +41,7 @@ public class PauseMenu : MonoBehaviour
 
         resumeButton.onClick.AddListener(Resume);
         settingsButton.onClick.AddListener(() => ShowSettings(true));
-        settingsBackButton.onClick.AddListener(LeaveSettings);
+        settingsBackButton.onClick.AddListener(() => ShowSettings(false));
         mainMenuButton.onClick.AddListener(() => { if (!leaving) StartCoroutine(GoToStartMenu()); });
         quitButton.onClick.AddListener(QuitGame);
     }
@@ -60,12 +58,7 @@ public class PauseMenu : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.escapeKey.wasPressedThisFrame || KeyRow.IsListening) return;
 
-        if (leaving) return;
-        if (StartMenu.IsOpen)
-        {
-            if (settingsClosed != null) LeaveSettings();
-            return;
-        }
+        if (leaving || StartMenu.IsOpen) return;
 
         // The first Escape only closes the inventory.
         if (InventoryUI.IsOpen) InventoryUI.Current.Close();
@@ -98,28 +91,6 @@ public class PauseMenu : MonoBehaviour
     {
         mainPanel.SetActive(!show);
         settingsPanel.SetActive(show);
-    }
-
-    // For the start menu: only the Settings page, and 'closed' is called when the player leaves it.
-    public void OpenSettings(Action closed)
-    {
-        settingsClosed = closed;
-        menuRoot.SetActive(true);
-        ShowSettings(true);
-    }
-
-    private void LeaveSettings()
-    {
-        if (settingsClosed == null)
-        {
-            ShowSettings(false);
-            return;
-        }
-        PlayerPrefs.Save();
-        menuRoot.SetActive(false);
-        Action closed = settingsClosed;
-        settingsClosed = null;
-        closed();
     }
 
     // Saves, fades to black, and opens the scene again from the beginning.

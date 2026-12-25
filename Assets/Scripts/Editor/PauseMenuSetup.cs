@@ -42,7 +42,6 @@ public static class PauseMenuSetup
         menu.cameraController = camera;
         menu.saveSystem = saveSystem;
 
-        StartMenuSetup.Connect(menu);
         PickupSaveIds.AssignIds(player.gameObject.scene);
         EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
         Debug.Log("[Pause Menu] Pause menu and saving are ready. Save the scene to keep them.");
@@ -96,14 +95,14 @@ public static class PauseMenuSetup
     }
 
     // A board of planks with its title on a sign that hangs above it on two ropes. 'page' is the board.
-    internal static GameObject MakePanel(string name, Transform parent, string title, int height, out Transform page, int signWidth = 500)
+    internal static GameObject MakePanel(string name, Transform parent, string title, int height, out Transform page)
     {
         RectTransform panel = UIBuilder.MakeRect(name, parent);
         panel.sizeDelta = new Vector2(PanelWidth, SignHeight + SignGap + height);
         foreach (int side in new[] { -1, 1 }) UIBuilder.MakeRope(panel, side * 170f, SignHeight - 12f, SignGap + 30f);
         RectTransform board = UIBuilder.MakeBoard("Board", panel, PanelWidth, height);
         UIBuilder.PlaceFromTop(board, SignHeight + SignGap, PanelWidth, height);
-        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Sign", panel, title, signWidth, SignHeight, 50), 0f, signWidth, SignHeight);
+        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Sign", panel, title, 500, SignHeight, 50), 0f, 500f, SignHeight);
         page = board;
         return panel.gameObject;
     }

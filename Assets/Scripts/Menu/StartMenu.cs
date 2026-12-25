@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The start menu: the title and a few lines of text, with the hiker on the hill of MenuStage behind it, filmed
-// by the player's own camera. Until the player chooses something, the hike itself stands still: no clock, rain, saving or
+// by the player's own camera. Settings and HIXZ Story are text in the sky, where the hiker points. Until the player chooses something, the hike itself stands still: no clock, rain, saving or
 // player sounds. Lives in the day scene only, so it never shows between the summit and the night.
 // Trailhead > Setup Start Menu makes it, and Trailhead > Show Start Menu In Editor turns it off for testing.
 [DefaultExecutionOrder(-100)] // before everything that asks whether it is open
@@ -28,6 +28,12 @@ public class StartMenu : MonoBehaviour
     [Header("HIXZ Story page")]
     [TextArea(3, 14)] public string story = "The HIXZ story is coming soon.";
 
+    [Header("Opening Settings and HIXZ Story")]
+    [Tooltip("Seconds until the camera has arrived. How far it zooms is set on the Stage object.")]
+    [Range(0.3f, 3f)] public float zoomSeconds = 0.9f;
+    [Tooltip("Seconds for text to appear or disappear.")]
+    [Range(0.05f, 1f)] public float textFade = 0.22f;
+
     [Header("Fading")]
     public float fadeIn = 1.6f;
     public float fadeOut = 0.8f, fadeIntoGame = 1.4f;
@@ -36,7 +42,6 @@ public class StartMenu : MonoBehaviour
     public PlayerMovement player;
     public CameraController cameraController;
     public SaveSystem saveSystem;
-    public PauseMenu pauseMenu;
     public MenuMusic music;
     public DayNightCycle dayNight;
     public Rain rain;
@@ -46,12 +51,15 @@ public class StartMenu : MonoBehaviour
     [Header("Parts")]
     public Canvas canvas;
     public Image pictureImage;
-    [Tooltip("Everything that disappears while another page is open.")]
-    public GameObject lines;
-    public GameObject confirm, storyPage;
+    [Tooltip("The dark left side.")]
+    public Image shade;
+    [Tooltip("The pages, of which one is shown at a time.")]
+    public CanvasGroup lines;
+    public CanvasGroup confirm, settingsPage, storyPage;
+    public Selectable firstSetting;
     public Text storyText;
     public Image black;
-    public Button continueButton, newButton, settingsButton, storyButton, quitButton, startOverButton, keepButton, storyBackButton;
+    public Button continueButton, newButton, settingsButton, storyButton, quitButton, startOverButton, keepButton, settingsBackButton, storyBackButton;
     [Tooltip("What moves up when there is no hike to continue.")]
     public RectTransform otherButtons;
     public float buttonStep = 96f;
@@ -63,6 +71,8 @@ public class StartMenu : MonoBehaviour
     private Vector3 startPosition, eyePosition;
     private Quaternion startRotation;
     private bool busy;
+    private CanvasGroup page;
+    private float zoomSpeed, shadeAlpha;
 
     // Where the player waits: a sheltered spot in the forest, for the sound of birds and leaves.
     private static readonly Vector3 WaitingPlace = new Vector3(-46f, 4.46f, 24f);
@@ -112,16 +122,14 @@ public class StartMenu : MonoBehaviour
         keepButton.onClick.AddListener(() => Open(lines));
         storyText.text = story;
         storyButton.onClick.AddListener(() => Open(storyPage));
-        storyBackButton.onClick.AddListener(() => Open(lines));
-        settingsButton.onClick.AddListener(() =>
-        {
-            if (busy) return;
-            Open(null);
-            pauseMenu.OpenSettings(() => Open(lines));
-        });
+        settingsButton.onClick.AddListener(() => Open(settingsPage));
+        foreach (Button back in new[] { settingsBackButton, storyBackButton }) back.onClick.AddListener(() => Open(lines));
         quitButton.onClick.AddListener(PauseMenu.QuitGame);
 
+        shadeAlpha = shade.color.a;
+        foreach (CanvasGroup one in Pages) one.alpha = one == lines ? 1f : 0f;
         Open(lines);
+        ShowPages(0f);
         music.Begin();
         pictureImage.gameObject.SetActive(picture != null);
         if (picture != null)
@@ -150,16 +158,18 @@ public class StartMenu : MonoBehaviour
     {
         if (!IsOpen) return;
         MeasureText();
+        MoveToPage();
+        EventSystem.current.sendNavigationEvents = !KeyRow.IsListening; // or the new key would also choose another line
         Keyboard keys = Keyboard.current;
-        if (keys == null || busy) return;
-        if (keys.escapeKey.wasPressedThisFrame && (confirm.activeSelf || storyPage.activeSelf)) Open(lines);
+        if (keys == null || busy || KeyRow.IsListening) return;
+        if (keys.escapeKey.wasPressedThisFrame && page != lines) Open(lines);
 
         // The first press of an arrow key chooses the first line; after that Unity moves the choice.
         GameObject chosen = EventSystem.current.currentSelectedGameObject;
         if (chosen != null && chosen.activeInHierarchy) return;
         if (!keys.downArrowKey.wasPressedThisFrame && !keys.upArrowKey.wasPressedThisFrame && !keys.sKey.wasPressedThisFrame && !keys.wKey.wasPressedThisFrame) return;
-        Button first = confirm.activeSelf ? keepButton : storyPage.activeSelf ? storyBackButton : lines.activeSelf ? newButton : null;
-        if (first != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
+        Selectable first = page == confirm ? keepButton : page == storyPage ? storyBackButton : page == settingsPage ? firstSetting : newButton;
+        EventSystem.current.SetSelectedGameObject(first.gameObject);
     }
 
     // The hiker stays to the right of the widest line, on every screen.
@@ -167,12 +177,45 @@ public class StartMenu : MonoBehaviour
     {
         RectTransform widest = (RectTransform)continueButton.transform;
         stage.TextEdge = widest.TransformPoint(widest.rect.max).x / Screen.width;
+
+        float canvasWidth = ((RectTransform)canvas.transform).rect.width;
+        foreach (CanvasGroup one in new[] { settingsPage, storyPage })
+        {
+            RectTransform rect = (RectTransform)one.transform;
+            stage.PageWidth = rect.rect.width;
+            rect.anchoredPosition = new Vector2(stage.PageLeft(rect.rect.width, canvasWidth), rect.anchoredPosition.y);
+        }
     }
 
-    private void Open(GameObject page)
+    private CanvasGroup[] Pages => new[] { lines, confirm, settingsPage, storyPage };
+    private bool InTheSky => page == settingsPage || page == storyPage;
+
+    // The camera, the hiker and the text can all turn around at any moment, so clicking fast is fine.
+    private void MoveToPage()
+    {
+        stage.Zoom = Mathf.SmoothDamp(stage.Zoom, InTheSky ? 1f : 0f, ref zoomSpeed, zoomSeconds * 0.28f);
+        stage.hiker.Pointing = InTheSky;
+        shade.color = HixzStyle.Fade(shade.color, shadeAlpha * (1f - 0.75f * Mathf.Clamp01(stage.Zoom)));
+        ShowPages(Time.deltaTime / textFade);
+    }
+
+    // The old text goes first, and the new text comes when the camera is almost there.
+    private void ShowPages(float step)
+    {
+        foreach (CanvasGroup one in Pages)
+        {
+            bool show = one == page && (InTheSky ? stage.Zoom > 0.6f : stage.Zoom < 0.4f);
+            one.alpha = Mathf.MoveTowards(one.alpha, show ? 1f : 0f, step);
+            one.blocksRaycasts = one == page && one.alpha > 0.3f;
+            one.gameObject.SetActive(one == page || one.alpha > 0f);
+        }
+    }
+
+    private void Open(CanvasGroup next)
     {
         if (busy) return;
-        foreach (GameObject one in new[] { lines, confirm, storyPage }) one.SetActive(one == page);
+        if (page == settingsPage) PlayerPrefs.Save();
+        page = next;
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 

@@ -2,9 +2,10 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The building blocks of what is on screen, except for the menus of plain letters (TextMenu), in the style of a hand-made trail sign: boards of wooden
-// planks, titles carved in a light plank that hangs on ropes, and buttons that are planks too, which get a
-// coat of HIXZ green under the mouse. Archivo Black for titles, Inter for the rest.
+// The building blocks of what is on screen, in the style of a hand-made trail sign: boards of wooden planks,
+// titles carved in a light plank that hangs on ropes, and buttons that are planks too, which get a coat of
+// HIXZ green under the mouse. Archivo Black for titles, Inter for the rest. The start menu and the Escape
+// menu are plain letters instead: see TextMenu.
 // The colors are in HixzStyle and the wood is drawn by WoodArt. All setup tools use this, so a change here
 // reaches every menu once the tools have run again.
 internal static class UIBuilder

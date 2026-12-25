@@ -135,6 +135,8 @@ public class PlayerMovement : MonoBehaviour
         float distanceToColliderBottom = col != null ? col.bounds.extents.y : 0.5f;
         float groundCheckDistance = distanceToColliderBottom + groundCheckBuffer;
         IsGrounded = Physics.Raycast(transform.position, Vector3.down, groundCheckDistance);
+        bool onSteepTrail = IsOnSteepTrail(out Vector3 slope);
+        if (onSteepTrail) IsGrounded = true;
 
         // --- Read movement input ---
         // Keyboard.current gives you the currently active keyboard device.
@@ -211,6 +213,12 @@ public class PlayerMovement : MonoBehaviour
         // We preserve the current Y velocity so gravity (and jumping) still work normally.
         float upward = rb.linearVelocity.y;
         if (isMoving && upward < StepSpeed && IsAtTrailStep(moveInput.normalized)) upward = StepSpeed;
+
+        // Walk up along a steep part of the trail instead of pushing into it, and don't fly off at the top of it.
+        float climb = onSteepTrail ? -(slope.x * velocity.x + slope.z * velocity.z) / slope.y : 0f;
+        if (climb > 0f) upward = Mathf.Max(upward, climb);
+        else if (wasClimbing) upward = Mathf.Min(upward, 0.5f);
+        wasClimbing = climb > 0f;
         rb.linearVelocity = new Vector3(velocity.x, upward, velocity.z);
 
         // --- Jump ---
@@ -220,12 +228,29 @@ public class PlayerMovement : MonoBehaviour
             // ForceMode.Impulse applies an instant change in velocity, ignoring mass-over-time —
             // exactly what you want for a snappy jump.
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            wasClimbing = false;
             Jumped?.Invoke();
         }
 
         // Always clear the request after this physics step, whether or not the jump happened,
         // so holding Space doesn't cause repeated jumps every step you're grounded.
         jumpRequested = false;
+    }
+
+    // True from the step the player walks up a steep part of the trail until the step after it.
+    private bool wasClimbing;
+
+    // True when the feet are on a part of the trail of about 37 to 60 degrees. There the player's round bottom touches the
+    // slope sideways, so the ground check above misses it, and friction can hold the player still.
+    private bool IsOnSteepTrail(out Vector3 normal)
+    {
+        normal = Vector3.up;
+        if (col == null) return false;
+        Vector3 size = col.bounds.extents;
+        if (!Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, size.y + size.x + groundCheckBuffer)) return false;
+        normal = hit.normal;
+        if (normal.y > 0.8f || normal.y < 0.5f || !IsTrail(hit)) return false;
+        return hit.distance <= size.y - size.x + size.x / normal.y + groundCheckBuffer;
     }
 
     private const float StepHeight = 1.05f, StepSpeed = 3f;

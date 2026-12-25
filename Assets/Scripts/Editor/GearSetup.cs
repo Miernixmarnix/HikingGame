@@ -238,7 +238,8 @@ public static class GearSetup
     private static GameObject KnifePrefab() => GetOrCreatePrefab("PocketKnife_A", "SM_PocketKnife_A", root =>
     {
         BoxCollider box = root.AddComponent<BoxCollider>();
-        box.size = new Vector3(0.49f, 0.086f, 0.064f);
+        box.center = new Vector3(-0.004f, -0.012f, 0f);
+        box.size = new Vector3(0.51f, 0.076f, 0.068f);   // thicker than the knife: the path you see lies 3 cm above the path you walk on
 
         ThrowableItem item = AddThrowable(root, 0.3f, 0.6f);
         item.itemName = "pocket knife";
@@ -306,10 +307,21 @@ public static class GearSetup
         return saved;
     }
 
-    // Photographs the prefab for its inventory slot, once.
-    private static GameObject WithIcon(GameObject prefab, Vector3 angles, float brightness = 1f)
+    // After the model of one of these has changed.
+    [MenuItem("Trailhead/Remake Lighter And Knife Icons")]
+    public static void RemakeIcons()
     {
-        if (prefab.GetComponent<ThrowableItem>().icon != null) return prefab;
+        WithIcon(LoadPrefab("Lighter_A"), LighterIconAngles, 1f, true);
+        WithIcon(LoadPrefab("PocketKnife_A"), KnifeIconAngles, 1f, true);
+        Debug.Log("[Gear] The lighter and the knife have new pictures in the hotbar and the backpack.");
+    }
+
+    private static readonly Vector3 LighterIconAngles = new Vector3(-12f, 25f, -8f), KnifeIconAngles = new Vector3(0f, 0f, 40f);
+
+    // Photographs the prefab for its inventory slot, once.
+    private static GameObject WithIcon(GameObject prefab, Vector3 angles, float brightness = 1f, bool again = false)
+    {
+        if (prefab.GetComponent<ThrowableItem>().icon != null && !again) return prefab;
 
         KitPrefabBuilder.EnsureFolderExists(IconFolder);
         string path = $"{IconFolder}/{prefab.name}.png";
@@ -334,14 +346,25 @@ public static class GearSetup
     {
         PreviewRenderUtility studio = new PreviewRenderUtility();
         GameObject model = new GameObject("Model");
-        MeshFilter source = prefab.GetComponentInChildren<MeshFilter>();
-        model.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
-        MeshRenderer renderer = model.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(KitPrefabBuilder.MaterialPath);
+        List<Material> paints = new List<Material>();
+        foreach (MeshRenderer source in prefab.GetComponentsInChildren<MeshRenderer>())
+        {
+            // Every visible part with its own picture on it, but without its glow.
+            GameObject part = new GameObject(source.name);
+            part.transform.SetParent(model.transform, false);
+            part.transform.localPosition = prefab.transform.InverseTransformPoint(source.transform.position);
+            part.transform.localRotation = Quaternion.Inverse(prefab.transform.rotation) * source.transform.rotation;
+            part.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+            Material paint = new Material(AssetDatabase.LoadAssetAtPath<Material>(KitPrefabBuilder.MaterialPath));
+            paint.SetTexture("_BaseMap", source.sharedMaterial.GetTexture("_BaseMap"));
+            part.AddComponent<MeshRenderer>().sharedMaterial = paint;
+            paints.Add(paint);
+        }
         model.transform.rotation = Quaternion.Euler(angles);
         studio.AddSingleGO(model);
 
-        Bounds bounds = renderer.bounds;
+        Bounds bounds = model.GetComponentInChildren<MeshRenderer>().bounds;
+        foreach (MeshRenderer part in model.GetComponentsInChildren<MeshRenderer>()) bounds.Encapsulate(part.bounds);
         studio.camera.orthographic = true;
         studio.camera.orthographicSize = Mathf.Max(bounds.extents.x, bounds.extents.y) * 1.12f;
         studio.camera.transform.position = bounds.center + Vector3.back * 10f;
@@ -365,6 +388,7 @@ public static class GearSetup
         byte[] png = icon.EncodeToPNG();
         Object.DestroyImmediate(icon);
         studio.Cleanup();
+        foreach (Material paint in paints) Object.DestroyImmediate(paint);
         return png;
     }
 
@@ -414,7 +438,7 @@ public static class GearSetup
     {
         GameObject backpackPrefab = BackpackPrefab();
         GameObject stickPrefab = WithIcon(StickPrefab(), new Vector3(0f, 0f, -45f), 1.6f), conePrefab = WithIcon(ConePrefab(), new Vector3(-15f, 20f, 0f), 1.8f);
-        GameObject lighterPrefab = WithIcon(LighterPrefab(), new Vector3(-12f, 25f, -8f)), knifePrefab = WithIcon(KnifePrefab(), new Vector3(0f, 0f, 40f));
+        GameObject lighterPrefab = WithIcon(LighterPrefab(), LighterIconAngles), knifePrefab = WithIcon(KnifePrefab(), KnifeIconAngles);
         foreach (string name in SaveIds.Keys) GiveSaveId(name);
         ChangePrefab("PocketKnife_A", AddKnifeGlow);
         ChangePrefab("PineCone_Big", root => root.GetComponent<ThrowableItem>().stackable = true);
@@ -491,7 +515,7 @@ public static class GearSetup
         GameObject item = knife != null ? knife.gameObject : (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         if (knife == null) Undo.RegisterCreatedObjectUndo(item, "Setup Gear");
         else Undo.RecordObject(item.transform, "Setup Gear");
-        item.transform.position = hit.point + hit.normal * 0.034f;
+        item.transform.position = hit.point + hit.normal * 0.021f;
         item.transform.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, player.eulerAngles.y - 20f, 0f) * Quaternion.Euler(90f, 0f, 0f);
         ThrowableItem settings = item.GetComponent<ThrowableItem>();
         settings.startsStuck = true;
@@ -515,21 +539,33 @@ public static class GearSetup
 
     private const float KnifeLogLength = 1.8f;
 
+    // Its own picture, with wood grain and metal, instead of the colors that everything else shares.
+    private static Material KnifeMaterial()
+    {
+        Material material = GlowMaterial(KnifeMaterialPath, Color.black);
+        Texture2D picture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/T_PocketKnife.png");
+        if (material.GetTexture("_BaseMap") == picture) return material;
+        material.SetTexture("_BaseMap", picture);
+        material.SetTexture("_EmissionMap", picture);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
     // The knife glows softly until it is picked up for the first time.
     private static void AddKnifeGlow(GameObject root)
     {
-        root.GetComponentInChildren<MeshRenderer>().sharedMaterial = GlowMaterial(KnifeMaterialPath, Color.black);
+        root.GetComponentInChildren<MeshRenderer>().sharedMaterial = KnifeMaterial();
         if (root.GetComponent<ItemGlow>() != null) return;
         Light light = new GameObject("Glow").AddComponent<Light>();
         light.transform.SetParent(root.transform, false);
         light.type = LightType.Point;
         light.color = new Color(1f, 0.72f, 0.4f);
-        light.intensity = 1.1f;
+        light.intensity = 0.55f;
         light.range = 2.6f;
         ItemGlow glow = root.AddComponent<ItemGlow>();
         glow.glow = light;
         glow.onlyUntilTaken = true;
-        glow.shine = new Color(0.75f, 0.5f, 0.26f);
+        glow.height = 0.6f; // close by, the light would burn its colors away
     }
 
     // The three pink boxes with a floating E and a light. Only those: any other Pickup stays.
@@ -635,36 +671,47 @@ public static class GearSetup
         screen.dragIcon.rectTransform.sizeDelta = new Vector2(100f, 100f);
         screen.dragIcon.preserveAspect = true;
         screen.dragIcon.gameObject.SetActive(false);
-        foreach (GameObject made in new[] { prompts.card.gameObject, prompts.chargeBar, screen.message.gameObject, screen.hotbar, screen.panel, screen.dragIcon.gameObject }) Undo.RegisterCreatedObjectUndo(made, "Setup Gear");
+        foreach (GameObject made in new[] { prompts.line.gameObject, prompts.chargeBar.gameObject, screen.message.gameObject, screen.hotbar, screen.panel, screen.dragIcon.gameObject }) Undo.RegisterCreatedObjectUndo(made, "Setup Gear");
         EditorUtility.SetDirty(prompts);
     }
 
-    // InteractionUI places the pieces next to each other and makes the plank as wide as they need.
+    // InteractionUI puts the key and the text next to each other.
     private static void BuildPrompts(InteractionUI prompts)
     {
-        Image card = UIBuilder.MakeWidePlank("Prompt", prompts.transform, HixzStyle.BoardWood, 44);
-        card.rectTransform.anchoredPosition = new Vector2(0f, -112f);
-        prompts.card = card.rectTransform;
-        prompts.key = UIBuilder.MakeKey("Key", card.transform, "E", 30, 30, 18);
-        UIBuilder.PlaceFromLeft(prompts.key, 0f, 30f, 30f);
-        prompts.prompt = UIBuilder.MakeText("Text", card.transform, "", 21, FontStyle.Bold, TextAnchor.MiddleLeft);
-        UIBuilder.AddShadow(prompts.prompt, 0.45f, 1.5f);
-        UIBuilder.PlaceFromLeft(prompts.prompt.rectTransform, 0f, 0f, 44f);
-        card.gameObject.SetActive(false);
+        prompts.line = MakeGroup("Prompt", prompts.transform);
+        ((RectTransform)prompts.line.transform).anchoredPosition = new Vector2(0f, -112f);
+        prompts.key = UIBuilder.MakePlainText("Key", prompts.line.transform, "E", 24, true, TextAnchor.MiddleLeft);
+        prompts.prompt = UIBuilder.MakePlainText("Text", prompts.line.transform, "", 24, false, TextAnchor.MiddleLeft);
+        foreach (Text text in new[] { prompts.key, prompts.prompt })
+        {
+            text.rectTransform.pivot = new Vector2(0f, 0.5f);
+            text.rectTransform.sizeDelta = new Vector2(0f, 32f);
+        }
 
-        const int height = 16;
-        Image bar = UIBuilder.MakeGroove("ThrowCharge", prompts.transform, HixzStyle.Groove, height);
-        bar.rectTransform.sizeDelta = new Vector2(200f, height);
-        bar.rectTransform.anchoredPosition = new Vector2(0f, -60f);
-        RectTransform room = UIBuilder.MakeRect("Room", bar.transform);
-        UIBuilder.Stretch(room);
-        room.offsetMin = Vector2.one * 3f;
-        room.offsetMax = -Vector2.one * 3f;
-        Image fill = UIBuilder.MakeGroove("Fill", room, HixzStyle.TrailGreen, height - 6);
-        UIBuilder.Stretch(fill.rectTransform);
-        prompts.chargeBar = bar.gameObject;
-        prompts.chargeFill = fill.rectTransform;
-        bar.gameObject.SetActive(false);
+        // White on a see-through line, with a soft shadow so it can be seen on snow.
+        Vector2 size = new Vector2(170f, 6f);
+        prompts.chargeBar = MakeGroup("ThrowCharge", prompts.transform);
+        ((RectTransform)prompts.chargeBar.transform).anchoredPosition = new Vector2(0f, -48f);
+        MakeBar("Shadow", prompts.chargeBar.transform, size, new Color(0f, 0f, 0f, 0.22f)).softness = 5f;
+        MakeBar("Line", prompts.chargeBar.transform, size, new Color(1f, 1f, 1f, 0.3f));
+        prompts.chargeFill = MakeBar("Fill", prompts.chargeBar.transform, size, Color.white);
+    }
+
+    private static CanvasGroup MakeGroup(string name, Transform parent)
+    {
+        CanvasGroup group = UIBuilder.MakeRect(name, parent).gameObject.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = group.interactable = false;
+        ((RectTransform)group.transform).sizeDelta = Vector2.zero;
+        return group;
+    }
+
+    private static RoundBar MakeBar(string name, Transform parent, Vector2 size, Color color)
+    {
+        RoundBar bar = UIBuilder.MakeRect(name, parent).gameObject.AddComponent<RoundBar>();
+        bar.rectTransform.sizeDelta = size;
+        bar.color = color;
+        bar.raycastTarget = false;
+        return bar;
     }
 
     // Just above the hotbar, below everything the player can hold.
@@ -786,31 +833,23 @@ public static class GearSetup
         return ui;
     }
 
-    private static RectTransform BuildMessage(Transform parent)
+    private static CanvasGroup BuildMessage(Transform parent)
     {
-        const int height = 56;
-        Image box = UIBuilder.MakeWidePlank("OpenInventoryMessage", parent, HixzStyle.BoardWood, height);
-        RectTransform rect = box.rectTransform;
+        CanvasGroup message = MakeGroup("OpenInventoryMessage", parent);
+        RectTransform rect = (RectTransform)message.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
         rect.anchoredPosition = MessagePosition;
 
-        float left = 24f;
-        Text Word(string text)
+        const float gap = 9f, height = 36f;
+        float left = 0f;
+        foreach ((string word, bool key) in new[] { ("Press", false), ("TAB", true), ("to open your backpack", false) })
         {
-            Text word = UIBuilder.MakeText(text, rect, text, 25, FontStyle.Bold, TextAnchor.MiddleLeft);
-            UIBuilder.AddShadow(word, 0.45f, 1.5f);
-            UIBuilder.PlaceFromLeft(word.rectTransform, left, word.preferredWidth, height);
-            left += word.preferredWidth + 12f;
-            return word;
+            Text text = UIBuilder.MakePlainText(word, rect, word, 26, key, TextAnchor.MiddleLeft);
+            UIBuilder.PlaceFromLeft(text.rectTransform, left, text.preferredWidth, height);
+            left += text.preferredWidth + gap;
         }
-        Word("Press");
-        UIBuilder.PlaceFromLeft(UIBuilder.MakeKey("Key", rect, "TAB", 66, 36, 19), left, 66f, 36f);
-        left += 66f + 12f;
-        Word("to open your backpack");
-        rect.sizeDelta = new Vector2(left + 12f, height);
-
-        box.gameObject.SetActive(false);
-        return rect;
+        rect.sizeDelta = new Vector2(left - gap, height);
+        return message;
     }
 
     private static void BuildPanel(InventoryUI screen)

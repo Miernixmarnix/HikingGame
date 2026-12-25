@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // The inventory screen and the hotbar. Tab opens and closes the screen once the player wears the
-// backpack, and until they have done that once, a small message at the bottom left tells them so.
+// backpack, and until they have done that once, a line of text at the bottom left tells them so.
 // While the screen is open, items can be dragged from slot to slot with the mouse.
 // Trailhead > Setup Backpack And Items creates and wires it.
 public class InventoryUI : MonoBehaviour
@@ -18,8 +18,10 @@ public class InventoryUI : MonoBehaviour
     [Tooltip("The inventory screen itself.")]
     public GameObject panel;
 
-    [Tooltip("The message at the bottom left.")]
-    public RectTransform message;
+    [Tooltip("The line of text at the bottom left.")]
+    public CanvasGroup message;
+    [Tooltip("Seconds in which it fades in and out.")]
+    public float messageFade = 0.6f;
 
     [Header("Slots")]
     [Tooltip("The hotbar slots first, then those of the backpack.")]
@@ -35,19 +37,14 @@ public class InventoryUI : MonoBehaviour
     [Tooltip("Follows the mouse while an item is dragged.")]
     public Image dragIcon;
 
-    private const float SlideTime = 0.45f;
-
-    private Vector2 messagePosition;
-    private float messageTime;
     private bool slotsChanged = true;
     private int dragged = -1, hovered = -1;
 
     private void Awake()
     {
         Current = this;
-        messagePosition = message.anchoredPosition;
         panel.SetActive(false);
-        message.gameObject.SetActive(false);
+        message.alpha = 0f;
         hotbar.SetActive(false);
         dragIcon.gameObject.SetActive(false);
         inventory.Changed += OnInventoryChanged;
@@ -72,7 +69,8 @@ public class InventoryUI : MonoBehaviour
             else Open();
         }
 
-        ShowMessage(available && !inventory.HasOpenedInventory);
+        bool explain = available && !inventory.HasOpenedInventory && !PauseMenu.IsPaused;
+        message.alpha = Mathf.MoveTowards(message.alpha, explain ? 1f : 0f, Time.unscaledDeltaTime / messageFade);
         hotbar.SetActive(available && !IsOpen);
         if (IsOpen && !PauseMenu.IsPaused) DragItems();
         if (slotsChanged) ShowSlots();
@@ -143,20 +141,5 @@ public class InventoryUI : MonoBehaviour
         ShowHover(-1);
         panel.SetActive(false);
         cameraController.SetCursorLocked(true);
-    }
-
-    // Slides in from the left.
-    private void ShowMessage(bool show)
-    {
-        if (message.gameObject.activeSelf != show)
-        {
-            message.gameObject.SetActive(show);
-            messageTime = 0f;
-        }
-        if (!show) return;
-
-        messageTime += Time.deltaTime;
-        float t = Mathf.SmoothStep(0f, 1f, messageTime / SlideTime);
-        message.anchoredPosition = messagePosition + Vector2.left * ((1f - t) * (message.rect.width + messagePosition.x));
     }
 }

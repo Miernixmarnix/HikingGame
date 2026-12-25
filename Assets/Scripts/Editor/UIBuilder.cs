@@ -31,6 +31,23 @@ internal static class UIBuilder
         return text;
     }
 
+    // What is on screen while playing: plain and white, with a thin dark edge so it can be read on snow too.
+    internal static Text MakePlainText(string name, Transform parent, string content, int size, bool bold, TextAnchor alignment)
+    {
+        Text text = MakeText(name, parent, content, size, bold ? FontStyle.Bold : FontStyle.Normal, alignment);
+        MakePlain(text);
+        return text;
+    }
+
+    internal static void MakePlain(Text text)
+    {
+        text.color = Color.white;
+        foreach (Shadow old in text.GetComponents<Shadow>()) Undo.DestroyObjectImmediate(old);
+        Outline edge = text.gameObject.AddComponent<Outline>();
+        edge.effectColor = new Color(0f, 0f, 0f, 0.5f);
+        edge.effectDistance = Vector2.one;
+    }
+
     internal static void SetBodyFont(Text text, bool bold)
     {
         text.font = LoadFont(bold ? "Inter-Bold" : "Inter-Regular");
@@ -66,16 +83,6 @@ internal static class UIBuilder
         Image plank = MakeImage(name, parent, color);
         plank.sprite = WoodArt.Plank(width, height, number, arrow);
         plank.rectTransform.sizeDelta = new Vector2(width, height);
-        return plank;
-    }
-
-    // One plank that can be made as wide as its text.
-    internal static Image MakeWidePlank(string name, Transform parent, Color color, int height)
-    {
-        Image plank = MakeImage(name, parent, color);
-        plank.sprite = WoodArt.WidePlank(height);
-        plank.type = Image.Type.Sliced;
-        plank.rectTransform.sizeDelta = new Vector2(200f, height);
         return plank;
     }
 
@@ -137,26 +144,6 @@ internal static class UIBuilder
             leaf.rectTransform.localScale = new Vector3(side, 1f, 1f);
         }
         return sign.rectTransform;
-    }
-
-    // A key of the keyboard: a small light block of wood.
-    internal static RectTransform MakeKey(string name, Transform parent, string label, int width, int height, int size)
-    {
-        Image key = MakePlank(name, parent, HixzStyle.LightWood, width, height, 2);
-        Text text = MakeText("Label", key.transform, label, size, FontStyle.Bold, TextAnchor.MiddleCenter);
-        text.color = HixzStyle.Forest;
-        Stretch(text.rectTransform);
-        return key.rectTransform;
-    }
-
-    // ---- Slots ----
-
-    internal static Image MakeGroove(string name, Transform parent, Color color, int height)
-    {
-        Image groove = MakeImage(name, parent, color);
-        groove.sprite = WoodArt.Groove(height);
-        groove.type = Image.Type.Sliced;
-        return groove;
     }
 
     // ---- Basics ----

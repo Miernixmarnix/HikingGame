@@ -145,31 +145,38 @@ public static class HudSetup
         ui.doneSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Items/Objective Done.wav");
         if (ui.row != null) Undo.DestroyObjectImmediate(ui.row.gameObject);
 
-        Image board = UIBuilder.MakeWidePlank("Row", area, HixzStyle.BoardWood, 42);
-        RectTransform rect = board.rectTransform;
+        // Lined up on the right with the counter above it; ObjectiveRow puts the mark in front of the text.
+        RectTransform rect = UIBuilder.MakeRect("Row", area);
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(340f, 42f);
+        rect.sizeDelta = new Vector2(300f, 30f);
 
-        ObjectiveRow row = board.gameObject.AddComponent<ObjectiveRow>();
-        row.group = board.gameObject.AddComponent<CanvasGroup>();
+        ObjectiveRow row = rect.gameObject.AddComponent<ObjectiveRow>();
+        row.group = rect.gameObject.AddComponent<CanvasGroup>();
         row.group.blocksRaycasts = row.group.interactable = false;
-        row.spacing = 48f;
+        row.spacing = 36f;
 
-        row.box = UIBuilder.MakeGroove("Box", rect, HixzStyle.Groove, 24);
-        UIBuilder.PlaceFromLeft(row.box.rectTransform, 13f, 24f, 24f);
-        row.tick = UIBuilder.MakeImage("Tick", row.box.transform, HixzStyle.TrailGreen);
-        row.tick.sprite = TickSprite();
-        row.tick.rectTransform.sizeDelta = new Vector2(27f, 27f);
-
-        row.label = UIBuilder.MakeText("Text", rect, "Objective", 20, FontStyle.Bold, TextAnchor.MiddleLeft);
-        UIBuilder.AddShadow(row.label, 0.45f, 1.5f);
+        row.label = UIBuilder.MakePlainText("Text", rect, "Objective", 22, false, TextAnchor.MiddleRight);
         UIBuilder.Stretch(row.label.rectTransform);
-        row.label.rectTransform.offsetMin = new Vector2(47f, 0f);
 
-        row.line = UIBuilder.MakeImage("Line", rect, HixzStyle.MutedText);
-        UIBuilder.PlaceFromLeft(row.line.rectTransform, 47f, 0f, 2f);
-        board.gameObject.SetActive(false);
+        // A thin ring with a tick in it that comes out a little at the top right.
+        row.mark = UIBuilder.MakeImage("Mark", rect, Color.white);
+        row.mark.sprite = DrawSprite("ObjectiveMark", 22, 0f, p => EdgedLine(Mathf.Abs(p.magnitude - 8f), 0.9f), 0f);
+        row.mark.rectTransform.anchorMin = row.mark.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        row.mark.rectTransform.sizeDelta = Vector2.one * 22f;
+        row.tick = UIBuilder.MakeImage("Tick", row.mark.transform, Color.white);
+        row.tick.sprite = DrawSprite("ObjectiveTick", 26, 0f, p =>
+        {
+            Vector2 a = new Vector2(-4.5f, 0.5f), b = new Vector2(-1f, -3.5f), c = new Vector2(8f, 8f);
+            return EdgedLine(Mathf.Min(ToLine(p, a, b), ToLine(p, b, c)), 1.5f);
+        }, 0f);
+        row.tick.rectTransform.sizeDelta = Vector2.one * 26f;
+
+        row.line = UIBuilder.MakeImage("Line", rect, Color.white);
+        row.line.rectTransform.anchorMin = row.line.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        row.line.rectTransform.pivot = new Vector2(0f, 0.5f);
+        row.line.rectTransform.sizeDelta = new Vector2(0f, 2f);
+        rect.gameObject.SetActive(false);
         ui.row = row;
         EditorUtility.SetDirty(ui);
     }
@@ -180,12 +187,13 @@ public static class HudSetup
         return new Objectives.Objective { id = id, text = text, goal = Objectives.Goal.CarriesItem, item = item };
     }
 
-    // A thick tick with round ends.
-    private static Sprite TickSprite() => DrawSprite("Tick", 40, 0f, p =>
+    // A white line with a dark edge like the one of the text, for DrawSprite.
+    private static Vector2 EdgedLine(float distance, float half)
     {
-        Vector2 a = new Vector2(-11f, 0f), b = new Vector2(-3.5f, -8f), c = new Vector2(12f, 9.5f);
-        return new Vector2(1f, 3.4f - Mathf.Min(ToLine(p, a, b), ToLine(p, b, c)));
-    });
+        float white = Mathf.Clamp01((half - distance) * Sharpness + 0.5f), edge = 0.65f * Mathf.Clamp01((half + 1f - distance) * Sharpness + 0.5f);
+        float alpha = white + edge * (1f - white);
+        return new Vector2(alpha > 0f ? white / alpha : 0f, (alpha - 0.5f) / Sharpness);
+    }
 
     private static float ToLine(Vector2 p, Vector2 a, Vector2 b)
     {

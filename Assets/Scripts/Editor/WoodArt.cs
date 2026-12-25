@@ -18,13 +18,6 @@ internal static class WoodArt
     internal static Sprite Plank(int width, int height, int number, bool arrow = false) =>
         Draw($"Wood{(arrow ? "Arrow" : "Plank")}{width}x{height}_{number}", width, height, Vector4.zero, p => PlankAt(p, width, height, number, arrow));
 
-    // For planks that get as wide as their text: only the middle is stretched.
-    internal static Sprite WidePlank(int height)
-    {
-        int end = Mathf.Max(16, height / 2), width = end * 2 + 120;
-        return Draw($"WoodWide{height}", width, height, new Vector4(end, 0f, end, 0f), p => PlankAt(p, width, height, 3, false));
-    }
-
     private static Color PlankAt(Vector2 p, int width, int height, int number, bool arrow)
     {
         float side = Mathf.Min(Side, height * 0.11f), rough = Mathf.Min(3.4f, height * 0.05f);
@@ -81,18 +74,6 @@ internal static class WoodArt
         return tone;
     }
 
-    // A slot cut into the wood, that can be stretched sideways.
-    internal static Sprite Groove(int height)
-    {
-        int end = height / 2, width = end * 2 + 24;
-        return Draw($"WoodGroove{height}", width, height, new Vector4(end, 0f, end, 0f), p =>
-        {
-            float inside = Chamfered(p, width, height, height * 0.3f);
-            float depth = Mathf.Max(3f, height * 0.16f);
-            return Grey(inside > depth ? 1f : p.y > height * 0.5f ? 0.55f : 1.35f, inside);
-        }, 0.72f);
-    }
-
     internal static Sprite Nail() => Draw("WoodNail", 12, 12, Vector4.zero, p =>
     {
         Vector2 from = p - Vector2.one * 6f;
@@ -122,12 +103,6 @@ internal static class WoodArt
     }
 
     private static float Random(int number, int index) => Mathf.Repeat(Mathf.Sin(number * 127.1f + index * 311.7f) * 43758.55f, 1f);
-
-    private static float Chamfered(Vector2 p, float width, float height, float cut)
-    {
-        float x = Mathf.Min(p.x, width - p.x), y = Mathf.Min(p.y, height - p.y);
-        return Mathf.Min(Mathf.Min(x, y), (x + y - cut) * 0.707f);
-    }
 
     private static Color Grey(float light, float inside) => new Color(light, light, light, inside);
 

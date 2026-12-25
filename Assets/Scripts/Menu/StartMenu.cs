@@ -37,6 +37,7 @@ public class StartMenu : MonoBehaviour
     public CameraController cameraController;
     public SaveSystem saveSystem;
     public PauseMenu pauseMenu;
+    public MenuMusic music;
     public DayNightCycle dayNight;
     public Rain rain;
     [Tooltip("Hidden while the menu is open.")]
@@ -121,6 +122,7 @@ public class StartMenu : MonoBehaviour
         quitButton.onClick.AddListener(PauseMenu.QuitGame);
 
         Open(lines);
+        music.Begin();
         pictureImage.gameObject.SetActive(picture != null);
         if (picture != null)
         {
@@ -184,6 +186,7 @@ public class StartMenu : MonoBehaviour
 
     private IEnumerator Continue()
     {
+        music.FadeAway();
         yield return Fade(black.color.a, 1f, fadeOut);
         string scene = SaveSystem.SavedScene;
         if (scene != null && scene != SceneManager.GetActiveScene().name && Application.CanStreamedLevelBeLoaded(scene))
@@ -196,6 +199,7 @@ public class StartMenu : MonoBehaviour
 
     private IEnumerator NewHike()
     {
+        music.FadeAway();
         yield return Fade(black.color.a, 1f, fadeOut);
         SaveSystem.StartOver();
         yield return Begin();
@@ -216,6 +220,7 @@ public class StartMenu : MonoBehaviour
         dayNight.StandsStill = false;
         dayNight.Hour = dayNight.StartHour;
         stage.End();
+        music.End();
         pictureImage.gameObject.SetActive(false);
         foreach (Transform part in canvas.transform) part.gameObject.SetActive(part == black.transform);
         IsOpen = false;

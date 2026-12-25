@@ -11,6 +11,7 @@ public static class StartMenuSetup
 {
     private const float Left = 96f, TitleTop = 84f, FirstLine = 352f, LineStep = 100f, SmallStep = 66f;
     private const int TitleSize = 158, LineSize = 72, SmallSize = 42;
+    private const string SongPath = "Assets/Audio/Music/leberch-soundscape-ambient-254540.mp3";
     private const string SwitchPath = "Trailhead/Show Start Menu In Editor";
 
     [MenuItem("Trailhead/Setup Start Menu")]
@@ -32,7 +33,7 @@ public static class StartMenuSetup
             Undo.RegisterCreatedObjectUndo(menu.gameObject, "Setup Start Menu");
         }
         Undo.RecordObject(menu, "Setup Start Menu");
-        foreach (Transform old in menu.transform.Cast<Transform>().Where(t => t.GetComponent<MenuStage>() == null).ToArray()) Undo.DestroyObjectImmediate(old.gameObject);
+        foreach (Transform old in menu.transform.Cast<Transform>().Where(t => t.GetComponent<MenuStage>() == null && t.GetComponent<MenuMusic>() == null).ToArray()) Undo.DestroyObjectImmediate(old.gameObject);
 
         menu.player = player;
         menu.cameraController = player.GetComponentInChildren<CameraController>();
@@ -42,6 +43,7 @@ public static class StartMenuSetup
         menu.hud = new Component[] { Object.FindAnyObjectByType<StaminaUI>(), Object.FindAnyObjectByType<InventoryUI>() }.Where(c => c != null).Select(c => c.GetComponentInParent<Canvas>()).ToArray();
         Connect(pause);
         BuildScreen(menu);
+        menu.music = AddMusic(menu);
         menu.stage = MenuStageBuilder.Build(menu);
 
         EditorUtility.SetDirty(menu);
@@ -57,6 +59,38 @@ public static class StartMenuSetup
         Undo.RecordObject(menu, "Connect Pause Menu");
         menu.pauseMenu = pause;
         EditorUtility.SetDirty(menu);
+    }
+
+    private static MenuMusic AddMusic(StartMenu menu)
+    {
+        MenuMusic music = menu.GetComponentInChildren<MenuMusic>(true);
+        if (music == null)
+        {
+            music = new GameObject("Music").AddComponent<MenuMusic>();
+            Undo.RegisterCreatedObjectUndo(music.gameObject, "Setup Start Menu");
+            music.transform.SetParent(menu.transform, false);
+        }
+        if (music.song != null) return music;
+
+        // Kept packed in memory, a few MB instead of almost 100, and loaded while the menu is already there.
+        AudioImporter importer = AssetImporter.GetAtPath(SongPath) as AudioImporter;
+        if (importer == null)
+        {
+            Debug.LogWarning($"[Start Menu] {SongPath} is missing, so the menu has no music. Put a song in the Music object.");
+            return music;
+        }
+        AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+        settings.loadType = AudioClipLoadType.CompressedInMemory;
+        settings.compressionFormat = AudioCompressionFormat.Vorbis;
+        settings.quality = 0.7f;
+        settings.preloadAudioData = false;
+        importer.defaultSampleSettings = settings;
+        importer.loadInBackground = true;
+        importer.SaveAndReimport();
+        Undo.RecordObject(music, "Setup Start Menu");
+        music.song = AssetDatabase.LoadAssetAtPath<AudioClip>(SongPath);
+        EditorUtility.SetDirty(music);
+        return music;
     }
 
     // Only for pressing Play in the Editor, and only on this computer. A real game always shows it.

@@ -40,6 +40,7 @@ public class ItemHolder : MonoBehaviour
     private const float ScrollPause = 0.06f;
 
     private bool charging;
+    private bool mouseWasUp;        // since the last menu
     private ItemAction action;      // of the item in hand, or null
     private Quaternion handTurn;    // the eased rotation, without what the action adds
     private float nextScroll;
@@ -113,10 +114,10 @@ public class ItemHolder : MonoBehaviour
         ReadHotbarKeys();
         ReadMouseWheel();
         ShowSelected();
+        Mouse mouse = Mouse.current;
+        bool free = MouseIsForItems(mouse); // also without an item, so it never misses a menu
         if (Held == null) return;
 
-        Mouse mouse = Mouse.current;
-        bool free = mouse != null && !PauseMenu.IsPaused && !InventoryUI.IsOpen;
         if (action != null) action.Use(this, free && mouse.leftButton.wasPressedThisFrame, free && mouse.leftButton.isPressed);
         if (!free || action != null || !Held.canBeThrown)
         {
@@ -129,6 +130,20 @@ public class ItemHolder : MonoBehaviour
 
         if (mouse.leftButton.isPressed) Charge = Mathf.Min(1f, Charge + Time.deltaTime / chargeTime);
         else Throw();
+    }
+
+    // A click in a menu is never for the item in hand: after a menu closes, the button has to be up for a
+    // moment first. Even a click that begins and ends within one slow frame doesn't come through.
+    private bool MouseIsForItems(Mouse mouse)
+    {
+        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen || StartMenu.IsOpen || !CanHold)
+        {
+            mouseWasUp = false;
+            return false;
+        }
+        if (mouseWasUp) return true;
+        mouseWasUp = !mouse.leftButton.isPressed && !mouse.leftButton.wasPressedThisFrame;
+        return false;
     }
 
     // After the camera has moved, so the item doesn't lag behind the view.

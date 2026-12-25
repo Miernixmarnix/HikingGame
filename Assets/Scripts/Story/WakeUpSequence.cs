@@ -71,6 +71,21 @@ public class WakeUpSequence : MonoBehaviour
 
         if (!saveSystem.RestoredPosition) yield return WakeUp();
         Finish();
+        if (saveSystem.RestoredPosition) yield return FadeIn();
+    }
+
+    // Continuing a hike: the player can already move while the black fades away.
+    private IEnumerator FadeIn()
+    {
+        Color black = vision.color;
+        vision.SetBlack();
+        for (float t = 0f; t < 1f; t += Mathf.Min(Time.deltaTime, 0.05f) / 1.2f)
+        {
+            vision.color = new Color(black.r, black.g, black.b, 1f - Mathf.SmoothStep(0f, 1f, t));
+            yield return null;
+        }
+        vision.SetOpening(VisionMask.FullyOpen);
+        vision.color = black;
     }
 
     private IEnumerator WakeUp()

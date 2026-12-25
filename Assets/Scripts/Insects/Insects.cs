@@ -170,7 +170,7 @@ public class Insects : MonoBehaviour
         {
             if ((nearFrom - feet).sqrMagnitude > 4f) FindNearProps();
             // Nothing new while waking up or during the ending.
-            if (Time.time >= nextSpawn && player.ControlFactor >= 1f)
+            if (Time.time >= nextSpawn && (player.ControlFactor >= 1f || StartMenu.IsOpen))
             {
                 nextSpawn = Time.time + 0.06f;
                 Spawn();

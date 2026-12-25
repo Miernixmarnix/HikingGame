@@ -42,6 +42,7 @@ public static class PauseMenuSetup
         menu.cameraController = camera;
         menu.saveSystem = saveSystem;
 
+        StartMenuSetup.Connect(menu);
         PickupSaveIds.AssignIds(player.gameObject.scene);
         EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
         Debug.Log("[Pause Menu] Pause menu and saving are ready. Save the scene to keep them.");
@@ -74,19 +75,20 @@ public static class PauseMenuSetup
         UIBuilder.Stretch(backdrop.rectTransform);
         menu.menuRoot = backdrop.gameObject;
 
-        menu.mainPanel = MakePanel("MainPanel", backdrop.transform, "Paused", 326, out Transform page);
-        menu.resumeButton = MakeButton("ResumeButton", page, "Resume", 32f, 0);
-        menu.settingsButton = MakeButton("SettingsButton", page, "Settings", 125f, 1);
-        menu.quitButton = MakeButton("QuitButton", page, "Quit", 218f, 2);
+        menu.mainPanel = MakePanel("MainPanel", backdrop.transform, "Paused", 420, out Transform page);
+        menu.resumeButton = MakeButton("ResumeButton", page, "Resume", 14f, 0);
+        menu.settingsButton = MakeButton("SettingsButton", page, "Settings", 120f, 1);
+        menu.mainMenuButton = MakeButton("MainMenuButton", page, "Main menu", 226f, 2);
+        menu.quitButton = MakeButton("QuitButton", page, "Quit", 332f, 0);
 
         menu.settingsPanel = MakePanel("SettingsPanel", backdrop.transform, "Settings", 624, out page);
         SettingsPanel settings = menu.settingsPanel.AddComponent<SettingsPanel>();
         settings.volumeSlider = MakeSliderRow(page, "Volume", 30f, out settings.volumeValue);
-        settings.sensitivitySlider = MakeSliderRow(page, "Mouse sensitivity", 124f, out settings.sensitivityValue);
-        settings.fieldOfViewSlider = MakeSliderRow(page, "Field of view", 218f, out settings.fieldOfViewValue);
-        MakeKeyRow(page, "Zoom (hold)", 316f, GameKeys.Action.Zoom);
-        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 410f, 48f));
-        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 510f, 1);
+        settings.sensitivitySlider = MakeSliderRow(page, "Mouse sensitivity", 134f, out settings.sensitivityValue);
+        settings.fieldOfViewSlider = MakeSliderRow(page, "Field of view", 238f, out settings.fieldOfViewValue);
+        MakeKeyRow(page, "Zoom (hold)", 340f, GameKeys.Action.Zoom);
+        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 444f, 48f));
+        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 535f, 1);
 
         menu.settingsPanel.SetActive(false);
         menu.menuRoot.SetActive(false);

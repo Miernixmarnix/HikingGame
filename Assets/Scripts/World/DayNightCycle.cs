@@ -126,6 +126,9 @@ public class DayNightCycle : MonoBehaviour
     public Vector3 ToMoon { get; private set; }
     public bool IsShowing => showing;
 
+    // The clock stops, for the start menu.
+    public bool StandsStill { get; set; }
+
     // 0 = dry, 1 = a full shower. The Rain script sets it.
     public float Rain { get; set; }
 
@@ -161,6 +164,7 @@ public class DayNightCycle : MonoBehaviour
 
     private void Update()
     {
+        if (StandsStill) return;
         // deltaTime is 0 while the Escape menu is open, so the clock stands still then.
         float seconds = hour >= Sunrise && hour < Sunset ? dayLength : nightLength;
         Hour += Time.deltaTime * 12f / Mathf.Max(seconds, 1f);

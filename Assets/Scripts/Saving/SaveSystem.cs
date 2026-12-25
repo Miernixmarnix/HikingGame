@@ -4,7 +4,8 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Remembers where the player is and what they collected. Loads when the scene starts; saves after
+// Remembers where the player is and what they collected. Loads when the scene starts, or when
+// the player chooses in the start menu; saves after
 // every pickup, when the pause menu opens, every so often while walking, and on quit.
 // Trailhead > Setup Pause Menu adds it, and Trailhead > Delete Save starts over.
 public class SaveSystem : MonoBehaviour
@@ -25,8 +26,8 @@ public class SaveSystem : MonoBehaviour
     // How far below a saved position there has to be ground for that position to be used.
     private const float GroundSearchDistance = 10f;
 
-    // In a real build the game opens in the first scene and jumps to the saved one from there. In
-    // the Editor, Play always stays in the scene you are working on.
+    // Without a start menu a real build opens in the first scene and jumps to the saved one from there.
+    // In the Editor, Play always stays in the scene you are working on.
     public static bool FollowSavedScene { get; set; }
 
     // True when the player continues from a saved spot in this scene, false on a fresh arrival.
@@ -72,6 +73,12 @@ public class SaveSystem : MonoBehaviour
     private void Start()
     {
         dayNight = FindAnyObjectByType<DayNightCycle>();
+        if (!StartMenu.IsOpen) Begin();
+    }
+
+    // Loads the save, if there is one. From then on the game is saved.
+    public void Begin()
+    {
         if (!Load()) return; // another scene is being opened
         loaded = true;
         nextAutosave = Time.time + autosaveInterval;
@@ -79,6 +86,7 @@ public class SaveSystem : MonoBehaviour
 
     private void Update()
     {
+        if (!loaded) return;
         if (player.IsGrounded)
         {
             lastGroundedPosition = player.transform.position;
@@ -122,6 +130,34 @@ public class SaveSystem : MonoBehaviour
         Write(sceneName, false);
         loaded = false;
     }
+
+    // The scene to continue in, or null when there is no save.
+    public static string SavedScene
+    {
+        get
+        {
+            SaveData data = ReadFile();
+            return data == null ? null : SceneOf(data);
+        }
+    }
+
+    // For a new hike. The old save is kept next to it as save.previous.json, until the next new hike.
+    public static void StartOver()
+    {
+        if (!File.Exists(FilePath)) return;
+        try
+        {
+            File.Copy(FilePath, Path.Combine(Application.persistentDataPath, "save.previous.json"), true);
+            File.Delete(FilePath);
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Debug.LogError($"SaveSystem: could not put the old save away: {e.Message}");
+        }
+    }
+
+    private static string SceneOf(SaveData data) =>
+        string.IsNullOrEmpty(data.scene) ? Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(0)) : data.scene;
 
     public bool IsObjectiveDone(string id) => doneObjectives.Contains(id);
 
@@ -188,8 +224,7 @@ public class SaveSystem : MonoBehaviour
         SaveData data = ReadFile();
         if (data == null) return true;
 
-        string firstScene = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(0));
-        string savedScene = string.IsNullOrEmpty(data.scene) ? firstScene : data.scene;
+        string savedScene = SceneOf(data);
         bool isThisScene = savedScene == SceneManager.GetActiveScene().name;
         if (!isThisScene && FollowSavedScene && Application.CanStreamedLevelBeLoaded(savedScene))
         {
@@ -285,7 +320,7 @@ public class SaveSystem : MonoBehaviour
     }
 
     // Returns null when there is no save, or when it can't be used.
-    private SaveData ReadFile()
+    private static SaveData ReadFile()
     {
         if (!File.Exists(FilePath)) return null;
 
@@ -296,7 +331,7 @@ public class SaveSystem : MonoBehaviour
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
         {
-            Debug.LogError($"SaveSystem: could not read '{FilePath}': {e.Message}", this);
+            Debug.LogError($"SaveSystem: could not read '{FilePath}': {e.Message}");
         }
 
         // Keep the unreadable file, because the next save would otherwise overwrite it.
@@ -306,7 +341,7 @@ public class SaveSystem : MonoBehaviour
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
         {
-            Debug.LogError($"SaveSystem: could not back up the unreadable save: {e.Message}", this);
+            Debug.LogError($"SaveSystem: could not back up the unreadable save: {e.Message}");
         }
 
         return null;

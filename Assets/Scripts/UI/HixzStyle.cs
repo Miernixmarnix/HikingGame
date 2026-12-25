@@ -8,7 +8,6 @@ public static class HixzStyle
     // The brand. Paint is only for what the player points at or has switched on, and for small details.
     public static readonly Color TrailGreen = new Color32(0x5E, 0xA6, 0x6E, 255);
     public static readonly Color Paint = new Color32(0x4A, 0x85, 0x59, 255);
-    public static readonly Color PaintPressed = new Color32(0x3A, 0x6A, 0x47, 255);
     public static readonly Color Forest = new Color32(0x1E, 0x2B, 0x22, 255);
 
     // Wood. The pictures of the planks are grey, and these give them their color.

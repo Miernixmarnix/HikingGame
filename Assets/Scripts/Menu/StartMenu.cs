@@ -6,8 +6,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The start menu: the title and a few lines of text, with the hiker on the hill of MenuStage behind it, filmed
-// by the player's own camera. Settings and HIXZ Story are text in the sky, where the hiker points. Until the player chooses something, the hike itself stands still: no clock, rain, saving or
-// player sounds. Lives in the day scene only, so it never shows between the summit and the night.
+// by the player's own camera. Settings, HIXZ Story and the question before a new hike are text in the sky, where
+// the hiker points. Until the player chooses something, the hike itself stands still: no clock, rain, saving
+// or player sounds. Lives in the day scene only, so it never shows between the summit and the night.
 // Trailhead > Setup Start Menu makes it, and Trailhead > Show Start Menu In Editor turns it off for testing.
 [DefaultExecutionOrder(-100)] // before everything that asks whether it is open
 public class StartMenu : MonoBehaviour
@@ -28,7 +29,7 @@ public class StartMenu : MonoBehaviour
     [Header("HIXZ Story page")]
     [TextArea(3, 14)] public string story = "The HIXZ story is coming soon.";
 
-    [Header("Opening Settings and HIXZ Story")]
+    [Header("Opening a page")]
     [Tooltip("Seconds until the camera has arrived. How far it zooms is set on the Stage object.")]
     [Range(0.3f, 3f)] public float zoomSeconds = 0.9f;
     [Tooltip("Seconds for text to appear or disappear.")]
@@ -72,6 +73,7 @@ public class StartMenu : MonoBehaviour
     private Quaternion startRotation;
     private bool busy;
     private CanvasGroup page;
+    private CanvasGroup[] pages, skyPages;
     private float zoomSpeed, shadeAlpha;
 
     // Where the player waits: a sheltered spot in the forest, for the sound of birds and leaves.
@@ -118,7 +120,8 @@ public class StartMenu : MonoBehaviour
         if (!hasSave) otherButtons.anchoredPosition += Vector2.up * buttonStep;
         continueButton.onClick.AddListener(() => Choose(Continue()));
         newButton.onClick.AddListener(() => { if (hasSave) Open(confirm); else Choose(NewHike()); });
-        startOverButton.onClick.AddListener(() => Choose(NewHike()));
+        // Only once the question is fully there, so a double click on START never costs a hike.
+        startOverButton.onClick.AddListener(() => { if (confirm.alpha >= 1f) Choose(NewHike()); });
         keepButton.onClick.AddListener(() => Open(lines));
         storyText.text = story;
         storyButton.onClick.AddListener(() => Open(storyPage));
@@ -127,7 +130,9 @@ public class StartMenu : MonoBehaviour
         quitButton.onClick.AddListener(PauseMenu.QuitGame);
 
         shadeAlpha = shade.color.a;
-        foreach (CanvasGroup one in Pages) one.alpha = one == lines ? 1f : 0f;
+        pages = new[] { lines, confirm, settingsPage, storyPage };
+        skyPages = new[] { confirm, settingsPage, storyPage };
+        foreach (CanvasGroup one in pages) one.alpha = one == lines ? 1f : 0f;
         Open(lines);
         ShowPages(0f);
         music.Begin();
@@ -172,7 +177,7 @@ public class StartMenu : MonoBehaviour
         stage.TextEdge = widest.TransformPoint(widest.rect.max).x / Screen.width;
 
         float canvasWidth = ((RectTransform)canvas.transform).rect.width;
-        foreach (CanvasGroup one in new[] { settingsPage, storyPage })
+        foreach (CanvasGroup one in skyPages)
         {
             RectTransform rect = (RectTransform)one.transform;
             stage.PageWidth = rect.rect.width;
@@ -180,8 +185,7 @@ public class StartMenu : MonoBehaviour
         }
     }
 
-    private CanvasGroup[] Pages => new[] { lines, confirm, settingsPage, storyPage };
-    private bool InTheSky => page == settingsPage || page == storyPage;
+    private bool InTheSky => page != lines;
 
     // The camera, the hiker and the text can all turn around at any moment, so clicking fast is fine.
     private void MoveToPage()
@@ -195,7 +199,7 @@ public class StartMenu : MonoBehaviour
     // The old text goes first, and the new text comes when the camera is almost there.
     private void ShowPages(float step)
     {
-        foreach (CanvasGroup one in Pages)
+        foreach (CanvasGroup one in pages)
         {
             bool show = one == page && (InTheSky ? stage.Zoom > 0.6f : stage.Zoom < 0.4f);
             one.alpha = Mathf.MoveTowards(one.alpha, show ? 1f : 0f, step);

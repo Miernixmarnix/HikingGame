@@ -27,7 +27,7 @@ public class MenuStage : MonoBehaviour
     [Tooltip("Where the hiker is on the screen when the pan begins and ends. 0 = left edge, 1 = right edge. He always stays clear of the menu text, also on a narrow screen.")]
     public Vector2 hikerOnScreen = new Vector2(0.7f, 0.56f);
 
-    [Header("While Settings or HIXZ Story is open")]
+    [Header("While a page is open")]
     [Tooltip("Smaller = zoomed in more.")]
     [Range(10f, 60f)] public float pageFieldOfView = 24.5f;
     [Tooltip("The same as above, but for the pages.")]

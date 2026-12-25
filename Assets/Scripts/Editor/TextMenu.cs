@@ -23,12 +23,19 @@ internal static class TextMenu
         return shade;
     }
 
-    // ---- Pages: a heading, what is on it, and BACK ----
+    // ---- Pages: a heading, what is on it, and usually BACK ----
 
     internal const float PageTop = 118f, PageWidth = 660f, PageHeight = 640f, FirstRow = 122f, BackTop = 556f;
     private const float RowStep = 82f;
 
     internal static RectTransform MakePage(string name, Transform root, string title, out Button back)
+    {
+        RectTransform page = MakePage(name, root, title);
+        back = MakePageLine("BackButton", page, "BACK", BackTop, 36);
+        return page;
+    }
+
+    internal static RectTransform MakePage(string name, Transform root, string title)
     {
         RectTransform page = UIBuilder.MakeRect(name, root);
         Place(page, Left, PageTop, PageWidth, PageHeight);
@@ -50,10 +57,16 @@ internal static class TextMenu
         UIBuilder.AddShadow(heading, 0.3f, 2f);
         Place(heading.rectTransform, 0f, 0f, PageWidth, 80f);
 
-        back = MakeLine("BackButton", page, "BACK", BackTop, 36, 0f);
-        ((RectTransform)back.transform).anchoredPosition = new Vector2(-Pad, -BackTop);
         page.gameObject.SetActive(false);
         return page;
+    }
+
+    // As far to the left as the rest of the page.
+    internal static Button MakePageLine(string name, Transform page, string content, float top, int size)
+    {
+        Button line = MakeLine(name, page, content, top, size, 0f);
+        ((RectTransform)line.transform).anchoredPosition = new Vector2(-Pad, -top);
+        return line;
     }
 
     internal static RectTransform MakeSettings(Transform root, out Button back, out Selectable first)

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Makes the start menu in the day scene: the title and the lines of text on a darker left side, with the
-// hiker on his hill behind them (see MenuStageBuilder), Settings and HIXZ Story as text in the sky, and the
+// hiker on his hill behind them (see MenuStageBuilder), the pages as text in the sky, and the
 // music. Safe to run again: everything is made anew, and the
 // settings on StartMenu, its Stage and its Music are kept.
 public static class StartMenuSetup
@@ -140,16 +140,7 @@ public static class StartMenuSetup
         logo.rectTransform.sizeDelta = new Vector2(150f, 150f);
         logo.gameObject.SetActive(false);
 
-        GameObject confirm = MakePanel("Confirm", root, "New hike", 330, out Transform page);
-        menu.confirm = confirm.AddComponent<CanvasGroup>();
-        Text question = UIBuilder.MakeText("Text", page, "This starts over at the beginning.\nYour current hike will be lost.", 26, FontStyle.Bold, TextAnchor.MiddleCenter);
-        UIBuilder.AddShadow(question, 0.45f, 1.5f);
-        UIBuilder.PlaceFromTop(question.rectTransform, 14f, 500f, 84f);
-        menu.startOverButton = MakeButton("StartOverButton", page, "Start over", 127f, 1);
-        menu.keepButton = MakeButton("KeepButton", page, "Keep my hike", 238f, 2);
-        UseKeyboard(menu.startOverButton, menu.keepButton);
-        confirm.SetActive(false);
-
+        BuildQuestion(menu, root);
         RectTransform settings = TextMenu.MakeSettings(root, out menu.settingsBackButton, out menu.firstSetting);
         menu.settingsPage = settings.GetComponent<CanvasGroup>();
         BuildStory(menu, root);
@@ -173,33 +164,15 @@ public static class StartMenuSetup
         TextMenu.Place(text.rectTransform, 0f, TextMenu.FirstRow - 8f, TextMenu.PageWidth, TextMenu.BackTop - TextMenu.FirstRow - 12f);
     }
 
-    // ---- The question before a new hike is still made of wood ----
-
-    private const int PanelWidth = 640, ContentWidth = 480, ButtonHeight = 76;
-    private const int SignHeight = 96, SignGap = 34; // the title hangs above the board
-
-    // A board of planks with its title on a sign that hangs above it on two ropes. 'page' is the board.
-    private static GameObject MakePanel(string name, Transform parent, string title, int height, out Transform page)
+    // Before a new hike, when there is one to lose.
+    private static void BuildQuestion(StartMenu menu, Transform root)
     {
-        RectTransform panel = UIBuilder.MakeRect(name, parent);
-        panel.sizeDelta = new Vector2(PanelWidth, SignHeight + SignGap + height);
-        foreach (int side in new[] { -1, 1 }) UIBuilder.MakeRope(panel, side * 170f, SignHeight - 12f, SignGap + 30f);
-        RectTransform board = UIBuilder.MakeBoard("Board", panel, PanelWidth, height);
-        UIBuilder.PlaceFromTop(board, SignHeight + SignGap, PanelWidth, height);
-        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Sign", panel, title, 500, SignHeight, 50), 0f, 500f, SignHeight);
-        page = board;
-        return panel.gameObject;
-    }
-
-    private static Button MakeButton(string name, Transform parent, string label, float top, int number)
-    {
-        Button button = UIBuilder.MakeButton(name, parent, label, ContentWidth, ButtonHeight, 28, number);
-        UIBuilder.PlaceFromTop((RectTransform)button.transform, top, ContentWidth, ButtonHeight);
-        return button;
-    }
-
-    private static void UseKeyboard(params Button[] buttons)
-    {
-        foreach (Button button in buttons) button.navigation = new Navigation { mode = Navigation.Mode.Vertical };
+        RectTransform page = TextMenu.MakePage("NewHikePage", root, "NEW HIKE");
+        menu.confirm = page.GetComponent<CanvasGroup>();
+        Text question = TextMenu.MakeSkyText("Text", page, "This starts over at the beginning.\nYour current hike will be lost.", 30, false, TextAnchor.UpperLeft);
+        question.lineSpacing = 1.15f;
+        TextMenu.Place(question.rectTransform, 0f, TextMenu.FirstRow - 8f, TextMenu.PageWidth, 100f);
+        menu.startOverButton = TextMenu.MakePageLine("StartOverButton", page, "START OVER", 262f, 48);
+        menu.keepButton = TextMenu.MakePageLine("KeepButton", page, "KEEP MY HIKE", 338f, 48);
     }
 }

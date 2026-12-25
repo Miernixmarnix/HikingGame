@@ -3,9 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The building blocks of what is on screen, in the style of a hand-made trail sign: boards of wooden planks,
-// titles carved in a light plank that hangs on ropes, and buttons that are planks too, which get a coat of
-// HIXZ green under the mouse. Archivo Black for titles, Inter for the rest. The start menu and the Escape
-// menu are plain letters instead: see TextMenu.
+// and titles carved in a light plank. Archivo Black for titles, Inter for the rest. The start menu and the
+// Escape menu are plain letters instead: see TextMenu.
 // The colors are in HixzStyle and the wood is drawn by WoodArt. All setup tools use this, so a change here
 // reaches every menu once the tools have run again.
 internal static class UIBuilder
@@ -140,17 +139,6 @@ internal static class UIBuilder
         return sign.rectTransform;
     }
 
-    // From 'top' down, measured from the top of the parent. Goes behind what is made after it.
-    internal static RectTransform MakeRope(Transform parent, float x, float top, float length)
-    {
-        Image rope = MakeImage("Rope", parent, new Color32(205, 172, 124, 255));
-        rope.sprite = WoodArt.Rope();
-        rope.type = Image.Type.Tiled;
-        PlaceFromTop(rope.rectTransform, top, 10f, length);
-        rope.rectTransform.anchoredPosition += Vector2.right * x;
-        return rope.rectTransform;
-    }
-
     // A key of the keyboard: a small light block of wood.
     internal static RectTransform MakeKey(string name, Transform parent, string label, int width, int height, int size)
     {
@@ -161,35 +149,7 @@ internal static class UIBuilder
         return key.rectTransform;
     }
 
-    // ---- Controls ----
-
-    internal static Button MakeButton(string name, Transform parent, string label, int width, int height, int size, int number = 0, bool arrow = false)
-    {
-        // The button itself stays in its place, so it doesn't move away from under the mouse.
-        Image hitArea = MakeImage(name, parent, Color.clear);
-        hitArea.raycastTarget = true;
-        hitArea.rectTransform.sizeDelta = new Vector2(width, height);
-        RectTransform body = MakeRect("Body", hitArea.transform);
-        Stretch(body);
-
-        Image plank = MakePlank("Plank", body, HixzStyle.LightWood, width, height, number, arrow);
-        AddShadow(plank, 0.3f, Mathf.Min(5f, height * 0.08f));
-        Image paint = MakeImage("Paint", body, HixzStyle.Fade(HixzStyle.Paint, 0f));
-        paint.sprite = WoodArt.PaintFor(width, height, number, arrow);
-        Text text = MakeText("Label", body, label, size, FontStyle.Bold, TextAnchor.MiddleCenter);
-        text.color = HixzStyle.Forest;
-        foreach (RectTransform part in new[] { plank.rectTransform, paint.rectTransform, text.rectTransform }) Stretch(part);
-
-        Button button = hitArea.gameObject.AddComponent<Button>();
-        button.targetGraphic = plank;
-        SetUp(button);
-        HoverPaint hover = hitArea.gameObject.AddComponent<HoverPaint>();
-        hover.paint = paint;
-        hover.label = text;
-        hover.body = body;
-        if (height < 60) hover.shift = Vector2.zero;
-        return button;
-    }
+    // ---- Slots ----
 
     internal static Image MakeGroove(string name, Transform parent, Color color, int height)
     {
@@ -197,19 +157,6 @@ internal static class UIBuilder
         groove.sprite = WoodArt.Groove(height);
         groove.type = Image.Type.Sliced;
         return groove;
-    }
-
-    // A little darker when pressed; buttons get their paint from HoverPaint. Navigation is off because a
-    // selected button would stay painted after the mouse leaves it.
-    private static void SetUp(Selectable control)
-    {
-        ColorBlock colors = control.colors;
-        colors.normalColor = colors.selectedColor = colors.highlightedColor = Color.white;
-        colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
-        colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 1f);
-        colors.fadeDuration = 0.08f;
-        control.colors = colors;
-        control.navigation = new Navigation { mode = Navigation.Mode.None };
     }
 
     // ---- Basics ----

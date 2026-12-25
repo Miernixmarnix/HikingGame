@@ -81,23 +81,7 @@ internal static class WoodArt
         return tone;
     }
 
-    // A coat of paint for a plank of this size, brushed on by hand: it stops just before the edges.
-    internal static Sprite PaintFor(int width, int height, int number, bool arrow = false) =>
-        Draw($"WoodPaint{(arrow ? "Arrow" : "")}{width}x{height}_{number}", width, height, Vector4.zero, p => PaintAt(p, width, height, number, arrow));
-
-    private static Color PaintAt(Vector2 p, int width, int height, int number, bool arrow)
-    {
-        float edge = Mathf.Min(Side, height * 0.11f) + 2.5f;
-        float right = arrow ? (width - p.x - Mathf.Abs(p.y - height * 0.5f) * 0.72f) * 0.81f : width - p.x;
-        float ends = Mathf.Min(p.x, right) - edge - Uneven(p.y, number + 70, 7f, 5f);
-        float sides = Mathf.Min(p.y, height - p.y) - edge - Uneven(p.x, number + 80, 2.5f, 26f);
-        float strokes = Mathf.PerlinNoise(p.x * 0.006f + number, p.y * 0.24f);
-        return Grey(strokes > 0.62f ? 1f : strokes > 0.36f ? 0.965f : 0.93f, Mathf.Min(ends, sides));
-    }
-
-    // ---- Small things ----
-
-    // Cut into the wood: darkest at the top, where no light comes.
+    // A slot cut into the wood, that can be stretched sideways.
     internal static Sprite Groove(int height)
     {
         int end = height / 2, width = end * 2 + 24;
@@ -115,16 +99,6 @@ internal static class WoodArt
         return Grey(from.x + from.y * 1.6f > 2f ? 1f : 0.62f, 4.6f - from.magnitude);
     });
 
-    // Repeats from top to bottom.
-    internal static Sprite Rope() => Draw("WoodRope", 10, 14, Vector4.zero, p =>
-    {
-        float strand = Mathf.Repeat(p.y / 14f + p.x / 10f * 0.6f, 0.5f) * 2f;
-        float bulge = 0.7f * Mathf.Sin(strand * Mathf.PI);
-        float light = strand < 0.16f ? 0.55f : p.x < 3.4f ? 1f : p.x < 6.8f ? 0.9f : 0.74f;
-        return Grey(light, Mathf.Min(p.x, 10f - p.x) - 1.2f + bulge);
-    });
-
-    // Two flat halves with a stem between them.
     internal static Sprite Leaf() => Draw("WoodLeaf", 48, 48, Vector4.zero, p =>
     {
         Vector2 from = p - new Vector2(24f, 24f);

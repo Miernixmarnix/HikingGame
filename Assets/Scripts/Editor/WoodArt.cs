@@ -4,9 +4,9 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-// Draws the wood of the menus: planks with uneven edges and flat, chunky sides, paint, pegs, nails, rope and
+// Draws the wood of the menus: planks with uneven edges and flat, chunky sides, paint, nails, rope and
 // a leaf. Everything is drawn once in greys and kept as a picture, and gets its color from HixzStyle.
-// Delete the pictures that start with "Wood" and run Setup Pause Menu and Setup HUD to draw them again.
+// Delete the pictures that start with "Wood" and run Setup Start Menu, Setup Backpack And Items and Setup HUD to draw them again.
 internal static class WoodArt
 {
     private const int Sharpness = 2; // pixels per unit on a 1080p screen
@@ -85,12 +85,6 @@ internal static class WoodArt
     internal static Sprite PaintFor(int width, int height, int number, bool arrow = false) =>
         Draw($"WoodPaint{(arrow ? "Arrow" : "")}{width}x{height}_{number}", width, height, Vector4.zero, p => PaintAt(p, width, height, number, arrow));
 
-    internal static Sprite WidePaint(int height)
-    {
-        int end = Mathf.Max(16, height / 2), width = end * 2 + 120;
-        return Draw($"WoodPaintWide{height}", width, height, new Vector4(end, 0f, end, 0f), p => PaintAt(p, width, height, 3, false));
-    }
-
     private static Color PaintAt(Vector2 p, int width, int height, int number, bool arrow)
     {
         float edge = Mathf.Min(Side, height * 0.11f) + 2.5f;
@@ -114,18 +108,6 @@ internal static class WoodArt
             return Grey(inside > depth ? 1f : p.y > height * 0.5f ? 0.55f : 1.35f, inside);
         }, 0.72f);
     }
-
-    // The end of a round piece of wood, with eight flat sides.
-    internal static Sprite Peg(int size) => Draw($"WoodPeg{size}", size, size, Vector4.zero, p =>
-    {
-        Vector2 from = p - Vector2.one * (size * 0.5f);
-        float turn = Mathf.Atan2(from.y, from.x), step = Mathf.PI / 4f;
-        float middle = (Mathf.Floor(turn / step) + 0.5f) * step;
-        float inside = size * 0.46f - from.magnitude * Mathf.Cos(turn - middle);
-        float light = 0.76f + 0.2f * Mathf.Sin(middle + 0.5f);
-        if (inside > size * 0.13f) light = from.magnitude > size * 0.17f && from.magnitude < size * 0.215f ? 0.84f : 0.92f;
-        return Grey(light, inside);
-    });
 
     internal static Sprite Nail() => Draw("WoodNail", 12, 12, Vector4.zero, p =>
     {

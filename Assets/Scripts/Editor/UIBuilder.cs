@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The building blocks of everything on screen, in the style of a hand-made trail sign: boards of wooden
+// The building blocks of what is on screen, except for the menus of plain letters (TextMenu), in the style of a hand-made trail sign: boards of wooden
 // planks, titles carved in a light plank that hangs on ropes, and buttons that are planks too, which get a
 // coat of HIXZ green under the mouse. Archivo Black for titles, Inter for the rest.
 // The colors are in HixzStyle and the wood is drawn by WoodArt. All setup tools use this, so a change here
@@ -162,8 +162,7 @@ internal static class UIBuilder
 
     // ---- Controls ----
 
-    // 'fits' is for buttons that change their width while playing.
-    internal static Button MakeButton(string name, Transform parent, string label, int width, int height, int size, int number = 0, bool arrow = false, bool fits = false)
+    internal static Button MakeButton(string name, Transform parent, string label, int width, int height, int size, int number = 0, bool arrow = false)
     {
         // The button itself stays in its place, so it doesn't move away from under the mouse.
         Image hitArea = MakeImage(name, parent, Color.clear);
@@ -172,11 +171,10 @@ internal static class UIBuilder
         RectTransform body = MakeRect("Body", hitArea.transform);
         Stretch(body);
 
-        Image plank = fits ? MakeWidePlank("Plank", body, HixzStyle.LightWood, height) : MakePlank("Plank", body, HixzStyle.LightWood, width, height, number, arrow);
+        Image plank = MakePlank("Plank", body, HixzStyle.LightWood, width, height, number, arrow);
         AddShadow(plank, 0.3f, Mathf.Min(5f, height * 0.08f));
         Image paint = MakeImage("Paint", body, HixzStyle.Fade(HixzStyle.Paint, 0f));
-        paint.sprite = fits ? WoodArt.WidePaint(height) : WoodArt.PaintFor(width, height, number, arrow);
-        if (fits) paint.type = Image.Type.Sliced;
+        paint.sprite = WoodArt.PaintFor(width, height, number, arrow);
         Text text = MakeText("Label", body, label, size, FontStyle.Bold, TextAnchor.MiddleCenter);
         text.color = HixzStyle.Forest;
         foreach (RectTransform part in new[] { plank.rectTransform, paint.rectTransform, text.rectTransform }) Stretch(part);
@@ -192,79 +190,12 @@ internal static class UIBuilder
         return button;
     }
 
-    // Everything in the strip can be clicked, not only the thin groove.
-    internal static Slider MakeSlider(string name, Transform parent, float width, float height)
-    {
-        const int trackHeight = 16, knob = 34;
-        Image hitArea = MakeImage(name, parent, Color.clear);
-        hitArea.raycastTarget = true;
-        hitArea.rectTransform.sizeDelta = new Vector2(width, height);
-
-        Image track = MakeGroove("Track", hitArea.transform, HixzStyle.Groove, trackHeight);
-        track.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-        track.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        track.rectTransform.sizeDelta = new Vector2(0f, trackHeight);
-
-        // Both are inset by half the peg, so the peg stays in the groove at both ends and the green
-        // always reaches it.
-        RectTransform fillArea = MakeRect("FillArea", track.transform);
-        Stretch(fillArea);
-        fillArea.offsetMax = new Vector2(-knob * 0.5f, 0f);
-        Image fill = MakeGroove("Fill", fillArea, HixzStyle.TrailGreen, trackHeight);
-        Stretch(fill.rectTransform);
-        fill.rectTransform.offsetMax = new Vector2(knob * 0.5f, 0f);
-
-        RectTransform handleArea = MakeRect("HandleArea", hitArea.transform);
-        handleArea.anchorMin = new Vector2(0f, 0.5f);
-        handleArea.anchorMax = new Vector2(1f, 0.5f);
-        handleArea.sizeDelta = new Vector2(-knob, knob);
-        Image peg = MakePeg("Handle", handleArea, knob);
-        peg.rectTransform.sizeDelta = new Vector2(knob, 0f);
-
-        Slider slider = hitArea.gameObject.AddComponent<Slider>();
-        slider.fillRect = fill.rectTransform;
-        slider.handleRect = peg.rectTransform;
-        slider.targetGraphic = peg;
-        SetUp(slider);
-        return slider;
-    }
-
-    // Goes on a row that is already there, so the text in it can be clicked too.
-    internal static Toggle MakeSwitch(RectTransform row)
-    {
-        const int width = 80, height = 40;
-        Image hitArea = row.gameObject.AddComponent<Image>();
-        hitArea.color = Color.clear;
-
-        Image track = MakeGroove("Switch", row, HixzStyle.Groove, height);
-        track.rectTransform.anchorMin = track.rectTransform.anchorMax = track.rectTransform.pivot = new Vector2(1f, 0.5f);
-        track.rectTransform.sizeDelta = new Vector2(width, height);
-        Image peg = MakePeg("Knob", track.transform, 34);
-
-        Toggle toggle = row.gameObject.AddComponent<Toggle>();
-        toggle.targetGraphic = peg;
-        SetUp(toggle);
-        ToggleSwitch look = row.gameObject.AddComponent<ToggleSwitch>();
-        look.track = track;
-        look.knob = peg.rectTransform;
-        return toggle;
-    }
-
     internal static Image MakeGroove(string name, Transform parent, Color color, int height)
     {
         Image groove = MakeImage(name, parent, color);
         groove.sprite = WoodArt.Groove(height);
         groove.type = Image.Type.Sliced;
         return groove;
-    }
-
-    private static Image MakePeg(string name, Transform parent, int size)
-    {
-        Image peg = MakeImage(name, parent, HixzStyle.LightWood);
-        peg.sprite = WoodArt.Peg(size);
-        peg.rectTransform.sizeDelta = Vector2.one * size;
-        AddShadow(peg, 0.35f, 3f);
-        return peg;
     }
 
     // A little darker when pressed; buttons get their paint from HoverPaint. Navigation is off because a

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem.Controls;
 // The keys the player can choose on the Settings page, remembered between sessions. A key is written as
 // the device and the button on it, like "Keyboard/q" or "Mouse/rightButton".
 //
-// To add another one: add it to Action, Defaults and SaveNames, and make a row for it in PauseMenuSetup.
+// To add another one: add it to Action, Defaults and SaveNames, and make a row for it in TextMenu.MakeSettings.
 public static class GameKeys
 {
     public enum Action { Zoom }

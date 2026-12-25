@@ -1,8 +1,9 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// A line of text in the start menu that can be chosen with the mouse or the keyboard: it turns a little
+// A line of text in the start menu or the Escape menu that can be chosen with the mouse or the keyboard: it turns a little
 // green and moves a bit to the right.
 public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
 {
@@ -15,6 +16,20 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     private Vector2 home;
     private float amount;
     private bool chosen;
+
+    // For a menu, every frame: the first press of an arrow key (or W or S) chooses the first line. After that
+    // Unity moves the choice.
+    public static void ChooseWithKeys(Selectable first)
+    {
+        EventSystem events = EventSystem.current;
+        Keyboard keys = Keyboard.current;
+        if (events == null || keys == null) return;
+        events.sendNavigationEvents = !KeyRow.IsListening; // or the new key would also choose another line
+        if (KeyRow.IsListening) return;
+        GameObject chosen = events.currentSelectedGameObject;
+        if (chosen != null && chosen.activeInHierarchy) return;
+        if (keys.downArrowKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) events.SetSelectedGameObject(first.gameObject);
+    }
 
     private void Awake() => home = label.rectTransform.anchoredPosition;
 

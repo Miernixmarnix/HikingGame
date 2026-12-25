@@ -159,17 +159,10 @@ public class StartMenu : MonoBehaviour
         if (!IsOpen) return;
         MeasureText();
         MoveToPage();
-        EventSystem.current.sendNavigationEvents = !KeyRow.IsListening; // or the new key would also choose another line
+        if (busy) return;
         Keyboard keys = Keyboard.current;
-        if (keys == null || busy || KeyRow.IsListening) return;
-        if (keys.escapeKey.wasPressedThisFrame && page != lines) Open(lines);
-
-        // The first press of an arrow key chooses the first line; after that Unity moves the choice.
-        GameObject chosen = EventSystem.current.currentSelectedGameObject;
-        if (chosen != null && chosen.activeInHierarchy) return;
-        if (!keys.downArrowKey.wasPressedThisFrame && !keys.upArrowKey.wasPressedThisFrame && !keys.sKey.wasPressedThisFrame && !keys.wKey.wasPressedThisFrame) return;
-        Selectable first = page == confirm ? keepButton : page == storyPage ? storyBackButton : page == settingsPage ? firstSetting : newButton;
-        EventSystem.current.SetSelectedGameObject(first.gameObject);
+        if (keys != null && keys.escapeKey.wasPressedThisFrame && !KeyRow.IsListening && page != lines) Open(lines);
+        MenuLine.ChooseWithKeys(page == confirm ? keepButton : page == storyPage ? storyBackButton : page == settingsPage ? firstSetting : newButton);
     }
 
     // The hiker stays to the right of the widest line, on every screen.

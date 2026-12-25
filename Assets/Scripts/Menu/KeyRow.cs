@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // A row on the Settings page to choose a key: click it, then press a key or a mouse button. Escape keeps
-// the old one. Trailhead > Setup Pause Menu makes it.
+// the old one. TextMenu makes it for both menus.
 public class KeyRow : MonoBehaviour
 {
     public GameKeys.Action action;
@@ -11,7 +11,6 @@ public class KeyRow : MonoBehaviour
     public Text label;
     [Tooltip("The small text below the row.")]
     public Text note;
-    public Color noteColor = HixzStyle.MutedText, warningColor = HixzStyle.Cream;
 
     private const float Padding = 26f, Narrowest = 92f, Gap = 12f;
 
@@ -75,7 +74,6 @@ public class KeyRow : MonoBehaviour
         if (use != null)
         {
             note.text = $"{GameKeys.NameOf(key)} is already used for {use}.";
-            note.color = warningColor;
             return;
         }
         GameKeys.Set(action, key);
@@ -86,7 +84,6 @@ public class KeyRow : MonoBehaviour
     {
         label.text = listening == this ? "..." : GameKeys.NameOf(GameKeys.Get(action));
         note.text = message;
-        note.color = noteColor;
         RectTransform pill = (RectTransform)button.transform, reset = (RectTransform)resetButton.transform;
         pill.sizeDelta = new Vector2(Mathf.Max(Narrowest, label.preferredWidth + Padding * 2f), pill.sizeDelta.y);
         reset.anchoredPosition = pill.anchoredPosition + Vector2.left * (pill.sizeDelta.x + Gap);

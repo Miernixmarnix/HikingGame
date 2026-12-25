@@ -5,12 +5,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Builds the Escape menu and adds saving to the scene. Safe to re-run: the menu is made
-// anew every time. The look comes from UIBuilder and HixzStyle.
+// anew every time. It looks like the start menu, and both get their parts from TextMenu.
 public static class PauseMenuSetup
 {
-    private const int PanelWidth = 640, ContentWidth = 480, ButtonHeight = 76;
-    private const int SignHeight = 96, SignGap = 34; // the title hangs above the board
-    private const float BackdropAlpha = 0.6f;
+    private const float Dimming = 0.3f, ShadeWidth = 1350f;
+    private const int TitleSize = 104;
 
     [MenuItem("Trailhead/Setup Pause Menu")]
     public static void SetupPauseMenu()
@@ -68,92 +67,35 @@ public static class PauseMenuSetup
         Canvas canvas = UIBuilder.MakeCanvas("PauseMenu", 100); // above the crosshair, stamina bar and item counter
         PauseMenu menu = canvas.gameObject.AddComponent<PauseMenu>();
 
-        // The backdrop also stops clicks from reaching anything behind the menu.
-        Image backdrop = UIBuilder.MakeImage("Menu", canvas.transform, HixzStyle.Fade(HixzStyle.Forest, BackdropAlpha));
-        backdrop.raycastTarget = true;
-        UIBuilder.Stretch(backdrop.rectTransform);
-        menu.menuRoot = backdrop.gameObject;
+        // The game stays visible. This also stops clicks from reaching anything behind the menu.
+        Image dim = UIBuilder.MakeImage("Menu", canvas.transform, HixzStyle.Fade(Color.black, Dimming));
+        dim.raycastTarget = true;
+        UIBuilder.Stretch(dim.rectTransform);
+        menu.menu = dim.gameObject.AddComponent<CanvasGroup>();
+        RectTransform shade = TextMenu.MakeShade(dim.transform).rectTransform;
+        shade.anchorMin = Vector2.zero;
+        shade.anchorMax = new Vector2(0f, 1f);
+        shade.pivot = new Vector2(0f, 0.5f);
+        shade.sizeDelta = new Vector2(ShadeWidth, 0f);
 
-        menu.mainPanel = MakePanel("MainPanel", backdrop.transform, "Paused", 420, out Transform page);
-        menu.resumeButton = MakeButton("ResumeButton", page, "Resume", 14f, 0);
-        menu.settingsButton = MakeButton("SettingsButton", page, "Settings", 120f, 1);
-        menu.mainMenuButton = MakeButton("MainMenuButton", page, "Main menu", 226f, 2);
-        menu.quitButton = MakeButton("QuitButton", page, "Quit", 332f, 0);
+        RectTransform lines = UIBuilder.MakeRect("Lines", dim.transform);
+        UIBuilder.Stretch(lines);
+        menu.lines = lines.gameObject.AddComponent<CanvasGroup>();
+        Text title = TextMenu.MakeText("Title", lines, "PAUSED", TitleSize, Color.white, 0f);
+        UIBuilder.AddShadow(title, 0.3f, 2f);
+        TextMenu.Place(title.rectTransform, TextMenu.Left - 4f, TextMenu.PageTop + 40f, title.preferredWidth, TitleSize * 1.2f);
 
-        menu.settingsPanel = MakePanel("SettingsPanel", backdrop.transform, "Settings", 624, out page);
-        SettingsPanel settings = menu.settingsPanel.AddComponent<SettingsPanel>();
-        settings.volumeSlider = MakeSliderRow(page, "Volume", 30f, out settings.volumeValue);
-        settings.sensitivitySlider = MakeSliderRow(page, "Mouse sensitivity", 134f, out settings.sensitivityValue);
-        settings.fieldOfViewSlider = MakeSliderRow(page, "Field of view", 238f, out settings.fieldOfViewValue);
-        MakeKeyRow(page, "Zoom (hold)", 340f, GameKeys.Action.Zoom);
-        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 444f, 48f));
-        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 535f, 1);
+        float small = TextMenu.FirstLine + 114f;
+        menu.resumeButton = TextMenu.MakeLine("ResumeButton", lines, "RESUME", TextMenu.FirstLine, TextMenu.LineSize);
+        menu.settingsButton = TextMenu.MakeLine("SettingsButton", lines, "SETTINGS", small, TextMenu.SmallSize);
+        menu.mainMenuButton = TextMenu.MakeLine("MainMenuButton", lines, "MAIN MENU", small + TextMenu.SmallStep, TextMenu.SmallSize);
+        menu.quitButton = TextMenu.MakeLine("QuitButton", lines, "QUIT", small + TextMenu.SmallStep * 2f, TextMenu.SmallSize);
 
-        menu.settingsPanel.SetActive(false);
-        menu.menuRoot.SetActive(false);
+        menu.settingsPage = TextMenu.MakeSettings(dim.transform, out menu.settingsBackButton, out menu.firstSetting).GetComponent<CanvasGroup>();
+
+        menu.black = UIBuilder.MakeImage("Black", canvas.transform, Color.clear);
+        UIBuilder.Stretch(menu.black.rectTransform);
+        dim.gameObject.SetActive(false);
         return menu;
-    }
-
-    // A board of planks with its title on a sign that hangs above it on two ropes. 'page' is the board.
-    internal static GameObject MakePanel(string name, Transform parent, string title, int height, out Transform page)
-    {
-        RectTransform panel = UIBuilder.MakeRect(name, parent);
-        panel.sizeDelta = new Vector2(PanelWidth, SignHeight + SignGap + height);
-        foreach (int side in new[] { -1, 1 }) UIBuilder.MakeRope(panel, side * 170f, SignHeight - 12f, SignGap + 30f);
-        RectTransform board = UIBuilder.MakeBoard("Board", panel, PanelWidth, height);
-        UIBuilder.PlaceFromTop(board, SignHeight + SignGap, PanelWidth, height);
-        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Sign", panel, title, 500, SignHeight, 50), 0f, 500f, SignHeight);
-        page = board;
-        return panel.gameObject;
-    }
-
-    internal static Button MakeButton(string name, Transform parent, string label, float top, int number)
-    {
-        Button button = UIBuilder.MakeButton(name, parent, label, ContentWidth, ButtonHeight, 28, number);
-        UIBuilder.PlaceFromTop((RectTransform)button.transform, top, ContentWidth, ButtonHeight);
-        return button;
-    }
-
-    private static Slider MakeSliderRow(Transform parent, string label, float top, out Text value)
-    {
-        RectTransform row = MakeRow(parent, label, top, 80f);
-        ((RectTransform)row.GetChild(0)).offsetMin = new Vector2(0f, 44f);
-        value = UIBuilder.MakeText("Value", row, "", 24, FontStyle.Bold, TextAnchor.MiddleRight);
-        UIBuilder.AddShadow(value, 0.45f, 1.5f);
-        UIBuilder.Stretch(value.rectTransform);
-        value.rectTransform.offsetMin = new Vector2(0f, 44f);
-
-        Slider slider = UIBuilder.MakeSlider("Slider", row, ContentWidth, 40f);
-        UIBuilder.PlaceFromTop((RectTransform)slider.transform, 38f, ContentWidth, 40f);
-        return slider;
-    }
-
-    // KeyRow makes the button as wide as the name of the key.
-    private static void MakeKeyRow(Transform parent, string label, float top, GameKeys.Action action)
-    {
-        const int height = 48;
-        RectTransform row = MakeRow(parent, label, top, height);
-        KeyRow keys = row.gameObject.AddComponent<KeyRow>();
-        keys.action = action;
-        keys.button = UIBuilder.MakeButton("Key", row, "", 92, height, 24, fits: true);
-        keys.resetButton = UIBuilder.MakeButton("Reset", row, "Reset", 88, 38, 18, fits: true);
-        foreach (Button button in new[] { keys.button, keys.resetButton })
-        {
-            RectTransform rect = (RectTransform)button.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
-        }
-        keys.label = keys.button.GetComponentInChildren<Text>();
-        keys.note = UIBuilder.MakeText("Note", row, "", 19, FontStyle.Normal, TextAnchor.MiddleLeft);
-        UIBuilder.PlaceFromTop(keys.note.rectTransform, height + 6f, ContentWidth, 28f);
-    }
-
-    private static RectTransform MakeRow(Transform parent, string label, float top, float height)
-    {
-        RectTransform row = UIBuilder.MakeRect(label, parent);
-        UIBuilder.PlaceFromTop(row, top, ContentWidth, height);
-        Text text = UIBuilder.MakeText("Label", row, label, 26, FontStyle.Bold, TextAnchor.MiddleLeft);
-        UIBuilder.AddShadow(text, 0.45f, 1.5f);
-        UIBuilder.Stretch(text.rectTransform);
-        return row;
     }
 }

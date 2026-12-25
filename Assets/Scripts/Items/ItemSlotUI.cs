@@ -9,24 +9,27 @@ public class ItemSlotUI : MonoBehaviour
     [Tooltip("How many there are, shown from two up.")]
     public Text count;
 
-    [Tooltip("The thin line around a slot of the backpack. The wooden slots have none.")]
-    public Image border;
-
     public Color normalColor;
     public Color selectedColor;
+
+    private bool isSelected, hovered;
+    private Color CurrentColor => hovered ? HixzStyle.SlotHover : isSelected ? selectedColor : normalColor;
 
     public RectTransform Rect => (RectTransform)transform;
 
     public void Show(ThrowableItem item, int amount, bool selected)
     {
-        background.color = selected ? selectedColor : normalColor;
+        isSelected = selected;
+        background.color = CurrentColor;
         icon.enabled = item != null;
         icon.sprite = item != null ? item.icon : null;
         count.text = item != null && amount > 1 ? amount.ToString() : "";
     }
 
+    // Lighter wood under the mouse.
     public void ShowHover(bool hover)
     {
-        if (border != null) border.color = hover ? HixzStyle.TrailGreen : HixzStyle.Border;
+        hovered = hover;
+        background.color = CurrentColor;
     }
 }

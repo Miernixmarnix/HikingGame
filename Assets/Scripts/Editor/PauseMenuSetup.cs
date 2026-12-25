@@ -8,9 +8,9 @@ using UnityEngine.UI;
 // anew every time. The look comes from UIBuilder and HixzStyle.
 public static class PauseMenuSetup
 {
-    private const float PanelWidth = 600f, ContentWidth = 480f;
-    private const int PanelRadius = 24;
-    private const float BackdropAlpha = 0.74f, PanelAlpha = 0.93f;
+    private const int PanelWidth = 640, ContentWidth = 480, ButtonHeight = 76;
+    private const int SignHeight = 96, SignGap = 34; // the title hangs above the board
+    private const float BackdropAlpha = 0.6f;
 
     [MenuItem("Trailhead/Setup Pause Menu")]
     public static void SetupPauseMenu()
@@ -65,58 +65,51 @@ public static class PauseMenuSetup
 
     private static PauseMenu BuildMenu()
     {
-        GameObject canvasObject = new GameObject("PauseMenu", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        Undo.RegisterCreatedObjectUndo(canvasObject, "Create PauseMenu");
-
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100; // above the crosshair, stamina bar and item counter
-
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 1f;
-
-        PauseMenu menu = canvasObject.AddComponent<PauseMenu>();
+        Canvas canvas = UIBuilder.MakeCanvas("PauseMenu", 100); // above the crosshair, stamina bar and item counter
+        PauseMenu menu = canvas.gameObject.AddComponent<PauseMenu>();
 
         // The backdrop also stops clicks from reaching anything behind the menu.
-        Image backdrop = UIBuilder.MakeImage("Menu", canvasObject.transform, HixzStyle.Fade(HixzStyle.Forest, BackdropAlpha));
+        Image backdrop = UIBuilder.MakeImage("Menu", canvas.transform, HixzStyle.Fade(HixzStyle.Forest, BackdropAlpha));
         backdrop.raycastTarget = true;
         UIBuilder.Stretch(backdrop.rectTransform);
         menu.menuRoot = backdrop.gameObject;
 
-        menu.mainPanel = MakePanel("MainPanel", backdrop.transform, "Paused", 494f);
-        menu.resumeButton = MakeButton("ResumeButton", menu.mainPanel.transform, "Resume", 162f, true);
-        menu.settingsButton = MakeButton("SettingsButton", menu.mainPanel.transform, "Settings", 258f, false);
-        menu.quitButton = MakeButton("QuitButton", menu.mainPanel.transform, "Quit", 354f, false);
+        menu.mainPanel = MakePanel("MainPanel", backdrop.transform, "Paused", 326, out Transform page);
+        menu.resumeButton = MakeButton("ResumeButton", page, "Resume", 32f, 0);
+        menu.settingsButton = MakeButton("SettingsButton", page, "Settings", 125f, 1);
+        menu.quitButton = MakeButton("QuitButton", page, "Quit", 218f, 2);
 
-        menu.settingsPanel = MakePanel("SettingsPanel", backdrop.transform, "Settings", 786f);
+        menu.settingsPanel = MakePanel("SettingsPanel", backdrop.transform, "Settings", 624, out page);
         SettingsPanel settings = menu.settingsPanel.AddComponent<SettingsPanel>();
-        Transform page = menu.settingsPanel.transform;
-        settings.volumeSlider = MakeSliderRow(page, "Volume", 156f, out settings.volumeValue);
-        settings.sensitivitySlider = MakeSliderRow(page, "Mouse sensitivity", 250f, out settings.sensitivityValue);
-        settings.fieldOfViewSlider = MakeSliderRow(page, "Field of view", 344f, out settings.fieldOfViewValue);
-        MakeKeyRow(page, "Zoom (hold)", 440f, GameKeys.Action.Zoom);
-        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 536f, 48f));
-        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 644f, true);
+        settings.volumeSlider = MakeSliderRow(page, "Volume", 30f, out settings.volumeValue);
+        settings.sensitivitySlider = MakeSliderRow(page, "Mouse sensitivity", 124f, out settings.sensitivityValue);
+        settings.fieldOfViewSlider = MakeSliderRow(page, "Field of view", 218f, out settings.fieldOfViewValue);
+        MakeKeyRow(page, "Zoom (hold)", 316f, GameKeys.Action.Zoom);
+        settings.fullscreenToggle = UIBuilder.MakeSwitch(MakeRow(page, "Fullscreen", 410f, 48f));
+        menu.settingsBackButton = MakeButton("BackButton", page, "Back", 510f, 1);
 
         menu.settingsPanel.SetActive(false);
         menu.menuRoot.SetActive(false);
         return menu;
     }
 
-    private static GameObject MakePanel(string name, Transform parent, string title, float height)
+    // A board of planks with its title on a sign that hangs above it on two ropes. 'page' is the board.
+    internal static GameObject MakePanel(string name, Transform parent, string title, int height, out Transform page)
     {
-        Image panel = UIBuilder.MakeCard(name, parent, PanelAlpha, PanelRadius);
-        panel.rectTransform.sizeDelta = new Vector2(PanelWidth, height);
-        UIBuilder.PlaceFromTop(UIBuilder.MakeTitle("Title", panel.transform, title, 50).rectTransform, 48f, ContentWidth, 70f);
+        RectTransform panel = UIBuilder.MakeRect(name, parent);
+        panel.sizeDelta = new Vector2(PanelWidth, SignHeight + SignGap + height);
+        foreach (int side in new[] { -1, 1 }) UIBuilder.MakeRope(panel, side * 170f, SignHeight - 12f, SignGap + 30f);
+        RectTransform board = UIBuilder.MakeBoard("Board", panel, PanelWidth, height);
+        UIBuilder.PlaceFromTop(board, SignHeight + SignGap, PanelWidth, height);
+        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Sign", panel, title, 500, SignHeight, 50), 0f, 500f, SignHeight);
+        page = board;
         return panel.gameObject;
     }
 
-    private static Button MakeButton(string name, Transform parent, string label, float top, bool primary)
+    internal static Button MakeButton(string name, Transform parent, string label, float top, int number)
     {
-        Button button = UIBuilder.MakeButton(name, parent, label, primary, ContentWidth, 76, 28);
-        UIBuilder.PlaceFromTop((RectTransform)button.transform, top, ContentWidth, 76f);
+        Button button = UIBuilder.MakeButton(name, parent, label, ContentWidth, ButtonHeight, 28, number);
+        UIBuilder.PlaceFromTop((RectTransform)button.transform, top, ContentWidth, ButtonHeight);
         return button;
     }
 
@@ -125,7 +118,7 @@ public static class PauseMenuSetup
         RectTransform row = MakeRow(parent, label, top, 80f);
         ((RectTransform)row.GetChild(0)).offsetMin = new Vector2(0f, 44f);
         value = UIBuilder.MakeText("Value", row, "", 24, FontStyle.Bold, TextAnchor.MiddleRight);
-        value.color = HixzStyle.LightGreen;
+        UIBuilder.AddShadow(value, 0.45f, 1.5f);
         UIBuilder.Stretch(value.rectTransform);
         value.rectTransform.offsetMin = new Vector2(0f, 44f);
 
@@ -141,8 +134,8 @@ public static class PauseMenuSetup
         RectTransform row = MakeRow(parent, label, top, height);
         KeyRow keys = row.gameObject.AddComponent<KeyRow>();
         keys.action = action;
-        keys.button = UIBuilder.MakeButton("Key", row, "", false, 92f, height, 24);
-        keys.resetButton = UIBuilder.MakeButton("Reset", row, "Reset", false, 88f, 36, 18);
+        keys.button = UIBuilder.MakeButton("Key", row, "", 92, height, 24, fits: true);
+        keys.resetButton = UIBuilder.MakeButton("Reset", row, "Reset", 88, 38, 18, fits: true);
         foreach (Button button in new[] { keys.button, keys.resetButton })
         {
             RectTransform rect = (RectTransform)button.transform;
@@ -157,7 +150,9 @@ public static class PauseMenuSetup
     {
         RectTransform row = UIBuilder.MakeRect(label, parent);
         UIBuilder.PlaceFromTop(row, top, ContentWidth, height);
-        UIBuilder.Stretch(UIBuilder.MakeText("Label", row, label, 26, FontStyle.Normal, TextAnchor.MiddleLeft).rectTransform);
+        Text text = UIBuilder.MakeText("Label", row, label, 26, FontStyle.Bold, TextAnchor.MiddleLeft);
+        UIBuilder.AddShadow(text, 0.45f, 1.5f);
+        UIBuilder.Stretch(text.rectTransform);
         return row;
     }
 }

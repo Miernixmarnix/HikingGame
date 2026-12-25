@@ -1,13 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Makes a Toggle look like a switch: the knob slides over and the track turns green.
+// Makes a Toggle look like a switch: the peg slides over and the groove is painted green.
 [RequireComponent(typeof(Toggle))]
 public class ToggleSwitch : MonoBehaviour
 {
     public Image track;
     public RectTransform knob;
-    public Color offColor = HixzStyle.DeepGreen, onColor = HixzStyle.TrailGreen;
+    public Color offColor = HixzStyle.Groove, onColor = HixzStyle.Paint;
 
     private const float Seconds = 0.14f;
 

@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // The inventory screen and the hotbar. Tab opens and closes the screen once the player wears the
-// backpack, and until they have done that once, a big message at the bottom left tells them so.
+// backpack, and until they have done that once, a small message at the bottom left tells them so.
 // While the screen is open, items can be dragged from slot to slot with the mouse.
 // Trailhead > Setup Backpack And Items creates and wires it.
 public class InventoryUI : MonoBehaviour
@@ -18,7 +18,7 @@ public class InventoryUI : MonoBehaviour
     [Tooltip("The inventory screen itself.")]
     public GameObject panel;
 
-    [Tooltip("The big message at the bottom left.")]
+    [Tooltip("The message at the bottom left.")]
     public RectTransform message;
 
     [Header("Slots")]
@@ -145,7 +145,7 @@ public class InventoryUI : MonoBehaviour
         cameraController.SetCursorLocked(true);
     }
 
-    // Slides in from the left, then gently pulses so it isn't missed.
+    // Slides in from the left.
     private void ShowMessage(bool show)
     {
         if (message.gameObject.activeSelf != show)
@@ -158,6 +158,5 @@ public class InventoryUI : MonoBehaviour
         messageTime += Time.deltaTime;
         float t = Mathf.SmoothStep(0f, 1f, messageTime / SlideTime);
         message.anchoredPosition = messagePosition + Vector2.left * ((1f - t) * (message.rect.width + messagePosition.x));
-        message.localScale = Vector3.one * (1f + 0.02f * Mathf.Sin(messageTime * 4f));
     }
 }

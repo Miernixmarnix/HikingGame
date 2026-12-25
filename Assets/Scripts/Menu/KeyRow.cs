@@ -66,7 +66,7 @@ public class KeyRow : MonoBehaviour
         if (use != null)
         {
             note.text = $"{GameKeys.NameOf(key)} is already used for {use}.";
-            note.color = HixzStyle.White;
+            note.color = HixzStyle.Cream;
             return;
         }
         GameKeys.Set(action, key);

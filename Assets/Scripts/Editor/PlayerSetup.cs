@@ -130,8 +130,8 @@ public static class PlayerSetup
         Text text = counter.label;
         Undo.RecordObject(text, "Style Counter");
         UIBuilder.SetBodyFont(text, true);
-        text.fontSize = 22;
-        text.color = HixzStyle.White;
+        text.fontSize = 20;
+        text.color = HixzStyle.Cream;
         Shadow shadow = text.GetComponent<Shadow>();
         if (shadow == null) shadow = Undo.AddComponent<Shadow>(text.gameObject);
         shadow.effectColor = new Color(0f, 0f, 0f, 0.7f);

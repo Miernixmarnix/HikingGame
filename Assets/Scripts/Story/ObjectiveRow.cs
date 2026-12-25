@@ -10,7 +10,7 @@ public class ObjectiveRow : MonoBehaviour
     public CanvasGroup group;
     public float spacing = 62f;
 
-    private static readonly Color DoneText = new Color(0.78f, 0.86f, 0.76f, 1f);
+    private static readonly Color DoneText = HixzStyle.MutedText;
     private const float SlideIn = 46f;
 
     private RectTransform rect;
@@ -52,7 +52,7 @@ public class ObjectiveRow : MonoBehaviour
             float pop = 1f + 2.2f * Mathf.Pow(t - 1f, 3f) + 1.2f * Mathf.Pow(t - 1f, 2f);
             tick.rectTransform.localScale = Vector3.one * (t < 0.02f ? 0f : pop * 1.02f);
             tick.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 25f * (1f - t) * (1f - t));
-            box.color = Color.Lerp(Color.white, boxNormal, t);
+            box.color = Color.Lerp(HixzStyle.LightWood, boxNormal, t);
             bump = Mathf.Sin(t * Mathf.PI);
             float strike = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1f, t));
             line.rectTransform.sizeDelta = new Vector2(width * strike, line.rectTransform.sizeDelta.y);

@@ -14,7 +14,7 @@ public static class HudSetup
     private const float BarWidth = 330f, BarHeight = 40f, Margin = 26f;
     private const float DotSize = 7f; // across, on a 1080p screen
 
-    private static readonly Color SlotColor = HixzStyle.Panel;
+    private static readonly Color SlotColor = new Color32(0x05, 0x0A, 0x06, 255);
     private static readonly Color TrailColor = new Color32(0x36, 0x66, 0x42, 255);
 
     [MenuItem("Trailhead/Setup HUD")]
@@ -145,30 +145,30 @@ public static class HudSetup
         ui.doneSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Items/Objective Done.wav");
         if (ui.row != null) Undo.DestroyObjectImmediate(ui.row.gameObject);
 
-        Image board = UIBuilder.MakeCard("Row", area, 0.68f, 16);
+        Image board = UIBuilder.MakeWidePlank("Row", area, HixzStyle.BoardWood, 42);
         RectTransform rect = board.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(340f, 50f);
+        rect.sizeDelta = new Vector2(340f, 42f);
 
         ObjectiveRow row = board.gameObject.AddComponent<ObjectiveRow>();
         row.group = board.gameObject.AddComponent<CanvasGroup>();
         row.group.blocksRaycasts = row.group.interactable = false;
-        row.spacing = 58f;
+        row.spacing = 48f;
 
-        row.box = UIBuilder.MakeRounded("Box", rect, HixzStyle.DeepGreen, 8);
-        UIBuilder.PlaceFromLeft(row.box.rectTransform, 14f, 26f, 26f);
-        UIBuilder.AddBorder(row.box, HixzStyle.TrailGreen, 8);
-        row.tick = UIBuilder.MakeImage("Tick", row.box.transform, HixzStyle.LightGreen);
+        row.box = UIBuilder.MakeGroove("Box", rect, HixzStyle.Groove, 24);
+        UIBuilder.PlaceFromLeft(row.box.rectTransform, 13f, 24f, 24f);
+        row.tick = UIBuilder.MakeImage("Tick", row.box.transform, HixzStyle.TrailGreen);
         row.tick.sprite = TickSprite();
-        row.tick.rectTransform.sizeDelta = new Vector2(30f, 30f);
+        row.tick.rectTransform.sizeDelta = new Vector2(27f, 27f);
 
-        row.label = UIBuilder.MakeText("Text", rect, "Objective", 23, FontStyle.Bold, TextAnchor.MiddleLeft);
+        row.label = UIBuilder.MakeText("Text", rect, "Objective", 20, FontStyle.Bold, TextAnchor.MiddleLeft);
+        UIBuilder.AddShadow(row.label, 0.45f, 1.5f);
         UIBuilder.Stretch(row.label.rectTransform);
-        row.label.rectTransform.offsetMin = new Vector2(54f, 0f);
+        row.label.rectTransform.offsetMin = new Vector2(47f, 0f);
 
-        row.line = UIBuilder.MakeImage("Line", rect, HixzStyle.Fade(HixzStyle.LightGreen, 0.9f));
-        UIBuilder.PlaceFromLeft(row.line.rectTransform, 54f, 0f, 2.5f);
+        row.line = UIBuilder.MakeImage("Line", rect, HixzStyle.MutedText);
+        UIBuilder.PlaceFromLeft(row.line.rectTransform, 47f, 0f, 2f);
         board.gameObject.SetActive(false);
         ui.row = row;
         EditorUtility.SetDirty(ui);

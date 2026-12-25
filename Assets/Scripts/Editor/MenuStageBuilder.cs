@@ -17,37 +17,6 @@ internal static class MenuStageBuilder
     private const float HikerHeight = 1.85f, HikerThickness = 0.14f;
     private const int Seed = 5;
 
-    // The logo figure, traced from the logo file and cut into a body and two arms. The feet are at y = 0 and he is
-    // 451 high. Together these are exactly the logo; don't change his shape. What sticks out at the joints, and the
-    // finger of the arm on his hip, hides behind the rest until he moves.
-    private static readonly int[] Body =
-    {
-        123,449, 101,449, 87,444, 84,439, 81,439, 81,435, 73,424, 72,409, 77,404, 78,393, 82,394, 84,386, 89,385, 92,382, 93,370, 80,354, 58,344,
-        54,334, 56,320, 61,310, 65,307, 71,296, 76,277, 76,213, 63,166, 60,128, 50,100, 44,66, 44,53, 34,19, 34,8, 41,2, 53,2, 61,12,
-        74,54, 77,78, 81,88, 94,146, 102,166, 110,177, 116,177, 118,175, 124,157, 126,76, 130,48, 129,25, 132,8, 136,2, 142,0, 151,1, 156,5,
-        158,11, 154,139, 156,147, 155,185, 149,220, 150,251, 154,286, 169,327, 174,337, 172,350, 164,359, 154,361, 142,360, 136,363, 127,376, 126,381, 129,385,
-        132,385, 133,389, 136,390, 136,393, 139,396, 140,406, 137,408, 141,412, 141,422, 144,430, 142,438, 131,444, 129,447,
-    };
-    private static readonly int[] LeftUpperArm = // left and right as we see him
-    {
-        70,345, 58,344, 33,318, 21,303, 0,269, 0,263, 6,257, 16,255, 26,262, 28,272, 43,286, 61,310, 72,316, 78,330,
-    };
-    private static readonly int[] LeftForearm =
-    {
-        0,269, 0,263, 14,250, 42,236, 65,229, 72,229, 78,228, 97,225, 99,229, 97,233, 80,238, 77,244, 71,246, 36,263, 28,270, 24,277, 14,281,
-        5,277,
-    };
-    private static readonly int[] RightUpperArm =
-    {
-        152,350, 158,334, 169,327, 176,338, 199,346, 236,365, 239,369, 237,375, 230,384, 215,382, 201,376, 169,366, 160,361,
-    };
-    private static readonly int[] RightForearm =
-    {
-        236,365, 239,369, 237,375, 195,416, 171,430, 144,441, 132,440, 130,430, 141,422, 145,425, 151,423, 158,415, 192,387, 201,376, 210,364, 224,359,
-    };
-    private static readonly Vector2 LeftShoulder = new Vector2(62f, 328f), LeftElbow = new Vector2(14f, 267f), RightShoulder = new Vector2(163f, 345f), RightElbow = new Vector2(223f, 371f);
-    private const float LogoHeight = 451f, BetweenFeet = 97f;
-
     // Squares of the palette.
     private static readonly Vector2 LightGreen = Swatch(0, 0), DarkGreen = Swatch(1, 0), Green = Swatch(3, 0), GreyRock = Swatch(0, 1);
     private static Vector2 Swatch(int column, int row) => new Vector2((column + 0.5f) / 4f, (row + 0.5f) / 4f);
@@ -349,39 +318,35 @@ internal static class MenuStageBuilder
     private static MenuHiker BuildHiker(Transform stage, string settings)
     {
         Material material = HikerMaterial();
-        MeshRenderer body = Add(stage, "Hiker", Save(PartMesh("MenuHiker", Body, new Vector2(BetweenFeet, 0f), new Vector2(66f, 325f), 15f, HikerThickness)), material);
-        body.transform.localPosition = Vector3.down * 0.015f; // so the feet never float above a slope
-        MenuHiker hiker = body.gameObject.AddComponent<MenuHiker>();
-        if (settings != null) EditorJsonUtility.FromJsonOverwrite(settings, hiker);
-
-        Transform Part(string name, Transform parent, Vector2 parentJoint, int[] shape, Vector2 joint, Vector2 disc, float radius, float thickness)
+        Transform Make(HikerFigure.Part shape, Transform parent, Vector2 parentJoint, float thickness)
         {
-            Transform part = Add(parent, name, Save(PartMesh("MenuHiker" + name, shape, joint, disc, radius, thickness)), material).transform;
-            part.localPosition = (joint - parentJoint) * (HikerHeight / LogoHeight);
-            return part;
+            Transform made = Add(parent, shape.name, Save(PartMesh("MenuHiker" + (shape == HikerFigure.Body ? "" : shape.name), shape, thickness)), material).transform;
+            made.localPosition = (shape.joint - parentJoint) * (HikerHeight / HikerFigure.Height);
+            return made;
         }
         // Each a little thinner than the last, so no two sides are in exactly the same place.
-        Vector2 feet = new Vector2(BetweenFeet, 0f);
-        hiker.leftShoulder = Part("LeftUpperArm", body.transform, feet, LeftUpperArm, LeftShoulder, LeftElbow, 13f, HikerThickness * 0.94f);
-        hiker.leftElbow = Part("LeftForearm", hiker.leftShoulder, LeftShoulder, LeftForearm, LeftElbow, LeftElbow, 0f, HikerThickness * 0.88f);
-        hiker.rightShoulder = Part("RightUpperArm", body.transform, feet, RightUpperArm, RightShoulder, RightElbow, 11.5f, HikerThickness * 0.94f);
-        hiker.rightElbow = Part("RightForearm", hiker.rightShoulder, RightShoulder, RightForearm, RightElbow, RightElbow, 0f, HikerThickness * 0.88f);
+        Transform body = Make(HikerFigure.Body, stage, HikerFigure.Body.joint, HikerThickness);
+        body.name = "Hiker";
+        body.localPosition = Vector3.down * 0.015f; // so the feet never float above a slope
+        MenuHiker hiker = body.gameObject.AddComponent<MenuHiker>();
+        if (settings != null) EditorJsonUtility.FromJsonOverwrite(settings, hiker);
+        HikerFigure.AddArms(hiker, (shape, parent, joint) => Make(shape, parent, joint, HikerThickness * (parent == body ? 0.94f : 0.88f)));
+        hiker.height = HikerHeight;
         return hiker;
     }
 
-    // A flat shape with some thickness that turns around 'joint', and a round piece to keep a bent joint smooth.
-    private static Mesh PartMesh(string name, int[] shape, Vector2 joint, Vector2 disc, float radius, float thickness)
+    // A flat shape with some thickness that turns around its joint, and a round piece to keep a bent joint smooth.
+    private static Mesh PartMesh(string name, HikerFigure.Part shape, float thickness)
     {
-        List<Vector2> outline = new List<Vector2>(), round = new List<Vector2>();
-        for (int i = 0; i < shape.Length; i += 2) outline.Add(new Vector2(shape[i], shape[i + 1]));
-        for (int i = 0; i < 20 && radius > 0f; i++) round.Add(disc + radius * new Vector2(Mathf.Cos(i * Mathf.PI / 10f), Mathf.Sin(i * Mathf.PI / 10f)));
+        List<Vector2> round = new List<Vector2>();
+        for (int i = 0; i < 20 && shape.radius > 0f; i++) round.Add(shape.disc + shape.radius * new Vector2(Mathf.Cos(i * Mathf.PI / 10f), Mathf.Sin(i * Mathf.PI / 10f)));
 
         List<Vector3> corners = new List<Vector3>();
         Vector3 front = Vector3.back * (thickness * 0.5f), back = -front;
-        foreach (List<Vector2> points in new[] { outline, round })
+        foreach (List<Vector2> points in new[] { shape.outline, round })
         {
             if (points.Count == 0) continue;
-            List<Vector2> edge = points.Select(p => (p - joint) * (HikerHeight / LogoHeight)).ToList();
+            List<Vector2> edge = points.Select(p => (p - shape.joint) * (HikerHeight / HikerFigure.Height)).ToList();
             if (Area(edge) < 0f) edge.Reverse(); // counterclockwise
             foreach (Vector2[] t in Triangulate(edge))
             {

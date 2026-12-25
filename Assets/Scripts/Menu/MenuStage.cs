@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 // The place that the start menu films: the hiker from the HIXZ logo on a hilltop, with the sun behind him.
-// When a page opens, the camera comes closer to the horizon and the hiker points at the text in the sky.
+// When a page opens, the camera comes closer to the horizon and the hiker points at the cursor.
 // It floats high above the map and is switched off as soon as the hike starts.
 // Everything below this object is made by Trailhead > Setup Start Menu; the settings here are kept.
 [DefaultExecutionOrder(100)] // after DayNightCycle, which sets the fog every frame
@@ -67,7 +67,8 @@ public class MenuStage : MonoBehaviour
         oldSmoothing = look.antialiasing;
         look.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         Zoom = 0f;
-        hiker.Begin(hikerColor);
+        hiker.Begin(cam);
+        hiker.SetColor(hikerColor);
         Film();
     }
 

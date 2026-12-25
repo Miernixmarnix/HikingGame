@@ -170,7 +170,7 @@ internal static class TextMenu
     }
 
     // Text that is a button. KeyRow sets how wide it is.
-    private static Button MakeSkyButton(string name, Transform row, string content, int size, bool bold, TextAnchor side)
+    internal static Button MakeSkyButton(string name, Transform row, string content, int size, bool bold, TextAnchor side)
     {
         Image area = UIBuilder.MakeImage(name, row, Color.clear);
         area.raycastTarget = true;

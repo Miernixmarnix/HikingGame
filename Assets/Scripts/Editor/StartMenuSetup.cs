@@ -149,19 +149,53 @@ public static class StartMenuSetup
         UIBuilder.Stretch(menu.black.rectTransform);
     }
 
-    // White text without a board. StartMenu puts it where the hiker points.
+    private const float StoryWidth = 800f, StoryTop = 98f, StoryRoom = 660f, CreditTop = 776f, LinksTop = 808f, StoryBack = 866f;
+
+    // White text without a board: the story, under it a quiet credit and a row of links. StartMenu puts the page where the
+    // hiker points, and fills it from the HIXZ Story settings when the game starts.
     private static void BuildStory(StartMenu menu, Transform root)
     {
+        if (menu.story == "The HIXZ story is coming soon.")
+        {
+            StartMenu fresh = new GameObject().AddComponent<StartMenu>();
+            menu.story = fresh.story;
+            Object.DestroyImmediate(fresh.gameObject);
+        }
+
         RectTransform page = TextMenu.MakePage("StoryPage", root, "HIXZ STORY", out menu.storyBackButton);
+        TextMenu.Place(page, TextMenu.Left, 66f, StoryWidth, StoryBack + 60f);
+        page.Find("Dusk").GetComponent<Image>().color = new Color(0.11f, 0.04f, 0.08f, 0.55f); // more text, so a bit darker
+        ((RectTransform)menu.storyBackButton.transform).anchoredPosition = new Vector2(-TextMenu.Pad, -StoryBack);
         menu.storyPage = page.GetComponent<CanvasGroup>();
-        Text text = menu.storyText = TextMenu.MakeSkyText("Text", page, menu.story, 30, false, TextAnchor.UpperLeft);
+
+        // Only scrolls when the text doesn't fit.
+        Image area = UIBuilder.MakeImage("Story", page, Color.clear);
+        area.raycastTarget = true;
+        TextMenu.Place(area.rectTransform, 0f, StoryTop, StoryWidth, StoryRoom);
+        area.gameObject.AddComponent<RectMask2D>();
+        Text text = menu.storyText = TextMenu.MakeSkyText("Text", area.transform, menu.story, 26, false, TextAnchor.UpperLeft);
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
-        text.verticalOverflow = VerticalWrapMode.Truncate;
-        text.lineSpacing = 1.15f;
-        text.resizeTextForBestFit = true; // a long story gets smaller letters
-        text.resizeTextMinSize = 18;
-        text.resizeTextMaxSize = 30;
-        TextMenu.Place(text.rectTransform, 0f, TextMenu.FirstRow - 8f, TextMenu.PageWidth, TextMenu.BackTop - TextMenu.FirstRow - 12f);
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.lineSpacing = 1.1f;
+        TextMenu.Place(text.rectTransform, 0f, 0f, StoryWidth, StoryRoom);
+        ScrollRect scroll = menu.storyScroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.content = text.rectTransform;
+        scroll.viewport = area.rectTransform;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 12f;
+
+        Color quiet = new Color(1f, 1f, 1f, 0.78f);
+        menu.creditText = TextMenu.MakeSkyText("Credit", page, menu.credit, 22, false, TextAnchor.MiddleLeft);
+        menu.creditText.color = quiet;
+        TextMenu.Place(menu.creditText.rectTransform, 0f, CreditTop, StoryWidth, 30f);
+
+        menu.linkTemplate = TextMenu.MakeSkyButton("Link", page, "Link", 23, false, TextAnchor.MiddleLeft);
+        TextMenu.Place((RectTransform)menu.linkTemplate.transform, 0f, LinksTop, 80f, 40f);
+        MenuLine look = menu.linkTemplate.GetComponent<MenuLine>();
+        look.restColor = quiet;
+        look.label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        menu.linkTemplate.gameObject.SetActive(false);
     }
 
     // Before a new hike, when there is one to lose.

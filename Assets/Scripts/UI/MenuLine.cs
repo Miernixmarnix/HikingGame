@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
 {
     public Text label;
+    public Color restColor = Color.white;
     public Color chosenColor = new Color32(168, 214, 178, 255);
     public float shift = 12f;
 
@@ -61,7 +62,7 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     private void Show()
     {
         float t = Mathf.SmoothStep(0f, 1f, amount);
-        label.color = Color.Lerp(Color.white, chosenColor, t);
+        label.color = Color.Lerp(restColor, chosenColor, t);
         label.rectTransform.anchoredPosition = home + Vector2.right * (shift * t);
     }
 }

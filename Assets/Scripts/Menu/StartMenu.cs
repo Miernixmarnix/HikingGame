@@ -27,7 +27,31 @@ public class StartMenu : MonoBehaviour
     public Sprite picture;
 
     [Header("HIXZ Story page")]
-    [TextArea(3, 14)] public string story = "The HIXZ story is coming soon.";
+    [Tooltip("An empty line starts a new paragraph.")]
+    [TextArea(3, 24)] public string story =
+        "Hello, my name is Marnix, and I've loved outdoorsy adventure for as long as I can remember. My family is very active, and we used to hike for hours around Europe and Aruba. That's what sparked it all.\n\n" +
+        "When I was 14, I started HIXZ to share that feeling with others. Now I guide tourists and locals on hikes all over Aruba, and I film the trails so everyone can see how beautiful this island is.\n\n" +
+        "I love nature, so I respect it. We pick up trash along the trails and the coast, and we try to leave every place nicer than we found it.\n\n" +
+        "This game is made from true experiences and feelings I've had out there, plus some things I've always thought would be awesome to put into a game.\n\n" +
+        "My goal is to grow the hiking community on Aruba and share it with people all over the world.\n\n" +
+        "Now go hop into nature and enjoy your hiking adventure!";
+    [Tooltip("A quiet line under the story. Empty = no line.")]
+    public string credit = "Designed by Marnix, hiking guide on Aruba";
+    [Tooltip("The row under it. A click opens the address in the player's own browser.")]
+    public Link[] links =
+    {
+        new Link { name = "hixzofficial.com", address = "https://hixzofficial.com" },
+        new Link { name = "TikTok", address = "https://www.tiktok.com/@hixzofficial" },
+        new Link { name = "Instagram", address = "https://www.instagram.com/hixzofficial/" },
+        new Link { name = "YouTube", address = "https://www.youtube.com/@hixzofficial" },
+        new Link { name = "Facebook", address = "https://www.facebook.com/profile.php?id=61560405287193" },
+    };
+
+    [System.Serializable]
+    public class Link
+    {
+        public string name, address;
+    }
 
     [Header("Opening a page")]
     [Tooltip("Seconds until the camera has arrived. How far it zooms is set on the Stage object.")]
@@ -58,7 +82,10 @@ public class StartMenu : MonoBehaviour
     public CanvasGroup lines;
     public CanvasGroup confirm, settingsPage, storyPage;
     public Selectable firstSetting;
-    public Text storyText;
+    public Text storyText, creditText;
+    public ScrollRect storyScroll;
+    [Tooltip("Copied for every link.")]
+    public Button linkTemplate;
     public Image black;
     public Button continueButton, newButton, settingsButton, storyButton, quitButton, startOverButton, keepButton, settingsBackButton, storyBackButton;
     [Tooltip("What moves up when there is no hike to continue.")]
@@ -81,7 +108,14 @@ public class StartMenu : MonoBehaviour
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => IsOpen = WasAskedFor = false;
+    private static void ResetStatics()
+    {
+        IsOpen = WasAskedFor = false;
+        OpenAddress = Application.OpenURL;
+    }
+
+    // Tests put something else here, to see the address without a browser opening.
+    public static System.Action<string> OpenAddress { get; set; } = Application.OpenURL;
 
     private void Awake()
     {
@@ -123,8 +157,8 @@ public class StartMenu : MonoBehaviour
         // Only once the question is fully there, so a double click on START never costs a hike.
         startOverButton.onClick.AddListener(() => { if (confirm.alpha >= 1f) Choose(NewHike()); });
         keepButton.onClick.AddListener(() => Open(lines));
-        storyText.text = story;
-        storyButton.onClick.AddListener(() => Open(storyPage));
+        FillStory();
+        storyButton.onClick.AddListener(() => { if (page != storyPage) storyScroll.verticalNormalizedPosition = 1f; Open(storyPage); });
         settingsButton.onClick.AddListener(() => Open(settingsPage));
         foreach (Button back in new[] { settingsBackButton, storyBackButton }) back.onClick.AddListener(() => Open(lines));
         quitButton.onClick.AddListener(PauseMenu.QuitGame);
@@ -180,9 +214,72 @@ public class StartMenu : MonoBehaviour
         foreach (CanvasGroup one in skyPages)
         {
             RectTransform rect = (RectTransform)one.transform;
-            stage.PageWidth = rect.rect.width;
             rect.anchoredPosition = new Vector2(stage.PageLeft(rect.rect.width, canvasWidth), rect.anchoredPosition.y);
         }
+        if (page == storyPage) FitStory();
+        if (InTheSky || stage.PageWidth <= 0f) stage.PageWidth = ((RectTransform)(InTheSky ? page : settingsPage).transform).rect.width;
+    }
+
+    // ---- The HIXZ Story page ----
+
+    private const int StorySize = 26, SmallestLetters = 15;     // units of the canvas, and pixels on the screen
+    private const float LinkGap = 30f, StoryFade = 36f;
+
+    private void FillStory()
+    {
+        // The empty lines between the paragraphs are half as high as a line of text.
+        storyText.text = story.Trim().Replace("\r", "").Replace("\n\n", $"\n<size={StorySize / 2}>\n</size>");
+        creditText.text = credit;
+
+        Button before = null;
+        float left = 0f;
+        foreach (Link link in links)
+        {
+            string address = link.address.Trim();
+            if (!address.StartsWith("https://") && !address.StartsWith("http://"))
+            {
+                Debug.LogWarning($"StartMenu: the link '{link.name}' needs an address that starts with https://, so it isn't shown.", this);
+                continue;
+            }
+            Button button = Instantiate(linkTemplate, linkTemplate.transform.parent);
+            button.name = link.name;
+            Text label = button.GetComponent<MenuLine>().label;
+            label.text = link.name;
+            RectTransform rect = (RectTransform)button.transform;
+            rect.anchoredPosition += Vector2.right * left;
+            rect.sizeDelta = new Vector2(label.preferredWidth + LinkGap, rect.sizeDelta.y);
+            left += rect.sizeDelta.x;
+            button.onClick.AddListener(() => { if (storyPage.alpha >= 1f) OpenAddress(address); });
+
+            // Left and right along the row, and down to BACK.
+            button.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = before, selectOnDown = storyBackButton };
+            if (before == null) storyBackButton.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = button };
+            else
+            {
+                Navigation navigation = before.navigation;
+                navigation.selectOnRight = button;
+                before.navigation = navigation;
+            }
+            before = button;
+            button.gameObject.SetActive(true);
+        }
+    }
+
+    // In a very small window the letters stay big enough to read, and then the text can be scrolled.
+    private void FitStory()
+    {
+        storyText.fontSize = Mathf.Clamp(Mathf.CeilToInt(SmallestLetters * 1080f / Screen.height), StorySize, StorySize * 2);
+        RectTransform text = storyText.rectTransform;
+        float height = storyText.preferredHeight, room = storyScroll.viewport.rect.height;
+        if (!Mathf.Approximately(text.sizeDelta.y, height)) text.sizeDelta = new Vector2(text.sizeDelta.x, height);
+        bool scrolls = height > room + 1f;
+        storyScroll.vertical = scrolls;
+
+        // Fades out where there is more text, and is whole at the beginning and the end.
+        RectMask2D edge = storyScroll.viewport.GetComponent<RectMask2D>();
+        float above = Mathf.Max(text.anchoredPosition.y, 0f), below = Mathf.Max(height - room - above, 0f);
+        edge.softness = new Vector2Int(0, scrolls ? (int)StoryFade : 0);
+        edge.padding = new Vector4(-10f, -Mathf.Max(StoryFade - below, 0f), -10f, -Mathf.Max(StoryFade - above, 0f));
     }
 
     private bool InTheSky => page != lines;

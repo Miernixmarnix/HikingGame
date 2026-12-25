@@ -19,6 +19,9 @@ public class ItemGlow : MonoBehaviour
     [Tooltip("On = the glow is gone for good once the player has picked it up.")]
     public bool onlyUntilTaken;
 
+    [Tooltip("Parts that keep their own colors, like a badge with a picture.")]
+    public Renderer[] steady = new Renderer[0];
+
     [Tooltip("How strongly it lights up the drifting fog of the night around it. 0 = not at all.")]
     [Range(0f, 5f)] public float fogGlow;
 
@@ -32,7 +35,7 @@ public class ItemGlow : MonoBehaviour
     {
         item = GetComponent<ThrowableItem>();
         brightness = glow.intensity;
-        body = System.Array.FindAll(GetComponentsInChildren<Renderer>(true), r => r.sharedMaterial.IsKeywordEnabled("_EMISSION"));
+        body = System.Array.FindAll(GetComponentsInChildren<Renderer>(true), r => r.sharedMaterial != null && r.sharedMaterial.IsKeywordEnabled("_EMISSION") && System.Array.IndexOf(steady, r) < 0);
         shining = new MaterialPropertyBlock();
     }
 

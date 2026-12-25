@@ -11,6 +11,7 @@ using UnityEngine;
 public static class ItemActionSetup
 {
     private const string SoundFolder = "Assets/Audio/Items";
+    private const string BadgeMaterialPath = "Assets/Materials/M_LighterBadge.mat";
     private const uint NotByFlame = 1u << 5; // rendering layer that the light of the flame leaves out
 
     [MenuItem("Trailhead/Setup Lighter And Knife")]
@@ -32,6 +33,7 @@ public static class ItemActionSetup
     {
         Renderer body = root.GetComponentsInChildren<Renderer>(true).First(r => r.name == "SM_Lighter_A");
         Transform lid = AddModel(root, "SM_LighterLid_A", new Vector3(-0.085f, 0.05f, 0f), body.sharedMaterial);
+        Transform badge = AddModel(root, "SM_LighterBadge_A", new Vector3(0f, -0.0475f, 0f), BadgeMaterial(body.sharedMaterial));
         Transform flame = AddModel(root, "SM_Flame_A", new Vector3(0.012f, 0.106f, 0f), FlameMaterial());
 
         Light light = AddLight(root, "Flame Light");
@@ -39,7 +41,7 @@ public static class ItemActionSetup
         bodyLight.range = 0.8f;
 
         // So close to the flame the lighter itself would turn white.
-        body.renderingLayerMask = lid.GetComponent<Renderer>().renderingLayerMask = NotByFlame;
+        body.renderingLayerMask = lid.GetComponent<Renderer>().renderingLayerMask = badge.GetComponent<Renderer>().renderingLayerMask = NotByFlame;
         light.renderingLayerMask = 1;
         bodyLight.renderingLayerMask = (int)NotByFlame;
         flame.gameObject.SetActive(false);
@@ -55,6 +57,7 @@ public static class ItemActionSetup
         lighter.closeSound = Sound("Lighter Close");
         root.GetComponent<ThrowableItem>().useHelp = "Click to open or close";
         ItemGlow glow = root.GetComponent<ItemGlow>();
+        glow.steady = new[] { badge.GetComponent<Renderer>() };
         if (glow.fogGlow == 0f) glow.fogGlow = 1.2f; // so it can be found in the fog
     }
 
@@ -89,6 +92,22 @@ public static class ItemActionSetup
 
     private static AudioClip[] Sounds(string name) => AssetDatabase.FindAssets($"t:AudioClip {name}", new[] { SoundFolder })
         .Select(id => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(id))).ToArray();
+
+    // Like the lighter itself, but with the HIXZ badge on it, and a trace of light of its own so it can be
+    // recognized in the dark. It doesn't glow on the ground: that would turn the green orange.
+    private static Material BadgeMaterial(Material lighter)
+    {
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(BadgeMaterialPath);
+        if (material != null) return material;
+        material = new Material(lighter);
+        material.SetTexture("_BaseMap", HixzBadge.Texture());
+        material.SetTexture("_EmissionMap", HixzBadge.Texture());
+        material.SetColor("_EmissionColor", new Color(0.35f, 0.35f, 0.35f));
+        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;   // without this URP turns it off
+        material.EnableKeyword("_EMISSION");
+        AssetDatabase.CreateAsset(material, BadgeMaterialPath);
+        return material;
+    }
 
     private static Material FlameMaterial() => MaterialAt("Assets/Materials/M_Flame.mat", "Trailhead/Flame");
 

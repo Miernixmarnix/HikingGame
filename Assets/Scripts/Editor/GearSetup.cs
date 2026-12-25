@@ -679,7 +679,7 @@ public static class GearSetup
     private static void BuildPrompts(InteractionUI prompts)
     {
         prompts.line = MakeGroup("Prompt", prompts.transform);
-        ((RectTransform)prompts.line.transform).anchoredPosition = new Vector2(0f, -112f);
+        ((RectTransform)prompts.line.transform).anchoredPosition = new Vector2(88f, 86f);   // the end of the text; the walking stick comes to 123
         prompts.key = UIBuilder.MakePlainText("Key", prompts.line.transform, "E", 24, true, TextAnchor.MiddleLeft);
         prompts.prompt = UIBuilder.MakePlainText("Text", prompts.line.transform, "", 24, false, TextAnchor.MiddleLeft);
         foreach (Text text in new[] { prompts.key, prompts.prompt })

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Builds the Escape menu and adds saving to the scene. Safe to re-run: the menu is made
-// anew every time. It looks like the start menu, and both get their parts from TextMenu.
+// anew every time, and only the settings of the hiker are kept. It looks like the start menu, and both get their parts from TextMenu.
 public static class PauseMenuSetup
 {
     private const float Dimming = 0.3f, ShadeWidth = 1350f;
@@ -36,8 +36,10 @@ public static class PauseMenuSetup
         saveSystem.cameraController = camera;
 
         PauseMenu old = Object.FindAnyObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        PauseHiker oldHiker = old != null ? old.GetComponentInChildren<PauseHiker>(true) : null;
+        string hikerSettings = oldHiker != null ? EditorJsonUtility.ToJson(oldHiker) : null, feelSettings = oldHiker != null ? EditorJsonUtility.ToJson(oldHiker.hiker) : null;
         if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
-        PauseMenu menu = BuildMenu();
+        PauseMenu menu = BuildMenu(hikerSettings, feelSettings);
         menu.cameraController = camera;
         menu.saveSystem = saveSystem;
 
@@ -62,7 +64,7 @@ public static class PauseMenuSetup
         return !Application.isPlaying;
     }
 
-    private static PauseMenu BuildMenu()
+    private static PauseMenu BuildMenu(string hikerSettings, string feelSettings)
     {
         Canvas canvas = UIBuilder.MakeCanvas("PauseMenu", 100); // above the crosshair, stamina bar and item counter
         PauseMenu menu = canvas.gameObject.AddComponent<PauseMenu>();
@@ -77,6 +79,8 @@ public static class PauseMenuSetup
         shade.anchorMax = new Vector2(0f, 1f);
         shade.pivot = new Vector2(0f, 0.5f);
         shade.sizeDelta = new Vector2(ShadeWidth, 0f);
+
+        BuildHiker(dim.transform, hikerSettings, feelSettings);
 
         RectTransform lines = UIBuilder.MakeRect("Lines", dim.transform);
         UIBuilder.Stretch(lines);
@@ -97,5 +101,31 @@ public static class PauseMenuSetup
         UIBuilder.Stretch(menu.black.rectTransform);
         dim.gameObject.SetActive(false);
         return menu;
+    }
+
+    // Behind the text. He hops in and out by himself, so he doesn't fade with the rest.
+    private static void BuildHiker(Transform menu, string settings, string feel)
+    {
+        RectTransform holder = UIBuilder.MakeRect("PauseHiker", menu);
+        holder.anchorMin = holder.anchorMax = new Vector2(1f, 0f);
+        holder.pivot = new Vector2(0.5f, 0f);
+        holder.sizeDelta = Vector2.zero;
+        CanvasGroup group = holder.gameObject.AddComponent<CanvasGroup>();
+        group.ignoreParentGroups = true;
+        group.blocksRaycasts = group.interactable = false;
+
+        PauseHiker hiker = holder.gameObject.AddComponent<PauseHiker>();
+        if (settings != null) EditorJsonUtility.FromJsonOverwrite(settings, hiker);
+        hiker.hiker = HikerFigure.BuildFlat(holder);
+        if (feel != null)
+        {
+            // Only the numbers; the arms are new.
+            MenuHiker old = new GameObject().AddComponent<MenuHiker>();
+            EditorJsonUtility.FromJsonOverwrite(feel, old);
+            (hiker.hiker.speed, hiker.hiker.bounce, hiker.hiker.weight, hiker.hiker.poke, hiker.hiker.lean) = (old.speed, old.bounce, old.weight, old.poke, old.lean);
+            Object.DestroyImmediate(old.gameObject);
+        }
+        hiker.parts = holder.GetComponentsInChildren<Image>(true);
+        hiker.textEdge = TextMenu.Left + TextMenu.PageWidth;
     }
 }

@@ -14,9 +14,9 @@ public class MenuHiker : MonoBehaviour
     [Tooltip("How quickly his arm follows the cursor.")]
     [Range(4f, 25f)] public float speed = 13f;
     [Tooltip("0 = the arm stops dead, higher = it swings a little too far and settles.")]
-    [Range(0f, 0.8f)] public float bounce = 0.42f;
+    [Range(0f, 0.8f)] public float bounce = 0.36f;
     [Tooltip("How far the forearm stays behind in a fast swing, so the elbow bends.")]
-    [Range(0f, 1f)] public float weight = 0.8f;
+    [Range(0f, 1f)] public float weight = 0.65f;
     [Tooltip("Degrees that the elbow bends for a little poke when a line is chosen. A click pokes twice as hard.")]
     [Range(0f, 30f)] public float poke = 11f;
     [Tooltip("Degrees that he leans towards what he points at.")]

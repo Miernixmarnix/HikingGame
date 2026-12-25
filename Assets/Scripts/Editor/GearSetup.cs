@@ -673,7 +673,7 @@ public static class GearSetup
         Text text = UIBuilder.MakeText("ItemHint", prompts.transform, "", 17, FontStyle.Normal, TextAnchor.LowerCenter);
         Undo.RegisterCreatedObjectUndo(text.gameObject, "Setup Gear");
         text.color = new Color(0.86f, 0.86f, 0.84f, 0.8f);
-        UIBuilder.AddShadow(text, 0.4f, 1f);
+        UIBuilder.AddShadow(text, 0.85f, 1.5f);
         RectTransform rect = text.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
         rect.anchoredPosition = new Vector2(0f, 120f);

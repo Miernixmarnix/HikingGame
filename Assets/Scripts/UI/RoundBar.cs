@@ -13,6 +13,8 @@ public class RoundBar : MaskableGraphic
 
     private const int EndSteps = 12; // corners in half a circle
 
+    private float drawnScale;        // of the canvas, when the bar was last drawn. 0 = not drawn yet
+
     public float Amount
     {
         get => amount;
@@ -24,11 +26,22 @@ public class RoundBar : MaskableGraphic
         }
     }
 
+    // The soft edge depends on the scale of the canvas. That changes with the size of the window, and there
+    // is no canvas at all while it is switched off, like behind the start menu. Then the bar is drawn as soon
+    // as the canvas is back.
+    private void LateUpdate()
+    {
+        if (canvas != null && canvas.scaleFactor != drawnScale) SetVerticesDirty();
+    }
+
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
+        drawnScale = canvas != null ? canvas.scaleFactor : 0f;
+        if (drawnScale <= 0f) return;
+
         Rect rect = GetPixelAdjustedRect();
-        float radius = rect.height * 0.5f, soft = softness / canvas.scaleFactor * 0.5f;
+        float radius = rect.height * 0.5f, soft = softness / drawnScale * 0.5f;
         float left = rect.xMin + radius, right = Mathf.Lerp(left, rect.xMax - radius, amount), middle = rect.center.y;
         Color32 full = color, clear = new Color(color.r, color.g, color.b, 0f);
 

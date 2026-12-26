@@ -38,11 +38,14 @@ public class ObjectiveRow : MonoBehaviour
         StartCoroutine(Slide(0f, 0.45f));
     }
 
+    // While the canvas is switched off, like behind the start menu, the label has none.
+    private float Scale => label.canvas != null ? label.canvas.scaleFactor : 0f;
+
     // The mark in front of the text and the line through it follow how wide the text is. That changes a
     // little with the size of the window.
     private void Fit()
     {
-        scale = label.canvas.scaleFactor;
+        scale = Scale;
         float width = label.preferredWidth, markWidth = mark.rectTransform.sizeDelta.x;
         rect.sizeDelta = new Vector2(width + MarkGap + markWidth, rect.sizeDelta.y);
         mark.rectTransform.anchoredPosition = new Vector2(-width - MarkGap - markWidth * 0.5f, 0f);
@@ -93,7 +96,7 @@ public class ObjectiveRow : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (label.canvas.scaleFactor != scale) Fit();
+        if (Scale != scale) Fit();
         place = Mathf.Lerp(place, target, 1f - Mathf.Exp(-9f * Time.deltaTime));
         rect.anchoredPosition = home + new Vector2(SlideIn * slide, -spacing * place);
         rect.localScale = Vector3.one * (1f + 0.05f * bump);

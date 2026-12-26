@@ -16,6 +16,7 @@ Shader "Trailhead/Night Fog"
         _Drift ("Drift (m/s)", Vector) = (0.55, 0.04, 0.3, 0)
         _Bands ("Posterize (0 = off)", Range(0, 40)) = 0
         _Reach ("Reach", Range(20, 150)) = 70
+        _Steps ("Steps (fewer = faster, for thin haze)", Range(4, 18)) = 18
     }
     SubShader
     {
@@ -37,12 +38,10 @@ Shader "Trailhead/Night Fog"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
-            #define STEPS 18
-
             TEXTURE3D(_Noise); SAMPLER(sampler_Noise);
             CBUFFER_START(UnityPerMaterial)
             float4 _Drift;
-            float _Density, _Patchiness, _PatchSize, _Ceiling, _Moonlight, _Bands, _Reach;
+            float _Density, _Patchiness, _PatchSize, _Ceiling, _Moonlight, _Bands, _Reach, _Steps;
             CBUFFER_END
 
             // The lighter in the player's hand (see Lighter.cs). w = strength, 0 when it is closed.
@@ -86,7 +85,7 @@ Shader "Trailhead/Night Fog"
                 ray /= distance;
 
                 // Every pixel starts a bit further along, which turns stripes into fine grain.
-                float stride = min(distance, _Reach) / STEPS;
+                float stride = min(distance, _Reach) / _Steps;
                 float along = stride * InterleavedGradientNoise(i.positionCS.xy, 0);
 
                 float towardMoon = saturate(dot(ray, _MainLightPosition.xyz));
@@ -94,7 +93,7 @@ Shader "Trailhead/Night Fog"
 
                 half3 light = 0;
                 float clear = 1;
-                for (int s = 0; s < STEPS; s++)
+                for (int s = 0; s < (int)_Steps; s++)
                 {
                     float3 p = _WorldSpaceCameraPos + ray * along;
                     float passes = exp(-Thickness(p) * stride);

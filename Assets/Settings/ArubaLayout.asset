@@ -53,6 +53,10 @@ MonoBehaviour:
   - {x: -37.6, y: -3.2}
   - {x: -34.8, y: 1.9}
   - {x: -29, y: 9}
+  roadEnds:
+  - {x: -42.4, y: -14.9}
+  - {x: 23.2, y: -15.2}
+  - {x: -25.8, y: 13}
   orangeCurbs:
   - points:
     - {x: -22.3, y: 7.6}
@@ -118,6 +122,7 @@ MonoBehaviour:
   scrubAroundLot: 5
   scrubBesideTrail: 2.2
   intoPlants: 0.7
+  bankHeight: 1.3
   plantDepth: 11
   bumps: 0.32
   riseAlongTrail: 0.9

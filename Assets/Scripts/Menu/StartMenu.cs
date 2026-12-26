@@ -43,7 +43,7 @@ public class StartMenu : MonoBehaviour
         "My goal is to grow the hiking community on Aruba and share it with people all over the world.\n\n" +
         "Now go hop into nature and enjoy your hiking adventure!";
     [Tooltip("A quiet line under the story. Empty = no line.")]
-    public string credit = "Designed by Marnix, hiking guide on Aruba";
+    public string creditLine = "Designed and narrated by Marnix, hiking guide on Aruba";
     [Tooltip("The row under it. A click opens the address in the player's own browser.")]
     public Link[] links =
     {
@@ -234,7 +234,7 @@ public class StartMenu : MonoBehaviour
     {
         // The empty lines between the paragraphs are half as high as a line of text.
         storyText.text = story.Trim().Replace("\r", "").Replace("\n\n", $"\n<size={StorySize / 2}>\n</size>");
-        creditText.text = credit;
+        creditText.text = creditLine;
 
         Button before = null;
         float left = 0f;
@@ -344,6 +344,7 @@ public class StartMenu : MonoBehaviour
         music.FadeAway();
         yield return Fade(black.color.a, 1f, fadeOut);
         SaveSystem.StartOver();
+        HikeStart.IsNew = true;
         string scene = FirstScene;
         if (scene != null) SceneManager.LoadScene(scene);
         else yield return Begin();

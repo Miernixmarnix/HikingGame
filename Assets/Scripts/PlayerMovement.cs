@@ -78,6 +78,9 @@ public class PlayerMovement : MonoBehaviour
     // the mountain.
     public float SpeedFactor { get; set; } = 1f;
 
+    // 1 = the player stands still and can't jump, but keeps what is in their hands. SignLook uses it.
+    public float Halt { get; set; }
+
     // A ThoughtBorder says every physics step how much of the speed is left, so the steps and the view slow down too.
     public void HoldBack(float left)
     {
@@ -186,7 +189,7 @@ public class PlayerMovement : MonoBehaviour
         // Flatten out any Y component that could sneak in if the player is tilted, then clamp
         // the magnitude to 1 so diagonal movement (e.g. W+D) isn't faster than axis-aligned movement.
         moveInput.y = 0f;
-        moveInput = Vector3.ClampMagnitude(moveInput, 1f) * ControlFactor;
+        moveInput = Vector3.ClampMagnitude(moveInput, 1f) * (ControlFactor * (1f - Halt));
 
         // True as long as there's any movement input at all, regardless of speed.
         bool isMoving = moveInput.sqrMagnitude > 0.0001f;
@@ -195,7 +198,7 @@ public class PlayerMovement : MonoBehaviour
         // --- Sprint + stamina ---
         // Left Shift held, actually moving, and not currently locked out from exhaustion.
         bool shiftHeld = kb.leftShiftKey.isPressed;
-        bool wantsToSprint = shiftHeld && isMoving && !isExhausted && ControlFactor >= 1f;
+        bool wantsToSprint = shiftHeld && isMoving && !isExhausted && ControlFactor >= 1f && Halt < 0.4f;
         IsSprinting = wantsToSprint;
 
         if (wantsToSprint)
@@ -244,7 +247,7 @@ public class PlayerMovement : MonoBehaviour
 
         // --- Jump ---
         // Only jump if a press was recorded since the last physics step AND the player is grounded.
-        if (jumpRequested && IsGrounded && ControlFactor >= 1f)
+        if (jumpRequested && IsGrounded && ControlFactor >= 1f && Halt <= 0f)
         {
             // ForceMode.Impulse applies an instant change in velocity, ignoring mass-over-time —
             // exactly what you want for a snappy jump.

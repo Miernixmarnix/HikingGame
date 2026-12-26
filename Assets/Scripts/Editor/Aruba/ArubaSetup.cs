@@ -92,7 +92,7 @@ public static class ArubaSetup
         protected override bool InTheView(Vector2 at)
         {
             float lean = plan.bigTreeLeans * Mathf.Deg2Rad;
-            if ((at - plan.bigTree - new Vector2(Mathf.Sin(lean), Mathf.Cos(lean)) * 1.4f).magnitude < 5.6f * plan.bigTreeSize) return true;
+            if ((at - plan.bigTree - new Vector2(Mathf.Sin(lean), Mathf.Cos(lean)) * 2.2f).magnitude < 6.2f * plan.bigTreeSize) return true;
             float to = Load<ArubaDayLooks>(DayPath).sunriseFrom * Mathf.Deg2Rad;
             Vector2 way = new Vector2(Mathf.Sin(to), Mathf.Cos(to)), from = at - plan.start;
             float forward = Vector2.Dot(from, way);
@@ -283,6 +283,29 @@ public static class ArubaSetup
                 border.name = "Thought Border " + (Mathf.Abs(onward.x) < 0.5f && onward.y > 0f ? "North" : at.x < plan.jeep.x ? "West" : "East");
                 border.transform.SetPositionAndRotation(Drop(at), Quaternion.LookRotation(new Vector3(onward.x, 0f, onward.y)));
             }
+
+            // What the player says on the way to the trail, in Marnix's own voice.
+            ThoughtBorderSetup.MakeVoice();
+            Transform voices = new GameObject("Voice").transform;
+            voices.SetParent(root, false);
+            voices.gameObject.AddComponent<HikeStart>();
+            void Say(string name, Vector3 at, float radius, ThoughtPlace.When when, string onceAs, params ThoughtBorder.Line[] lines)
+            {
+                ThoughtPlace place = new GameObject(name).AddComponent<ThoughtPlace>();
+                place.transform.SetParent(voices, false);
+                place.transform.position = at;
+                place.radius = radius;
+                place.when = when;
+                place.onceAs = onceAs;
+                place.lines = lines;
+            }
+            Vector2 OnTrail(float meters) => ground.trail[Mathf.Min(ground.trail.Length - 1, Mathf.RoundToInt(meters / plan.trailLength * (ground.trail.Length - 1)))];
+            SignLook look = new GameObject("Look At The Sign").AddComponent<SignLook>();
+            look.transform.SetParent(voices, false);
+            look.transform.SetPositionAndRotation(Drop(plan.trailSign, 1.42f), Quaternion.Euler(0f, plan.trailSignTurn, 0f));
+            look.line = ThoughtBorderSetup.Line("A trail called HIXZ Trail.", "ATrailCalledHIXZTrail");
+            Say("Without Gear", Drop(OnTrail(3.5f), 1f), 2.6f, ThoughtPlace.When.WithoutBackpack, "", ThoughtBorderSetup.Line("I should really grab my gear first.", "GrabMyGearFirst 1"), ThoughtBorderSetup.Line("I should grab my gear first.", "GrabMyGearFirst 2"));
+            Say("Lets Hike", Drop(OnTrail(7.5f), 1f), 3.6f, ThoughtPlace.When.WithBackpack, "said-lets-hike", ThoughtBorderSetup.Line("Alright, let's hike this trail.", "AlrightLetsHikeThisTrail"));
         }
 
         // The big tree (the round green spot of the satellite picture) and the sign on the other side of the path.
@@ -326,6 +349,13 @@ public static class ArubaSetup
 
         private void PlacePlants()
         {
+            // Pale boulders and a cactus at the foot of the big tree, on the side of the road.
+            var free = keepFree.ToArray();
+            keepFree.Clear();
+            foreach ((Kind kind, float x, float y, float size, float turn, int variant) in new[] { (Kind.Boulder, 1.5f, -0.75f, 0.72f, 40f, 1), (Kind.Boulder, -1.25f, -1f, 0.5f, 150f, 3), (Kind.Boulder, 0.45f, -1.55f, 0.42f, 260f, 2), (Kind.Column, 2.7f, 0.05f, 0.62f, 90f, 3), (Kind.PricklyPear, 2.4f, -1.6f, 0.8f, 10f, 2) })
+                Place(kind, plan.bigTree + new Vector2(x, y) * plan.bigTreeSize, size, turn, variant, true);
+            keepFree.AddRange(free);
+
             // The dense corner between the side road and the lot.
             foreach (Vector2 p in new[] { new Vector2(-19f, 16.5f), new Vector2(-14.5f, 14.5f), new Vector2(-14f, 19.5f), new Vector2(-8.5f, 14.6f), new Vector2(-9f, 20f), new Vector2(-3f, 13.6f) }) Place(random.Next(3) == 0 ? Kind.Kwihi : Kind.Leafy, p, 1.1f);
             // Divi-divi trees where everybody sees them: beside the lot, over the start of the trail, and across the roads.

@@ -11,8 +11,11 @@ public class ThoughtBorder : MonoBehaviour
     public class Line
     {
         [TextArea(1, 3)] public string text;
-        [Tooltip("A recording of this line. It then plays instead of the humph, and the text stays until it is over.")]
+        [Tooltip("A recording of this line. It then plays instead of the humph, and the text goes away after it.")]
         public AudioClip voice;
+
+        // Returns false while the player is still saying something else.
+        public bool Say(PlayerThoughts thoughts, float volume) => voice != null && thoughts.Say(text, voice.length + 1.4f, voice, volume);
     }
 
     [Tooltip("What the player thinks. The next time it is another one.")]
@@ -24,7 +27,7 @@ public class ThoughtBorder : MonoBehaviour
     };
     [Tooltip("Short sounds for lines without a recording.")]
     public AudioClip[] humphs;
-    [Range(0f, 1f)] public float volume = 0.6f;
+    [Range(0f, 1f)] public float humphVolume = 0.7f, voiceVolume = 1f;
 
     [Header("Where")]
     [Tooltip("Meters to both sides of this object together.")]
@@ -33,7 +36,7 @@ public class ThoughtBorder : MonoBehaviour
     public float slowDown = 2.8f;
 
     [Header("When")]
-    [Tooltip("Seconds that the text stays, with fading in and out. A long recording makes it longer.")]
+    [Tooltip("Seconds that the text stays, with fading in and out. With a recording it stays a moment longer than that.")]
     public float seconds = 4.2f;
     [Tooltip("Seconds before the player thinks of it again.")]
     public float quiet = 20f;
@@ -43,7 +46,7 @@ public class ThoughtBorder : MonoBehaviour
     private PlayerMovement player;
     private Rigidbody body;
     private bool steppedBack = true;
-    private int last = -1;
+    private static int last = -1;
 
     private static float nextThought;
     private static int count;
@@ -54,6 +57,7 @@ public class ThoughtBorder : MonoBehaviour
     {
         nextThought = 0f;
         count = 0;
+        last = -1;
     }
 
     private void Start()
@@ -94,17 +98,19 @@ public class ThoughtBorder : MonoBehaviour
     private void Think()
     {
         if (lines == null || lines.Length == 0) return;
-        steppedBack = false;
-        nextThought = Time.time + quiet;
         // The first one first, and then never the same twice in a row.
         int next = count < lines.Length ? count : UnityEngine.Random.Range(0, lines.Length);
         if (next == last && lines.Length > 1) next = (next + 1) % lines.Length;
-        count++;
-        last = next;
 
         Line line = lines[next];
-        AudioClip sound = line.voice != null ? line.voice : RandomAudioUtility.PickRandomExcluding(humphs, null);
-        PlayerThoughts.Of(player).Show(line.text, Mathf.Max(seconds, line.voice != null ? line.voice.length + 0.8f : 0f), sound, volume, line.voice == null);
+        PlayerThoughts thoughts = PlayerThoughts.Of(player);
+        bool said = line.voice != null ? line.Say(thoughts, voiceVolume) : thoughts.Say(line.text, seconds, RandomAudioUtility.PickRandomExcluding(humphs, null), humphVolume, UnityEngine.Random.Range(0.96f, 1.04f));
+        if (!said) return; // still busy with something else
+
+        count++;
+        last = next;
+        steppedBack = false;
+        nextThought = Time.time + quiet;
     }
 
     private void OnDrawGizmos()

@@ -74,6 +74,8 @@ public class JumpSounds : MonoBehaviour
         if (Time.time - lastJump < 0.2f) return;
         lastJump = Time.time;
         jumped = true;
+        PlayerThoughts mouth = player.GetComponentInChildren<PlayerThoughts>();
+        if (mouth != null && mouth.IsBusy) return; // one mouth: he is panting or talking
         lastVoice = Play(voiceSource, jumpVoices, lastVoice, jumpVolume, 1f);
     }
 

@@ -1,0 +1,1 @@
+Everything in Assets/Audio/Voice is the voice of Marnix. They are copies of the recordings in Assets/Audio/VoiceActing: without silence at both ends and all equally loud (Tools/voice.py makes them).

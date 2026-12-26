@@ -18,10 +18,28 @@ public static class ThoughtBorderSetup
         Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath));
         AssetDatabase.Refresh();
         GameObject made = new GameObject("ThoughtBorder");
-        made.AddComponent<ThoughtBorder>().humphs = AssetDatabase.FindAssets("Humph t:AudioClip", new[] { "Assets/Audio/Thoughts" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).Select(AssetDatabase.LoadAssetAtPath<AudioClip>).ToArray();
+        ThoughtBorder border = made.AddComponent<ThoughtBorder>();
+        border.lines = new[] { Line("I don't think that's where the hiking trail would be.", "NotWhereTheTrailWouldBe 1"), Line("I don't think that's where the hiking trail would be.", "NotWhereTheTrailWouldBe 2") };
+        // Only heard with a line that has no recording.
+        border.humphs = AssetDatabase.FindAssets("Humph t:AudioClip", new[] { "Assets/Audio/Thoughts" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).Select(AssetDatabase.LoadAssetAtPath<AudioClip>).ToArray();
         prefab = PrefabUtility.SaveAsPrefabAsset(made, PrefabPath);
         Object.DestroyImmediate(made);
         return prefab;
+    }
+
+    internal static AudioClip Recording(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/Voice/{name}.wav");
+    internal static ThoughtBorder.Line Line(string text, string recording) => new ThoughtBorder.Line { text = text, voice = Recording(recording) };
+
+    // The yawns and the breaths, for every scene. Made once too.
+    internal static void MakeVoice()
+    {
+        const string path = "Assets/Resources/Player Voice.asset";
+        if (AssetDatabase.LoadAssetAtPath<PlayerVoice>(path) != null) return;
+        PlayerVoice voice = ScriptableObject.CreateInstance<PlayerVoice>();
+        voice.yawns = new[] { Recording("Yawn 1"), Recording("Yawn 2") };
+        voice.breathIn = new[] { Recording("Breath In 1") };
+        voice.breathOut = new[] { Recording("Breath Out 1") };
+        AssetDatabase.CreateAsset(voice, path);
     }
 
     [MenuItem("Trailhead/Add Thought Border")]

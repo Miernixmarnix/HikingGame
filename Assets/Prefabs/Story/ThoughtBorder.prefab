@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5887055020146022925
+--- !u!1 &5322303324975641113
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 502980940500747731}
-  - component: {fileID: 6234832006285558210}
+  - component: {fileID: 179096492006550483}
+  - component: {fileID: 3392737550505709138}
   m_Layer: 0
   m_Name: ThoughtBorder
   m_TagString: Untagged
@@ -17,13 +17,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &502980940500747731
+--- !u!4 &179096492006550483
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5887055020146022925}
+  m_GameObject: {fileID: 5322303324975641113}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -32,30 +32,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6234832006285558210
+--- !u!114 &3392737550505709138
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5887055020146022925}
+  m_GameObject: {fileID: 5322303324975641113}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb175d9f5d4e0f74f945deb6c80e036c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThoughtBorder
   lines:
-  - text: I don't need to go this way. I should probably get to the hiking trail.
-    voice: {fileID: 0}
-  - text: Nothing for me down this road. The trail is the other way.
-    voice: {fileID: 0}
-  - text: I came here to hike, not to walk the road.
-    voice: {fileID: 0}
+  - text: I don't think that's where the hiking trail would be.
+    voice: {fileID: 8300000, guid: 220e88220b3ab674abb79ea54cec7dde, type: 3}
+  - text: I don't think that's where the hiking trail would be.
+    voice: {fileID: 8300000, guid: 1870cb1fa0d445b41a56b8c1b2c944bb, type: 3}
   humphs:
   - {fileID: 8300000, guid: 8855865dc31e3884caf2637e353f20c5, type: 3}
   - {fileID: 8300000, guid: af23edd29034a41469f53984a4ad910d, type: 3}
   - {fileID: 8300000, guid: 8261d1b27a7f23647b3e0628b45e79a8, type: 3}
-  volume: 0.6
+  humphVolume: 0.7
+  voiceVolume: 1
   width: 9
   slowDown: 2.8
   seconds: 4.2

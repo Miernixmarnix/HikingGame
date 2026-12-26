@@ -174,7 +174,7 @@ public static class StartMenuSetup
         scroll.scrollSensitivity = 12f;
 
         Color quiet = new Color(1f, 1f, 1f, 0.78f);
-        menu.creditText = TextMenu.MakeSkyText("Credit", page, menu.credit, 22, false, TextAnchor.MiddleLeft);
+        menu.creditText = TextMenu.MakeSkyText("Credit", page, menu.creditLine, 22, false, TextAnchor.MiddleLeft);
         menu.creditText.color = quiet;
         TextMenu.Place(menu.creditText.rectTransform, 0f, CreditTop, StoryWidth, 30f);
 

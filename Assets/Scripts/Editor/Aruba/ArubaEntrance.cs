@@ -35,8 +35,14 @@ internal static class ArubaEntrance
             Mesh old = AssetDatabase.LoadAllAssetsAtPath(ModelPath).OfType<Mesh>().FirstOrDefault(m => m.name == name);
             mesh.name = name;
             if (old == null) { AssetDatabase.AddObjectToAsset(mesh, file); return mesh; }
-            EditorUtility.CopySerialized(mesh, old);
-            old.UploadMeshData(false); // or the old shape stays on the screen
+            // Not CopySerialized: then the old shape stays on the screen until Unity starts again.
+            old.Clear();
+            old.indexFormat = mesh.indexFormat;
+            old.vertices = mesh.vertices;
+            old.normals = mesh.normals;
+            old.uv = mesh.uv;
+            old.triangles = mesh.triangles;
+            old.RecalculateBounds();
             Object.DestroyImmediate(mesh);
             return old;
         }
@@ -55,14 +61,20 @@ internal static class ArubaEntrance
 
     // ---- The tree ----
 
-    // Its own +Z is where it leans, over the path. About eight meters high.
-    private static readonly (Vector3 at, float size)[] Masses =
+    // Its own +Z is where it leans, over the path. The trunk stands under the right side of a wide dome, combed by the
+    // wind, that hangs lower on the far side. About eight meters high and nine wide.
+    private static readonly Vector3 DomeMiddle = new Vector3(0f, 4.75f, 2.15f), DomeSize = new Vector3(3.8f, 3.3f, 4.5f);
+
+    // The surface of the dome. 'way' is a direction, and 'deep' how far to the outside: 1 = on it.
+    private static Vector3 OnDome(Vector3 way, float deep)
     {
-        (new Vector3(0.1f, 6.95f, 1.65f), 1.75f), (new Vector3(1.95f, 6.15f, 1.25f), 1.55f), (new Vector3(-1.95f, 6.2f, 1.45f), 1.6f),
-        (new Vector3(0.3f, 5.75f, 3.5f), 1.7f), (new Vector3(2.1f, 5.1f, 3.05f), 1.35f), (new Vector3(-1.8f, 5.25f, 3.25f), 1.45f),
-        (new Vector3(0.6f, 6.1f, -0.6f), 1.5f), (new Vector3(-1.7f, 5.3f, -0.45f), 1.3f), (new Vector3(2.5f, 4.95f, -0.2f), 1.15f),
-        (new Vector3(-3f, 4.95f, 1.55f), 1.1f), (new Vector3(3.15f, 5.2f, 1.65f), 1.05f),
-    };
+        float bumps = 1f + 0.05f * Mathf.Sin(way.x * 5.1f + 1f) * Mathf.Sin(way.z * 4.3f) + 0.035f * Mathf.Sin(way.z * 9f + way.x * 7f);
+        Vector3 at = Vector3.Scale(way, DomeSize) * (deep * bumps);
+        if (at.y < 0f) at.y *= 0.45f;
+        // Far over the path it hangs down, and the side of the trunk is a little higher.
+        at.y -= 1.35f * Mathf.Pow(Mathf.Clamp01((at.z - 0.8f) / 3.7f), 2f) - 0.35f * Mathf.Clamp01(-at.z / 4f);
+        return DomeMiddle + at;
+    }
 
     private static void MakeTree(ArubaLayout look, Texture2D picture, System.Func<Mesh, string, Mesh> keep)
     {
@@ -72,14 +84,14 @@ internal static class ArubaEntrance
         LowPoly wood = new LowPoly();
 
         // The trunk: a few strands grown together, turning slowly around each other, that spread out into the roots.
-        const int sides = 14, rings = 13;
-        const float tall = 3.7f;
-        Vector3 Middle(float h) => new Vector3(0.16f * Mathf.Sin(h * 1.1f), h, 1.35f * Mathf.Pow(Mathf.Clamp01(h / tall), 1.5f));
+        const int sides = 18, rings = 20;
+        const float tall = 3.5f;
+        Vector3 Middle(float h) => new Vector3(0.3f * Mathf.Sin(h * 2f), h, -0.42f * Mathf.Sin(h * 1.75f) * Mathf.Clamp01(h) + 1.15f * Mathf.Pow(Mathf.Clamp01(h / tall), 2f));
         float Thick(float h, float angle)
         {
-            float strands = 1f + 0.13f * Mathf.Sin(angle * 4f + h * 0.8f) + 0.06f * Mathf.Sin(angle * 7f - h * 1.3f);
-            float foot = Mathf.Exp(-Mathf.Max(h, 0f) / 0.38f) * (0.16f + 0.3f * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(angle * 2.5f + 0.6f)), 2f));
-            return Mathf.Lerp(0.46f, 0.3f, h / tall) * strands + foot;
+            float strands = 1f + 0.19f * Mathf.Sin(angle * 3f + h * 2.3f) + 0.08f * Mathf.Sin(angle * 5f + h * 3.1f);
+            float foot = Mathf.Exp(-Mathf.Max(h, 0f) / 0.42f) * (0.24f + 0.38f * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(angle * 2.5f + 0.6f)), 2f));
+            return Mathf.Lerp(0.56f, 0.44f, h / tall) * strands + foot;
         }
         Vector3[] before = null;
         for (int i = 0; i <= rings; i++)
@@ -92,17 +104,17 @@ internal static class ArubaEntrance
             }).ToArray();
             if (before != null)
             {
-                for (int s = 0; s < sides; s++) wood.Quad(before[s], before[(s + 1) % sides], ring[(s + 1) % sides], ring[s], Middle(Mathf.Max(h, 0f)) + Vector3.down * 0.15f, (s + i / 4) % 5 == 0 ? Paint.BarkGrey : s % 3 == 0 ? Paint.BarkPale : Paint.Bark);
+                for (int s = 0; s < sides; s++) wood.Quad(before[s], before[(s + 1) % sides], ring[(s + 1) % sides], ring[s], Middle(Mathf.Max(h, 0f)) + Vector3.down * 0.15f, Mathf.Sin((s + 0.5f) * Mathf.PI * 2f / sides * 3f + h * 2.3f) > 0.55f ? Paint.BarkGrey : Mathf.Sin((s + 0.5f) * Mathf.PI * 2f / sides * 3f + h * 2.3f) < -0.45f ? Paint.BarkDark : Paint.Bark);
             }
             before = ring;
         }
         // Strong roots, half in the ground.
         for (int i = 0; i < 6; i++)
         {
-            float turn = i * 60f + R(-16f, 16f), reach = R(1f, 1.55f);
+            float turn = i * 60f + R(-16f, 16f), reach = R(1.05f, 1.6f);
             Vector3 way = Quaternion.Euler(0f, turn, 0f) * Vector3.forward, aside = Quaternion.Euler(0f, 90f, 0f) * way * R(-0.25f, 0.25f);
-            Vector3[] line = { way * 0.2f + Vector3.up * 0.55f, way * 0.52f + Vector3.up * 0.2f, way * (0.52f + reach * 0.4f) + aside * 0.5f + Vector3.up * 0.06f, way * (0.52f + reach) + aside + Vector3.down * 0.14f };
-            wood.Tube(line, new[] { 0.17f, 0.17f, 0.11f, 0.04f }, 7, s => s % 3 == 0 ? Paint.BarkGrey : Paint.Bark);
+            Vector3[] line = { way * 0.3f + Vector3.up * 0.6f, way * 0.72f + Vector3.up * 0.22f, way * (0.72f + reach * 0.4f) + aside * 0.5f + Vector3.up * 0.06f, way * (0.72f + reach) + aside + Vector3.down * 0.14f };
+            wood.Tube(line, new[] { 0.22f, 0.21f, 0.13f, 0.04f }, 7, s => s % 3 == 0 ? Paint.BarkGrey : Paint.Bark);
         }
         Mesh trunk = wood.ToMesh("Trunk");
 
@@ -134,7 +146,7 @@ internal static class ArubaEntrance
                 order.Add(corners.Count - 1);
             }
             Object.DestroyImmediate(ball);
-            int leaves = Mathf.RoundToInt(56f * size / 0.6f);
+            int leaves = Mathf.RoundToInt(40f * size / 0.6f);
             for (int i = 0; i < leaves; i++)
             {
                 float up = Mathf.Lerp(1f, -0.95f, (i + 0.5f) / leaves), around = i * 137.5f * Mathf.Deg2Rad;
@@ -142,7 +154,7 @@ internal static class ArubaEntrance
                 Vector3 foot = middle + Vector3.Scale(way, new Vector3(0.55f, 0.4f, 0.55f)) * size * R(0.55f, 1.1f);
                 Vector3 along = (way * 0.75f + Any() * 0.65f + Vector3.down * 0.22f).normalized;
                 Vector3 across = Vector3.Cross(along, way + Any() * 0.4f).normalized, back = Vector3.Cross(across, along);
-                float length = R(0.17f, 0.29f), wide = length * R(0.21f, 0.28f);
+                float length = R(0.17f, 0.3f), wide = length * R(0.22f, 0.3f);
                 Vector3 light = (way + outside * 0.55f + Vector3.up * 0.2f).normalized, tip = foot + along * length, half = foot + along * length * 0.45f - back * wide * 0.3f;
                 float bright = way.y * 0.6f + outside.y * 0.35f + R(-0.45f, 0.45f);
                 Paint paint = bright > 0.42f ? Paint.TreeLight : bright > -0.2f ? Paint.TreeLeaf : Paint.TreeDark;
@@ -151,37 +163,49 @@ internal static class ArubaEntrance
             }
         }
 
-        Vector3 heart = new Vector3(0f, 5f, 1.5f);
-        for (int m = 0; m < Masses.Length; m++)
+        // Heavy branches, almost level, far over the path; shorter ones to the other sides. Every branch divides again.
+        List<(Vector3 at, float thick)> ends = new List<(Vector3, float)>();
+        List<Vector3> Branch(Vector3 from, Vector3 to, float thick, float rise, int parts)
         {
-            (Vector3 at, float size) = Masses[m];
-            // A big crooked branch to the middle of these leaves, that divides under them.
-            float from = Mathf.Lerp(2.55f, tall - 0.12f, Mathf.InverseLerp(4.9f, 6.6f, at.y));
-            Vector3 start = Middle(from), end = at + Vector3.down * size * 0.35f, flat = new Vector3(at.x - start.x, 0f, at.z - start.z);
-            Vector3 bend = start + flat * 0.42f + Vector3.up * (end.y - start.y) * 0.3f, side = Vector3.Cross(Vector3.up, flat).normalized * R(0.1f, 0.24f) * (m % 2 * 2 - 1);
+            Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z), side = Vector3.Cross(Vector3.up, flat).normalized * R(0.12f, 0.26f) * (random.Next(2) * 2 - 1) * Mathf.Min(1f, flat.magnitude / 2.5f);
+            Vector3 bend = from + flat * 0.4f + Vector3.up * (to.y - from.y) * rise;
             List<Vector3> line = new List<Vector3>();
             List<float> radii = new List<float>();
-            const int parts = 9;
             for (int i = 0; i <= parts; i++)
             {
                 float t = i / (float)parts;
-                line.Add(Vector3.Lerp(Vector3.Lerp(start, bend, t), Vector3.Lerp(bend, end, t), t) + side * Mathf.Sin(t * 7f) * Mathf.Min(1f, t * 3f) + Any() * 0.035f * Mathf.Min(1f, t * 2f));
-                radii.Add(Mathf.Lerp(m == 0 ? 0.25f : 0.13f + size * 0.045f, 0.055f, Mathf.Pow(t, 0.8f)));
+                line.Add(Vector3.Lerp(Vector3.Lerp(from, bend, t), Vector3.Lerp(bend, to, t), t) + (side * Mathf.Sin(t * 7.5f) + Any() * 0.05f) * Mathf.Min(1f, t * 3f));
+                radii.Add(Mathf.Lerp(thick, thick * 0.32f, Mathf.Pow(t, 0.8f)));
+                if (t > 0.35f) ends.Add((line[i], radii[i]));
             }
-            wood.Tube(line, radii, 7, s => s % 3 == 0 ? Paint.BarkGrey : Paint.Bark);
-
-            int clusters = Mathf.RoundToInt(12f * size);
-            float first = R(0f, 6f);
-            for (int i = 0; i < clusters; i++)
+            wood.Tube(line, radii, thick > 0.12f ? 8 : 6, s => s % 4 == 0 ? Paint.BarkGrey : s % 2 == 0 ? Paint.BarkDark : Paint.Bark);
+            return line;
+        }
+        foreach ((float turn, float reach, float up, float thick, float low) in new[] { (-16f, 0.8f, 0.3f, 0.33f, 0.45f), (20f, 0.84f, 0.12f, 0.29f, 0.8f), (-52f, 0.74f, 0.32f, 0.24f, 0.25f), (62f, 0.72f, 0.36f, 0.25f, 0.15f), (4f, 0.5f, 0.95f, 0.27f, 0f), (150f, 0.66f, 0.42f, 0.2f, 0.1f), (-125f, 0.68f, 0.42f, 0.2f, 0.3f) })
+        {
+            Vector3 way = (Quaternion.Euler(0f, turn, 0f) * Vector3.forward + Vector3.up * up).normalized;
+            List<Vector3> main = Branch(Middle(tall - low), OnDome(way, reach), thick, 0.45f, 12);
+            for (int k = 0; k < 5; k++)
             {
-                float up = Mathf.Lerp(1f, -0.32f, (i + 0.4f) / clusters), around = first + i * 137.5f * Mathf.Deg2Rad;
-                Vector3 way = new Vector3(Mathf.Cos(around), 0f, Mathf.Sin(around)) * Mathf.Sqrt(1f - up * up) + Vector3.up * up;
-                Vector3 place = at + Vector3.Scale(way, new Vector3(0.95f, 0.52f, 0.95f)) * size * R(0.72f, 0.98f);
-                Cluster(place, R(0.5f, 0.74f), ((place - heart).normalized + way * 0.6f).normalized);
-                if (i % 3 != 0 && up > 0.1f) continue;
-                Vector3 fork = line[Mathf.Clamp(parts - 1 - i % 4, 4, parts)], half = Vector3.Lerp(fork, place, 0.5f) + Any() * 0.09f + Vector3.down * 0.05f;
-                wood.Tube(new[] { fork, half, place }, new[] { 0.045f, 0.028f, 0.012f }, 5, s => Paint.Bark);
+                Vector3 from = main[4 + k * 3 / 2], outward = (from - DomeMiddle + Vector3.down * 0.2f).normalized, to = (outward + Quaternion.Euler(0f, (k % 2 * 2 - 1) * R(35f, 75f), 0f) * way * 0.9f + Vector3.up * R(0.15f, 0.75f)).normalized;
+                Branch(from, OnDome(to, R(0.74f, 0.88f)), thick * R(0.32f, 0.42f), 0.5f, 7);
             }
+        }
+
+        // The leaves: a thick shell of clusters over the dome, with some openings for the light, and a loose layer under it.
+        const int shell = 235, under = 60;
+        for (int i = 0; i < shell + under; i++)
+        {
+            bool inside = i >= shell;
+            float up = inside ? Mathf.Lerp(0.85f, 0.05f, (i - shell + 0.5f) / under) : Mathf.Lerp(1f, -0.24f, (i + 0.5f) / shell), around = i * 137.5f * Mathf.Deg2Rad;
+            if (!inside && random.Next(13) == 0) continue;
+            Vector3 way = (new Vector3(Mathf.Cos(around), 0f, Mathf.Sin(around)) * Mathf.Sqrt(1f - up * up) + Vector3.up * up + Any() * 0.05f).normalized;
+            Vector3 place = OnDome(way, inside ? R(0.68f, 0.82f) : R(0.92f, 1.02f));
+            Cluster(place, inside ? R(0.42f, 0.55f) : R(0.52f, 0.74f), way);
+            // A twig from the nearest branch.
+            (Vector3 at, float thick) near = ends.OrderBy(e => (e.at - place).sqrMagnitude).First();
+            Vector3 half = Vector3.Lerp(near.at, place, 0.5f) + Any() * 0.12f;
+            wood.Tube(new[] { near.at, half, place }, new[] { Mathf.Min(0.045f, near.thick), 0.028f, 0.012f }, 4, s => Paint.BarkDark);
         }
 
         Mesh leaf = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
@@ -209,8 +233,9 @@ internal static class ArubaEntrance
         tree.GetComponent<MeshFilter>().sharedMesh = keep(whole, "Big Tree");
         tree.GetComponent<MeshRenderer>().sharedMaterial = material;
         PhysicsMaterial smooth = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>("Assets/Materials/PM_SlipperyProp.physicMaterial");
-        Capsule(tree.transform, new Vector3(0f, -0.4f, 0f), Middle(1.9f) + Vector3.up * 0.3f, 0.54f);
-        Capsule(tree.transform, Middle(1.4f), Middle(tall) + Vector3.up * 0.3f, 0.46f);
+        Capsule(tree.transform, new Vector3(0f, -0.4f, 0f), Middle(1f) + Vector3.up * 0.4f, 0.72f);
+        Capsule(tree.transform, Middle(0.8f), Middle(2.3f) + Vector3.up * 0.4f, 0.6f);
+        Capsule(tree.transform, Middle(2f), Middle(tall) + Vector3.up * 0.4f, 0.55f);
 
         void Capsule(Transform parent, Vector3 low, Vector3 high, float radius)
         {
@@ -228,7 +253,7 @@ internal static class ArubaEntrance
         cut.isTree = true;
         cut.woodModel = keep(trunk, "Big Tree Trunk");
         cut.leafColor = look.colors[(int)Paint.TreeLeaf];
-        cut.crownHeight = 4.6f;
+        cut.crownHeight = 4.4f;
         cut.crownRadius = 2.4f;
 
         MakeFallingLeaves(tree.transform, look);
@@ -240,7 +265,7 @@ internal static class ArubaEntrance
     {
         GameObject made = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Effects/FallingLeaves.prefab"), tree);
         made.name = "Falling Leaves";
-        made.transform.localPosition = new Vector3(0f, 4.9f, 1.7f);
+        made.transform.localPosition = new Vector3(0f, 4.4f, 2.4f);
         ParticleSystem leaves = made.GetComponent<ParticleSystem>();
         leaves.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         ParticleSystem.MainModule main = leaves.main;

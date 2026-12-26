@@ -112,6 +112,9 @@ public class PlayerMovement : MonoBehaviour
 
         // Start at full stamina.
         CurrentStamina = maxStamina;
+
+        // The player is invisible, but has the shadow of a hiker.
+        PlayerShadow.AddTo(this);
     }
 
     // Update runs once per rendered frame. We only use it to catch the jump key press

@@ -9,8 +9,6 @@ Shader "Trailhead/Figure"
         _Edge("Lighter Edge", Range(0, 0.5)) = 0.06
         _Lowest("Lowest Light", Range(0, 0.5)) = 0.02
         _Brightest("Brightest", Range(0.4, 1)) = 0.95
-        _OwnLight("Light Of His Own", Color) = (0, 0, 0, 0)
-        _OwnWay("Where It Comes From", Vector) = (0, 1, 0, 0)
         [HideInInspector] _BaseMap("Unused", 2D) = "white" {}
     }
     SubShader
@@ -22,7 +20,6 @@ Shader "Trailhead/Figure"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor;
         half _Edge, _Lowest, _Brightest;
-        half4 _OwnLight, _OwnWay;
         float4 _BaseMap_ST;
         CBUFFER_END
         ENDHLSL
@@ -79,8 +76,6 @@ Shader "Trailhead/Figure"
                 #endif
                 half3 light = around + sun.color * (sun.distanceAttenuation * sun.shadowAttenuation * Soft(normal, sun.direction));
 
-                light += _OwnLight.rgb * Soft(normal, _OwnWay.xyz);
-
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint lights = GetAdditionalLightsCount();
                 #if USE_CLUSTER_LIGHT_LOOP
@@ -97,16 +92,17 @@ Shader "Trailhead/Figure"
                 LIGHT_LOOP_END
                 #endif
 
-                // Straight at first, and then slowly towards the limit; the color of the light stays.
                 // White stays white: half of the blue of the sky and the orange of a low sun, and a little more light in the shade.
-                light = lerp(light, dot(light, half3(0.3, 0.55, 0.15)), 0.45) * 1.2 + _Lowest;
-                half most = max(light.r, max(light.g, light.b)), knee = _Brightest * 0.6, room = _Brightest - knee;
-                half limited = most <= knee ? most : knee + room * (1 - exp((knee - most) / room));
+                light = lerp(light, dot(light, half3(0.3, 0.55, 0.15)), 0.55) + _Lowest;
+                // By day also the side in the shade is bright enough to look white and not gray, and at night he stays dim. The
+                // light goes slowly towards the limit; its color stays.
+                half most = max(light.r, max(light.g, light.b));
+                half limited = _Brightest * (1 - exp(-most * lerp(1.2, 3.7, smoothstep(0.08, 0.4, most)) / _Brightest));
                 light *= limited / max(most, 1e-4);
 
                 // In full light he would look flat, so his round shape keeps a soft shade of its own.
                 half facing = saturate(dot(normal, toEye)), aside = dot(normal, sun.direction) * 0.5 + 0.5;
-                light *= (0.72 + 0.28 * aside) * (0.80 + 0.20 * facing) * (0.94 + 0.06 * normal.y);
+                light *= (0.88 + 0.12 * aside) * (0.90 + 0.10 * facing) * (0.95 + 0.05 * normal.y);
 
                 half3 color = _BaseColor.rgb * light;
                 half edge = pow(1 - facing, 4);

@@ -38,24 +38,13 @@ public class HixzFigure : PlayerFigure
     public static bool BeingMade { get; set; }
 
     private MaterialPropertyBlock look;
-    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Edge = Shader.PropertyToID("_Edge"),
-        OwnLight = Shader.PropertyToID("_OwnLight"), OwnWay = Shader.PropertyToID("_OwnWay");
+    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Edge = Shader.PropertyToID("_Edge");
 
     public override void SetColor(PlayerSettings.FigureColor color)
     {
         look ??= new MaterialPropertyBlock();
         look.SetColor(BaseColor, color.color);
         look.SetFloat(Edge, color.edge);
-        whole.SetPropertyBlock(look);
-        own.SetPropertyBlock(look);
-    }
-
-    // A light of his own, for a menu where the sun stands behind him. 'way' points to where it comes from.
-    public void LightUp(Color light, Vector3 way)
-    {
-        look ??= new MaterialPropertyBlock();
-        look.SetColor(OwnLight, light);
-        look.SetVector(OwnWay, way.normalized);
         whole.SetPropertyBlock(look);
         own.SetPropertyBlock(look);
     }

@@ -27,11 +27,6 @@ public class PlayerSettings : ScriptableObject
     public Figure figure = Figure.HixzFigure;
     public PlayerFigure hixzFigure, lowPolyHiker;
 
-    [Header("The figure in the Escape menu")]
-    [Tooltip("How he is lit there, and how his picture is put on the screen.")]
-    public Material picturePaint;
-    public Material pictureOnScreen;
-
     [Header("Colors of the HIXZ figure")]
     [Tooltip("The dots in the menus, from left to right. The first is for a new player. Add a line to add a color.")]
     public FigureColor[] colors =

@@ -17,8 +17,6 @@ MonoBehaviour:
   figure: 0
   hixzFigure: {fileID: 3850193702128860250, guid: f880f448c6c1e414c9bc1b1b2f142dbb, type: 3}
   lowPolyHiker: {fileID: 2343373180655077420, guid: 2c1bc23ca86feb548ba98eb874e48478, type: 3}
-  picturePaint: {fileID: 2100000, guid: 37b3cd7cf5debb448a997eecb5fb3e9c, type: 2}
-  pictureOnScreen: {fileID: 2100000, guid: 19d6b092aca255b40bbc6708ed1112ee, type: 2}
   colors:
   - name: White
     color: {r: 1, g: 1, b: 1, a: 1}

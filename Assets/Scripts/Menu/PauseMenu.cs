@@ -48,6 +48,7 @@ public class PauseMenu : MonoBehaviour
         IsPaused = false;
         menu.gameObject.SetActive(false);
         GameSettings.ApplyVolume();
+        ColorRow.Make(lines, resumeButton.GetComponent<MenuLine>().label, 96f, 776f);
 
         resumeButton.onClick.AddListener(Resume);
         settingsButton.onClick.AddListener(() => Open(settingsPage));

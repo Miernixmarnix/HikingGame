@@ -4,23 +4,15 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// "Color" with a row of round dots, near the HIXZ figure in the start menu and the Escape menu. A click gives him that color,
-// here and in the game. The dots come from the list in Assets/Resources/Player Body. The menus make it when they open, so it
+// "Player color" with a row of round dots, below the lines of the start menu and the Escape menu. A click gives the player in
+// the game that color; the hiker in the menus always stays as he is. The dots come from the list in Assets/Resources/Player Body. The menus make it when they open, so it
 // isn't in the scenes. With the keyboard: right arrow to come here, left and right to choose, and Enter.
 public class ColorRow : MonoBehaviour
 {
-    private const float Dot = 26f, Step = 50f, Touch = 46f, LabelWide = 190f;
+    private const float Dot = 26f, Step = 50f, Touch = 46f, LabelWide = 198f;
     private const int LabelSize = 26;
 
-    // From the left side of the name to the right side of the last dot.
-    public float Width { get; private set; }
-    public const float Height = Touch;
-
-    // Off = it can be seen, but the keyboard doesn't come here.
-    public bool TakesKeys { get; set; } = true;
-
     private readonly List<Dots> dots = new List<Dots>();
-    private Text label;
     private GameObject before;
     private static Sprite round, ring;
 
@@ -32,11 +24,16 @@ public class ColorRow : MonoBehaviour
         public float big;
     }
 
-    // Its zero is the middle of the row. 'like' is a text of the menu, for the letters.
-    public static ColorRow Make(Transform parent, Text like)
+    // 'left' and 'top' = where the row begins, from the top left corner of the screen. 'like' is a text of the menu, for the
+    // letters.
+    public static ColorRow Make(CanvasGroup lines, Text like, float left, float top)
     {
-        GameObject made = new GameObject("Color", typeof(RectTransform));
-        made.transform.SetParent(parent, false);
+        GameObject made = new GameObject("PlayerColor", typeof(RectTransform));
+        RectTransform rect = (RectTransform)made.transform;
+        rect.SetParent(lines.transform, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.sizeDelta = Vector2.zero;
+        rect.anchoredPosition = new Vector2(left, -top);
         ColorRow row = made.AddComponent<ColorRow>();
         row.Build(like);
         return row;
@@ -48,11 +45,12 @@ public class ColorRow : MonoBehaviour
         if (ring == null) ring = Circle(true);
         PlayerSettings.FigureColor[] colors = PlayerSettings.Current.colors;
 
-        label = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
+        Text label = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
         label.font = like.font;
         label.fontSize = LabelSize;
         label.color = Color.white;
-        label.alignment = TextAnchor.MiddleRight;
+        label.text = "Player color";
+        label.alignment = TextAnchor.MiddleLeft;
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;
         label.raycastTarget = false;
@@ -61,15 +59,14 @@ public class ColorRow : MonoBehaviour
         shadow.effectDistance = new Vector2(0.75f, -1.5f);
         label.transform.SetParent(transform, false);
 
-        Width = LabelWide + Step * colors.Length;
-        label.rectTransform.sizeDelta = new Vector2(LabelWide - 14f, Height);
-        label.rectTransform.anchoredPosition = new Vector2(-Width * 0.5f + (LabelWide - 14f) * 0.5f, 0f);
+        label.rectTransform.sizeDelta = new Vector2(LabelWide, Touch);
+        label.rectTransform.anchoredPosition = new Vector2(LabelWide * 0.5f, 0f);
         for (int i = 0; i < colors.Length; i++)
         {
             Dots dot = new Dots { color = colors[i] };
             Image area = MakeImage(colors[i].name, transform, null, Touch, Color.clear);
             area.raycastTarget = true;
-            area.rectTransform.anchoredPosition = new Vector2(-Width * 0.5f + LabelWide + Step * (i + 0.5f), 0f);
+            area.rectTransform.anchoredPosition = new Vector2(LabelWide + Step * (i + 0.5f), 0f);
             dot.fill = MakeImage("Dot", area.transform, round, Dot, colors[i].color);
             // A hair-thin light line, so dark dots can be seen on a dark screen.
             dot.line = MakeImage("Line", area.transform, ring, Dot + 2f, new Color(1f, 1f, 1f, 0.55f));
@@ -108,7 +105,7 @@ public class ColorRow : MonoBehaviour
         Show(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
         Keyboard keys = Keyboard.current;
         EventSystem events = EventSystem.current;
-        if (keys == null || events == null || !TakesKeys || KeyRow.IsListening) return;
+        if (keys == null || events == null || KeyRow.IsListening) return;
         GameObject now = events.currentSelectedGameObject;
         int here = dots.FindIndex(dot => dot.button.gameObject == now);
         if (here < 0)
@@ -133,17 +130,14 @@ public class ColorRow : MonoBehaviour
     {
         GameObject now = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         PlayerSettings.FigureColor chosen = PlayerSettings.Chosen;
-        string name = "Color";
         foreach (Dots dot in dots)
         {
             bool on = dot.button.gameObject == now;
-            if (on) name = dot.color.name;
             dot.big = Mathf.MoveTowards(dot.big, on ? 1f : 0f, seconds / 0.12f);
             Vector3 scale = Vector3.one * (1f + 0.16f * Mathf.SmoothStep(0f, 1f, dot.big));
             if (dot.fill.rectTransform.localScale != scale) dot.fill.rectTransform.localScale = dot.line.rectTransform.localScale = scale;
             if (dot.around.enabled != (dot.color == chosen)) dot.around.enabled = dot.color == chosen;
         }
-        if (label.text != name) label.text = name;
     }
 
     private static Image MakeImage(string name, Transform parent, Sprite sprite, float size, Color color)

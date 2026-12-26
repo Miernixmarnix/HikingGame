@@ -39,6 +39,7 @@ public static class ThoughtBorderSetup
         voice.yawns = new[] { Recording("Yawn 1"), Recording("Yawn 2") };
         voice.breathIn = new[] { Recording("Breath In 1") };
         voice.breathOut = new[] { Recording("Breath Out 1") };
+        voice.jumps = new[] { Recording("Jump 1"), Recording("Jump 2"), Recording("Jump 3"), Recording("Jump 4"), Recording("Jump 5") };
         AssetDatabase.CreateAsset(voice, path);
     }
 

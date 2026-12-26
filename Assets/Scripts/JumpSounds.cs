@@ -1,16 +1,12 @@
 using UnityEngine;
 
-// A short "oomph" when the player jumps, and a landing that fits the ground and the height of the
-// fall. Lives on the "Jump Sounds" object under the Player, which Trailhead > Setup Jump Sounds makes.
-//
-// To use your own voice: drag your recordings into Jump Voices. One of them is picked for every jump.
+// The feet that push off, on some jumps the voice of the player, and a landing that fits the ground and the height of
+// the fall. Lives on the "Jump Sounds" object under the Player, which Trailhead > Setup Jump Sounds makes.
+// The recordings of the voice, and how often they are heard, are in Assets/Resources/Player Voice.
 public class JumpSounds : MonoBehaviour
 {
     [Header("Jumping")]
-    [Tooltip("The sounds of effort. Drag your own recordings in here. Never plays the same one twice in a row.")]
-    public AudioClip[] jumpVoices;
-    [Range(0f, 1f)] public float jumpVolume = 0.3f;
-    [Tooltip("How much higher or lower each oomph can sound. 0.06 = 6 percent.")]
+    [Tooltip("How much higher or lower each sound can be. 0.06 = 6 percent.")]
     [Range(0f, 0.3f)] public float pitchChange = 0.06f;
 
     [Header("Landing")]
@@ -46,15 +42,20 @@ public class JumpSounds : MonoBehaviour
     // Moving further than this in one physics step is not falling but being put somewhere else.
     private const float TeleportDistance = 2f;
 
+    // Jumps that follow each other within this many seconds are jumping on and on.
+    private const float OnAndOn = 2.5f;
+
     private AudioClip lastVoice, lastLanding, lastThud;
     private bool ready, jumped;
-    private float airTime, lastJump = -1f;
+    private float airTime, lastJump = -100f, nextVoice, longer = 1f;
     private Vector3 lastPosition, fallSpeed;
     private Rigidbody body;
 
     private void OnEnable()
     {
         body = player.GetComponent<Rigidbody>();
+        voiceSource.SetKind(SoundKind.Effort);
+        landingSource.SetKind(SoundKind.Steps);
         player.Jumped += OnJump;
         Forget();
     }
@@ -71,12 +72,21 @@ public class JumpSounds : MonoBehaviour
 
     private void OnJump()
     {
-        if (Time.time - lastJump < 0.2f) return;
+        float since = Time.time - lastJump;
+        if (since < 0.2f) return;
         lastJump = Time.time;
         jumped = true;
+        footsteps.PlayTakeOff();
+
+        PlayerVoice voice = PlayerVoice.Current;
+        if (since > OnAndOn) longer = 1f;
+        bool rested = since > voice.jumpRest;
+        if (!rested && (Time.time < nextVoice || Random.value > voice.jumpChance)) return;
         PlayerThoughts mouth = player.GetComponentInChildren<PlayerThoughts>();
         if (mouth != null && mouth.IsBusy) return; // one mouth: he is panting or talking
-        lastVoice = Play(voiceSource, jumpVoices, lastVoice, jumpVolume, 1f);
+        lastVoice = Play(voiceSource, voice.jumps, lastVoice, voice.jumpVolume * voice.volume, 1f);
+        nextVoice = Time.time + Random.Range(voice.jumpPause.x, voice.jumpPause.y) * longer;
+        longer = Mathf.Min(longer * 1.3f, voice.jumpPauseGrows);
     }
 
     private void FixedUpdate()

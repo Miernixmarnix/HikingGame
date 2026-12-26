@@ -8,7 +8,7 @@ using UnityEngine;
 public static class JumpSoundSetup
 {
     private const string ObjectName = "Jump Sounds";
-    private const string VoiceFolder = "Assets/Audio/Jump/Oomph", ThudFolder = "Assets/Audio/Jump/Thud", StepFolder = "Assets/Audio/Footsteps";
+    private const string ThudFolder = "Assets/Audio/Jump/Thud", StepFolder = "Assets/Audio/Footsteps";
 
     [MenuItem("Trailhead/Setup Jump Sounds")]
     public static void Setup()
@@ -35,7 +35,6 @@ public static class JumpSoundSetup
         if (sounds.voiceSource == null) sounds.voiceSource = NewSource(sounds.gameObject);
         if (sounds.landingSource == null) sounds.landingSource = NewSource(sounds.gameObject);
 
-        if (IsEmpty(sounds.jumpVoices)) sounds.jumpVoices = Load(VoiceFolder);
         if (IsEmpty(sounds.thuds)) sounds.thuds = Load(ThudFolder);
         if (sounds.landings == null || sounds.landings.Length == 0)
         {
@@ -50,7 +49,7 @@ public static class JumpSoundSetup
             };
         }
         EditorSceneManager.MarkSceneDirty(sounds.gameObject.scene);
-        Debug.Log($"[Jump Sounds] {sounds.jumpVoices.Length} oomphs, {sounds.thuds.Length} thuds, landings: {string.Join(", ", sounds.landings.Select(l => $"{l.surface} {l.clips.Length}"))}. For your own voice, drag recordings into Jump Voices on Player > {ObjectName}. Save the scene to keep it.");
+        Debug.Log($"[Jump Sounds] {sounds.thuds.Length} thuds, landings: {string.Join(", ", sounds.landings.Select(l => $"{l.surface} {l.clips.Length}"))}. The voice is in Assets/Resources/Player Voice. Save the scene to keep it.");
     }
 
     private static bool IsEmpty(AudioClip[] clips) => clips == null || clips.All(c => c == null);

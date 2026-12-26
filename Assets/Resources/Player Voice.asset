@@ -26,3 +26,14 @@ MonoBehaviour:
   breathVolume: 0.8
   staminaLeft: {x: 0.65, y: 0.1}
   breathSeconds: {x: 1.1, y: 0.74}
+  jumps:
+  - {fileID: 8300000, guid: 9bb6e586f22b402f9bfc85d7ca954baf, type: 3}
+  - {fileID: 8300000, guid: 7a33055838b940bfa6601b86abfb25cc, type: 3}
+  - {fileID: 8300000, guid: 0d20ee3b58794a46b05f91ca96349f8d, type: 3}
+  - {fileID: 8300000, guid: 995877df9b414a3ba97e8dbc47478aa5, type: 3}
+  - {fileID: 8300000, guid: 8d831186dfe04595abd511dea912338f, type: 3}
+  jumpVolume: 0.5
+  jumpChance: 0.5
+  jumpPause: {x: 2.5, y: 4}
+  jumpPauseGrows: 2.5
+  jumpRest: 8

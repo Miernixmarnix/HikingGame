@@ -11,7 +11,7 @@ public class ArubaLayout : ScriptableObject
     [Tooltip("Another number gives other plants and bumps. The roads, the lot and the trail stay.")]
     public int seed = 2026;
 
-    [Header("Roads (only to look at: the player stays in the lot)")]
+    [Header("Roads")]
     [Tooltip("The middle of the main road along the lot. Both ends bend away behind the plants.")]
     public Vector2[] mainRoad =
     {
@@ -31,6 +31,8 @@ public class ArubaLayout : ScriptableObject
         new Vector2(-22.6f, 8f), new Vector2(-24.9f, 2.4f), new Vector2(-24.3f, -2.2f), new Vector2(-21.6f, -4.9f), new Vector2(-16.5f, -6.4f), new Vector2(-16.5f, -9f),
         new Vector2(-40f, -11.6f), new Vector2(-39.4f, -7.4f), new Vector2(-37.6f, -3.2f), new Vector2(-34.8f, 1.9f), new Vector2(-29f, 9f),
     };
+    [Tooltip("Where the player doesn't want to go on along a road: thick terrain closes in from both sides, and a Thought Border stands across it. West, east and north.")]
+    public Vector2[] roadEnds = { new Vector2(-42.4f, -14.9f), new Vector2(23.2f, -15.2f), new Vector2(-25.8f, 13f) };
     [Tooltip("The painted orange curbs on the corners.")]
     public Line[] orangeCurbs =
     {
@@ -74,10 +76,13 @@ public class ArubaLayout : ScriptableObject
     public float trailSignTurn = 82f;
 
     [Header("Edges")]
-    [Tooltip("Meters that the player can step onto the asphalt before the invisible wall.")]
-    public float ontoRoad = 1.2f;
-    [Tooltip("Meters that the player can push into the plants.")]
+    [Tooltip("Meters that the player can walk into the bushes, until a bank with thorns, cacti and rocks: across the road, around the lot, and beside the trail.")]
+    public float scrubAcrossRoad = 7f;
+    public float scrubAroundLot = 5f, scrubBesideTrail = 2.2f;
+    [Tooltip("The same at the end of the trail, where the bushes close in.")]
     public float intoPlants = 0.7f;
+    [Tooltip("Meters. How high the bank is.")]
+    public float bankHeight = 1.3f;
     [Tooltip("Meters of plants around the lot, the trail and the roads. The land ends a little behind them.")]
     public float plantDepth = 11f;
 

@@ -114,7 +114,9 @@ MonoBehaviour:
   bigTreeSize: 1
   trailSign: {x: 18.2, y: -3.75}
   trailSignTurn: 82
-  ontoRoad: 1.2
+  scrubAcrossRoad: 7
+  scrubAroundLot: 5
+  scrubBesideTrail: 2.2
   intoPlants: 0.7
   plantDepth: 11
   bumps: 0.32

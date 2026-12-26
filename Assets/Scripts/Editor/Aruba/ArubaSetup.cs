@@ -83,7 +83,8 @@ public static class ArubaSetup
         }
 
         protected override float WindTo => plan.windTo;
-        protected override float FromWalking(Vector2 p) => ground.FromWalking(p);
+        protected override float FromWalking(Vector2 p) => ground.Limit(p);
+        protected override bool CanBeTouched(Placed plant) => plant.fromWalking < 1.8f;
         protected override float HeightAt(Vector2 p) => ground.Height(p);
 
         // From where a hike begins, the sun comes up above low shrubs.
@@ -125,6 +126,7 @@ public static class ArubaSetup
             // At the edges and between the plants. The asphalt, the path and where people drive stay bare.
             GrowGrass(plan, ArubaGround.Land, GrassPath, GrassChance, p => 0.36f + 0.25f * Mathf.InverseLerp(2f, 5f, ground.FromOpen(p)));
             BuildWalls(ArubaGround.Land, ground.Limit);
+            PlaceThoughts();
             MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
             MakeWalkable(ArubaGround.Land, ground.Limit);
             ArubaDay day = MakeDay(null);
@@ -132,7 +134,7 @@ public static class ArubaSetup
             MakeAnimals(day);
             FindLandings(p => ground.FromRoads(p) > 1.2f && ArubaGround.DistanceToArea(plan.lot, p) < -1.3f && (p - plan.jeep).magnitude > 4.5f && (p - plan.start).magnitude > 6f);
             MakeFlock(new Vector2(8.5f, -6.3f), 4);
-            MakeLizards(new[] { new Vector2(17.5f, -4.6f), new Vector2(-6f, 10f), new Vector2(28f, -3f) }, p => ground.Limit(p) < -0.3f && ground.FromRoads(p) > 0.4f);
+            MakeLizards(new[] { new Vector2(17.5f, -4.6f), new Vector2(-6f, 10f), new Vector2(28f, -3f) }, p => ground.FromWalking(p) < 0.4f && ground.FromRoads(p) > 0.4f);
 
             Transform player = Object.FindAnyObjectByType<PlayerMovement>().transform;
             Vector2 look = plan.startLooksAt - plan.start;
@@ -270,6 +272,19 @@ public static class ArubaSetup
             EditorUtility.SetDirty(objectives);
         }
 
+        // Where the player doesn't want to go on along a road. The texts are in the prefab.
+        private void PlaceThoughts()
+        {
+            Transform all = new GameObject("Road Ends").transform;
+            all.SetParent(root, false);
+            foreach ((Vector2 at, Vector2 onward) in ground.ends)
+            {
+                GameObject border = (GameObject)PrefabUtility.InstantiatePrefab(ThoughtBorderSetup.Prefab(), all);
+                border.name = "Thought Border " + (Mathf.Abs(onward.x) < 0.5f && onward.y > 0f ? "North" : at.x < plan.jeep.x ? "West" : "East");
+                border.transform.SetPositionAndRotation(Drop(at), Quaternion.LookRotation(new Vector3(onward.x, 0f, onward.y)));
+            }
+        }
+
         // The big tree (the round green spot of the satellite picture) and the sign on the other side of the path.
         private void PlaceEntrance()
         {
@@ -297,9 +312,17 @@ public static class ArubaSetup
                 Vector2 p = new Vector2(R(land.xMin, land.xMax), R(land.yMin, land.yMax));
                 float away = ground.FromOpen(p);
                 if (away < -1f || away > plan.plantDepth || random.NextDouble() >= chance(p, away) || ground.FromRoads(p) < 0.6f) continue;
+                if (IsHard(kind))
+                {
+                    // Between everything hard there is room to walk, so nobody gets stuck in the bushes. The bank is thick.
+                    float limit = ground.Limit(p);
+                    if (limit < 0.2f && plants.Any(o => IsHard(o.kind) && (o.at - p).sqrMagnitude < 5.3f)) continue;
+                }
                 Place(kind, p);
             }
         }
+
+        private static bool IsHard(Kind kind) => kind <= Kind.Bare || kind == Kind.RoundBush || kind == Kind.Column || kind == Kind.PricklyPear || kind == Kind.Boulder;
 
         private void PlacePlants()
         {
@@ -318,10 +341,14 @@ public static class ArubaSetup
             bool ByTrail(Vector2 p) => p.x > 19f && ground.FromTrail(p) < 6f;
             bool TrailStart(Vector2 p) => p.x > 14f && p.x < 24f && ground.FromTrail(p) < 2.6f;
 
-            // The last row is dense down to the ground, so nobody can look through to where the land ends.
-            Scatter(8f, Kind.RoundBush, (p, away) => away < plan.plantDepth * 0.78f ? 0f : 1f);
-            Scatter(8f, Kind.Leafy, (p, away) => away < plan.plantDepth * 0.5f ? 0f : 0.9f * plan.trees);
-            Scatter(0.4f, Kind.Leafy, (p, away) => away < 1.8f || TrailStart(p) || Patch(p, 24f, 3f) < (ByTrail(p) ? 0.36f : 0.5f) ? 0f : 0.9f * plan.trees);
+            // The bank where the bushes end: rocks, cacti and thorns in front, and behind them it is dense down to the
+            // ground, so nobody can look through to where the land ends.
+            float In(Vector2 p) => ground.Limit(p);
+            Scatter(8f, Kind.RoundBush, (p, away) => In(p) < 2.6f ? 0f : 1f);
+            Scatter(8f, Kind.Leafy, (p, away) => In(p) < 2f ? 0f : 0.9f * plan.trees);
+            Scatter(3f, Kind.Boulder, (p, away) => In(p) < 0.25f || In(p) > 1.8f ? 0f : 0.35f);
+            Scatter(3f, Kind.Column, (p, away) => In(p) < 0.5f || In(p) > 2.4f ? 0f : 0.35f);
+            Thorns();
             Scatter(1.5f, Kind.Kwihi, (p, away) => away < 1.8f || TrailStart(p) ? 0f : 0.8f * plan.trees);
             Scatter(0.05f, Kind.Divi, (p, away) => away < 2.2f || TrailStart(p) ? 0f : 0.7f * plan.trees);
             Scatter(0.05f, Kind.Bare, (p, away) => away < 1.4f ? 0f : 0.7f * plan.trees);
@@ -342,6 +369,29 @@ public static class ArubaSetup
                 if (random.NextDouble() < often * Mathf.InverseLerp(0.25f, 0.6f, Patch(p, 4f, 17f)) && ground.FromRoads(p) > 0.45f) Place(Kind.Pebbles, p, R(0.7f, 1.35f));
             }
             Scatter(0.6f, Kind.Stone, (p, away) => away > 7f || ground.KindAt(p) == ArubaGround.Kind.Trail && random.Next(5) > 0 ? 0f : away > -0.7f ? 0.3f : 0.02f);
+        }
+
+        // Thorns and cacti all along the bank, under and between what is taller, so close together that it is clearly the end.
+        private void Thorns()
+        {
+            Rect land = ArubaGround.Land;
+            Vector2[] tall = plants.Where(p => IsHard(p.kind)).Select(p => p.at).ToArray();
+            Dictionary<Vector2Int, List<Vector2>> near = new Dictionary<Vector2Int, List<Vector2>>();
+            for (int i = 0; i < 9f * land.width * land.height; i++)
+            {
+                Vector2 p = new Vector2(R(land.xMin, land.xMax), R(land.yMin, land.yMax));
+                float away = ground.FromOpen(p), limit = away < 0.5f || away > plan.plantDepth ? -1f : ground.Limit(p);
+                if (limit < 0.15f || limit > 2.8f || ground.FromPassage(p) < 2.2f) continue;
+                Vector2Int square = Vector2Int.FloorToInt(p);
+                bool free = true;
+                for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) if (near.TryGetValue(square + new Vector2Int(x, y), out List<Vector2> others) && others.Any(o => (o - p).sqrMagnitude < 0.95f)) free = false;
+                if (!free || tall.Any(t => (t - p).sqrMagnitude < 0.9f)) continue;
+                if (!near.TryGetValue(square, out List<Vector2> own)) near[square] = own = new List<Vector2>();
+                own.Add(p);
+                int luck = random.Next(20);
+                Kind kind = luck < 9 ? Kind.PricklyPear : luck < 14 ? Kind.Shrub : luck < 18 ? Kind.DryShrub : luck < 19 || limit < 0.6f ? Kind.SmallPear : Kind.Column;
+                Place(kind, p, R(0.8f, 1.2f), -1f, -1, true);
+            }
         }
 
         // Boulders, thorns and cacti close the trail. The path only gets narrower and stops, so it can go on later.

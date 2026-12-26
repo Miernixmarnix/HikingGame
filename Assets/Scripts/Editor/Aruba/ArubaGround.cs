@@ -16,6 +16,8 @@ internal class ArubaGround
     private readonly ArubaLayout plan;
     private readonly float shift; // of the bumps
     private readonly float[] trailAlong;
+    private readonly Vector2[] openMain, openSide; // the parts of the roads where the player can walk
+    internal readonly (Vector2 at, Vector2 onward)[] ends;
 
     internal ArubaGround(ArubaLayout plan)
     {
@@ -37,6 +39,17 @@ internal class ArubaGround
         Vector2[] Wheel(float aside) => drove.Select((p, i) => { Vector2 d = Direction(drove, i); return p + new Vector2(-d.y, d.x) * aside; }).ToArray();
         leftTrack = Wheel(ArubaJeep.HalfTrack);
         rightTrack = Wheel(-ArubaJeep.HalfTrack);
+        ends = plan.roadEnds.Select(end =>
+        {
+            bool main = DistanceTo(mainRoad, end, out int i) < DistanceTo(sideRoad, end, out int k);
+            Vector2[] road = main ? mainRoad : sideRoad;
+            // Away from the lot.
+            Vector2 at = road[main ? i : k], onward = Direction(road, main ? i : k);
+            return (at, main && end.x < plan.jeep.x ? -onward : onward);
+        }).ToArray();
+        int[] onMain = ends.Where(e => mainRoad.Contains(e.at)).Select(e => Array.IndexOf(mainRoad, e.at)).ToArray(), onSide = ends.Where(e => !mainRoad.Contains(e.at)).Select(e => Array.IndexOf(sideRoad, e.at)).ToArray();
+        openMain = mainRoad.Where((p, i) => i >= onMain.Min() && i <= onMain.Max()).ToArray();
+        openSide = sideRoad.Where((p, i) => i <= onSide.Max()).ToArray();
         trailAlong = new float[trail.Length];
         for (int i = 1; i < trail.Length; i++) trailAlong[i] = trailAlong[i - 1] + Vector2.Distance(trail[i], trail[i - 1]);
     }
@@ -162,6 +175,8 @@ internal class ArubaGround
         height += Mathf.SmoothStep(0f, 1f, (FromOpen(p) - 2.5f) / plan.plantDepth) * plan.riseBehindPlants * (0.8f + Wave(20f, 3f));
         // The very edge is a bank in the colors of leaves, so between the trunks there is never empty air.
         height += Mathf.SmoothStep(0f, 1f, (FromOpen(p) - plan.plantDepth) / 2f) * 2.4f;
+        // The bank that ends the bushes, with the invisible wall in its slope.
+        if (roads > 0f) height += Mathf.SmoothStep(0f, 1f, (Limit(p) + 0.7f) / 2.2f) * Mathf.SmoothStep(0f, 1f, (roads - 0.2f) / 1.3f) * Mathf.Clamp01(FromTrail(p) / 1.5f) * plan.bankHeight * (1f + 0.7f * Wave(4f, 31f));
 
         // Worn a little deeper than the land around it, and it leans to one side and then to the other.
         float trailEdge = FromTrail(p);
@@ -251,7 +266,7 @@ internal class ArubaGround
         {
             Vector2 p = new Vector2(R(Land.xMin, Land.xMax), R(Land.yMin, Land.yMax));
             float away = FromOpen(p);
-            if (away < plan.plantDepth + 5f) points.Add(p, away < 0f ? 1.25f : Mathf.Lerp(1.5f, 4f, away / plan.plantDepth));
+            if (away < plan.plantDepth + 5f) points.Add(p, away < 0f ? 1.25f : Mathf.Lerp(0.95f, 3f, (Limit(p) - 0.5f) / 5f));
         }
 
         Vector2[] places = points.All.ToArray();
@@ -274,6 +289,8 @@ internal class ArubaGround
         float inside = OnBare(p), trailEdge = FromTrail(p), road = FromRoads(p);
         LandMesh.Corner corner = new LandMesh.Corner { at = At(p) };
         corner.path = FromPassage(p) < 0.2f ? 0.6f : Mathf.Clamp01(inside > 0f || road < 0.6f ? 0.5f + inside / 0.8f : 0.5f + inside / 2f);
+        // Where the player can walk between the bushes it is as fine as on the path.
+        corner.path = Mathf.Max(corner.path, road < 0.6f ? 0f : 0.64f * Mathf.SmoothStep(1f, 0f, (Limit(p) - 1.6f) / 1.5f));
         // Between the plants it is stony here and there.
         float Patch(float size, float offset) => Mathf.Clamp01(0.5f + (Mathf.PerlinNoise((p.x + 700f + shift) / size + offset, (p.y + 700f) / size - offset) - 0.5f) * 1.9f);
         Color C(Paint paint) => plan.colors[(int)paint];
@@ -283,6 +300,11 @@ internal class ArubaGround
         float verge = Mathf.SmoothStep(1f, 0f, (road - plan.gravelWidth * 0.6f) / 1.2f);
         sand = Color.Lerp(sand, C(Paint.Gravel), Mathf.Max(verge * 0.8f, 0.55f * Mathf.SmoothStep(0f, 1f, (Patch(3.7f, 23f) - 0.6f) / 0.3f)));
         float track = FromTracks(p), pressed = Mathf.SmoothStep(1f, 0f, (track - 0.12f) / 0.1f);
+        // Earth, pale sand and patches of dry leaves under the bushes.
+        float under = Mathf.SmoothStep(0f, 1f, Mathf.Min(FromWalking(p) - 0.1f, road - 0.9f) / 1.5f);
+        Color floor = Color.Lerp(Color.Lerp(C(Paint.Floor), C(Paint.FloorPale), Patch(5f, 41f)), C(Paint.FloorRed), 0.7f * Patch(9f, 47f));
+        floor = Color.Lerp(floor, C(Paint.FloorLitter), 0.8f * Mathf.SmoothStep(0f, 1f, (Patch(2.4f, 53f) - 0.5f) / 0.25f));
+        sand = Color.Lerp(sand, floor, under);
         corner.sand = sand * Mathf.Lerp(1f, 0.87f, pressed);
         float packed = Mathf.SmoothStep(0f, 1f, -trailEdge / 0.6f);
         corner.loose = Mathf.Clamp01((Mathf.Lerp(0.34f, 0.2f, packed) + 0.42f * (Patch(2.7f, 31f) - 0.4f) + 0.42f * verge) * (1f - pressed));
@@ -386,8 +408,25 @@ internal class ArubaGround
 
     // ---- The edge of where the player can go ----
 
-    // Negative where the player can go: a step or two onto the road, and a little into the plants.
-    internal float Limit(Vector2 p) => Mathf.Min(FromWalking(p) - Mathf.Lerp(plan.ontoRoad, plan.intoPlants, FromRoads(p) / 1.5f), FromPassage(p) - 0.5f);
+    // Negative where the player can go: the lot, the trail, the roads up to their ends, and into the bushes around them.
+    internal float Limit(Vector2 p)
+    {
+        // Beside the ends of the roads the thick terrain begins at the asphalt.
+        float close = 1f, behind = float.MinValue;
+        foreach ((Vector2 at, Vector2 onward) in ends)
+        {
+            Vector2 from = p - at;
+            close = Mathf.Min(close, Mathf.SmoothStep(0f, 1f, (from.magnitude - 5f) / 7f));
+            // The player stops by themselves before this.
+            behind = Mathf.Max(behind, Vector2.Dot(from, onward) - 1.3f - 1.5f * Mathf.Max(0f, Mathf.Abs(from.x * onward.y - from.y * onward.x) - 9f));
+        }
+        float road = Mathf.Min(DistanceTo(openMain, p) - plan.mainRoadWidth * 0.5f, DistanceTo(openSide, p) - plan.sideRoadWidth * 0.5f, DistanceToArea(plan.junction, p));
+        float best = Mathf.Min(road - Mathf.Lerp(0.3f, plan.scrubAcrossRoad, close), DistanceToArea(plan.lot, p) - Mathf.Lerp(0.3f, plan.scrubAroundLot, close));
+
+        float away = DistanceTo(trail, p, out int i), left = trailAlong[trail.Length - 1] - trailAlong[i];
+        best = Mathf.Min(best, away - TrailWidth(i) * 0.5f - Mathf.Lerp(plan.intoPlants, plan.scrubBesideTrail, (left - 3f) / 6f));
+        return Mathf.Min(Mathf.Max(best, behind), FromPassage(p) - 0.5f);
+    }
 
     // The gap in the bushes at the end of the trail: from its middle line, minus half a narrow path.
     internal float FromPassage(Vector2 p)

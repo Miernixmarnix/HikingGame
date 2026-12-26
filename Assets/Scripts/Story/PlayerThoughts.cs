@@ -20,7 +20,7 @@ public class PlayerThoughts : MonoBehaviour
     private ItemHolder holder;
     private float textUntil = -1f, quietAt = -1f, began, loud;
     private Sound now, next;
-    private bool sounding, waiting, hushed;
+    private bool sounding, waiting, hushed, effortHeard;
 
     public string Shown => group.alpha > 0f ? text.text : null;
 
@@ -133,7 +133,10 @@ public class PlayerThoughts : MonoBehaviour
             source.Stop();
             sounding = hushed = false;
         }
-        if (!waiting || effort != null && effort.voiceSource != null && effort.voiceSource.isPlaying) return;
+        // Two frames of silence, because clicking on another window makes every sound look finished for one.
+        bool heard = effort != null && effort.voiceSource != null && effort.voiceSource.isPlaying, justNow = effortHeard;
+        effortHeard = heard;
+        if (!waiting || heard || justNow) return;
         now = next;
         waiting = false;
         sounding = true;

@@ -7,12 +7,12 @@ using UnityEngine.InputSystem;
 // Also make sure the GameObject has a Rigidbody component added to it.
 public class PlayerMovement : MonoBehaviour
 {
-    [Header("Movement")]
-    // Normal walking speed, in meters per second.
-    public float walkSpeed = 5f;
+    // Meters per second. The same in every scene: they are set in Assets/Resources/Player Body.
+    public float WalkSpeed => PlayerSettings.Current.walkSpeed;
+    public float SprintSpeed => PlayerSettings.Current.sprintSpeed;
 
-    // Speed while sprinting (Left Shift held), in meters per second.
-    public float sprintSpeed = 9f;
+    // The footstep sounds and the bobbing view were tuned at a walk of 5 meters per second, and go slower or faster with it.
+    public float Tempo => WalkSpeed / 5f * SpeedFactor;
 
     [Header("Jump")]
     // How much upward speed is applied the instant the player jumps.
@@ -216,7 +216,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // --- Apply movement ---
-        float currentSpeed = (IsSprinting ? sprintSpeed : walkSpeed) * SpeedFactor;
+        float currentSpeed = (IsSprinting ? SprintSpeed : WalkSpeed) * SpeedFactor;
         Vector3 velocity = moveInput * currentSpeed;
 
         // Apply movement by setting the Rigidbody's velocity directly.

@@ -11,13 +11,13 @@ public class ThrowableItem : MonoBehaviour
     [Tooltip("Filled in automatically when the scene is saved (see PickupSaveIds).")]
     public string saveId;
 
-    [Tooltip("Shown in the hotbar and the inventory. Made by Trailhead > Setup Backpack And Items.")]
+    [Tooltip("Shown in the hotbar. Made by Trailhead > Setup Backpack And Items.")]
     public Sprite icon;
 
     [Tooltip("Off = it can be held and dropped, but not thrown.")]
     public bool canBeThrown = true;
 
-    [Tooltip("Several of these fit in one slot of the inventory.")]
+    [Tooltip("Several of these fit in one slot of the hotbar.")]
     public bool stackable;
 
     [Tooltip("On = when the player goes to the next scene without it, it lies at its usual place there. Off = once picked up it never comes back there.")]

@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Adds the backpack, the inventory screen with its hotbar, the walking stick, the big pine cone, the
+// Adds the backpack, what opens it (see BackpackSetup) and the hotbar, the walking stick, the big pine cone, the
 // lighter, the pocket knife and a few pine cone trees around the start. Safe to run again: whatever
 // already exists stays exactly where and how it is, so things moved by hand are kept. Delete an
 // object first to have it placed again.
@@ -73,7 +73,11 @@ public static class GearSetup
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
         if (screen == null) screen = BuildScreen();
         Undo.RecordObject(screen, "Setup Gear");
-        if (screen.slots == null || screen.slots.Length != Inventory.SlotCount || screen.slots[0].count == null) BuildParts(screen);
+        BackpackSetup.UpdateModels();
+        BuildParts(screen);
+        Undo.RecordObject(inventory, "Setup Gear");
+        inventory.bag = screen.view.bagPrefab;
+        screen.holder = holder;
         screen.inventory = inventory;
         screen.player = player;
         screen.cameraController = camera;
@@ -125,10 +129,8 @@ public static class GearSetup
     // ------------------------------------------------------------------
     private static GameObject BackpackPrefab() => GetOrCreatePrefab("Backpack_A", "SM_Backpack_A", root =>
     {
-        BoxCollider box = root.AddComponent<BoxCollider>();
-        box.center = new Vector3(0f, 0.39f, 0f);
-        box.size = new Vector3(0.6f, 0.78f, 0.45f);
         root.AddComponent<BackpackPickup>().itemName = "Backpack";
+        BackpackSetup.ShapePickup(root);
     });
 
     private static GameObject StickPrefab() => GetOrCreatePrefab("WalkingStick_A", "SM_WalkingStick_A", root =>
@@ -313,12 +315,12 @@ public static class GearSetup
     {
         WithIcon(LoadPrefab("Lighter_A"), LighterIconAngles, 1f, true);
         WithIcon(LoadPrefab("PocketKnife_A"), KnifeIconAngles, 1f, true);
-        Debug.Log("[Gear] The lighter and the knife have new pictures in the hotbar and the backpack.");
+        Debug.Log("[Gear] The lighter and the knife have new pictures in the hotbar.");
     }
 
     private static readonly Vector3 LighterIconAngles = new Vector3(-12f, 25f, -8f), KnifeIconAngles = new Vector3(0f, 0f, 40f);
 
-    // Photographs the prefab for its inventory slot, once.
+    // Photographs the prefab for the hotbar, once.
     private static GameObject WithIcon(GameObject prefab, Vector3 angles, float brightness = 1f, bool again = false)
     {
         if (prefab.GetComponent<ThrowableItem>().icon != null && !again) return prefab;
@@ -629,49 +631,40 @@ public static class GearSetup
         return screen;
     }
 
-    // Throws the inventory screen and the hotbar away and makes them again from the code below.
-    [MenuItem("Trailhead/Rebuild Hotbar And Inventory Screen")]
+    // Throws the hotbar and everything around it away and makes them again from the code below.
+    [MenuItem("Trailhead/Rebuild Hotbar")]
     public static void RebuildSlots()
     {
         InventoryUI screen = Object.FindAnyObjectByType<InventoryUI>();
         if (EditorApplication.isPlaying || screen == null)
         {
-            Debug.LogError("[Gear] Stop Play mode first, and open a scene that has the inventory screen.");
+            Debug.LogError("[Gear] Stop Play mode first, and open a scene that has the hotbar.");
             return;
         }
         Undo.RecordObject(screen, "Rebuild Hotbar");
         BuildParts(screen);
         EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
-        Debug.Log("[Gear] The hotbar and the inventory screen are new. Save the scene to keep them.");
+        Debug.Log("[Gear] The hotbar is new. Save the scene to keep them.");
     }
 
-    // Everything on this canvas: the prompts, the message about Tab, the hotbar and the backpack window.
-    // The hotbar is a wooden board with slots sunk into it, where the selected slot is a darker brown;
-    // the rest is made of the same kind of wood. Replaces the ones from before.
+    // Everything on this canvas: the prompts, the message about Tab, the hotbar and the picture of the open bag.
+    // The hotbar is a wooden board with slots sunk into it, where the selected slot is a darker brown.
+    // Replaces the ones from before.
     internal static void BuildParts(InventoryUI screen)
     {
         InteractionUI prompts = screen.GetComponent<InteractionUI>();
         Undo.RecordObject(prompts, "Setup Gear");
-        foreach (string old in new[] { "Prompt", "ThrowCharge", "OpenInventoryMessage", "ItemHint" })
-        {
-            Transform part = screen.transform.Find(old);
-            if (part != null) Undo.DestroyObjectImmediate(part.gameObject);
-        }
-        if (screen.panel != null) Undo.DestroyObjectImmediate(screen.panel);
-        if (screen.hotbar != null) Undo.DestroyObjectImmediate(screen.hotbar);
-        if (screen.dragIcon != null) Undo.DestroyObjectImmediate(screen.dragIcon.gameObject);
+        foreach (Transform old in screen.transform.Cast<Transform>().ToArray()) Undo.DestroyObjectImmediate(old.gameObject);
 
+        BackpackSetup.BuildBehind(screen);
         BuildPrompts(prompts);
         BuildHint(prompts);
-        screen.message = BuildMessage(screen.transform);
+        screen.message = BuildMessage("OpenInventoryMessage", screen.transform, ("Press", false), ("TAB", true), ("to open your backpack", false));
         BuildHotbar(screen);
-        BuildPanel(screen);
-
-        screen.dragIcon = UIBuilder.MakeImage("DraggedItem", screen.transform, Color.white);
-        screen.dragIcon.rectTransform.sizeDelta = new Vector2(100f, 100f);
-        screen.dragIcon.preserveAspect = true;
-        screen.dragIcon.gameObject.SetActive(false);
-        foreach (GameObject made in new[] { prompts.line.gameObject, prompts.chargeBar.gameObject, screen.message.gameObject, screen.hotbar, screen.panel, screen.dragIcon.gameObject }) Undo.RegisterCreatedObjectUndo(made, "Setup Gear");
+        BackpackSetup.BuildInFront(screen);
+        screen.closeText = BuildMessage("CloseText", screen.transform, ("TAB", true), ("to close", false));
+        foreach (Transform made in screen.transform) Undo.RegisterCreatedObjectUndo(made.gameObject, "Setup Gear");
+        EditorUtility.SetDirty(screen);
         EditorUtility.SetDirty(prompts);
     }
 
@@ -718,7 +711,6 @@ public static class GearSetup
     private static void BuildHint(InteractionUI prompts)
     {
         Text text = UIBuilder.MakeText("ItemHint", prompts.transform, "", 17, FontStyle.Normal, TextAnchor.LowerCenter);
-        Undo.RegisterCreatedObjectUndo(text.gameObject, "Setup Gear");
         text.color = new Color(0.86f, 0.86f, 0.84f, 0.8f);
         UIBuilder.AddShadow(text, 0.85f, 1.5f);
         RectTransform rect = text.rectTransform;
@@ -799,10 +791,8 @@ public static class GearSetup
 
     private static ItemSlotUI BuildSlot(Transform parent, int index, float left, float top, float size)
     {
-        bool inHotbar = index < Inventory.HotbarSize;
-        string name = inHotbar ? $"Hotbar Slot ({index + 1})" : $"Slot ({index - Inventory.HotbarSize + 1})";
         Color color = HixzStyle.Slot;
-        Image image = UIBuilder.MakeImage(name, parent, color);
+        Image image = UIBuilder.MakeImage($"Hotbar Slot ({index + 1})", parent, color);
         image.sprite = WoodSprite("InventorySlot", 84, 9f, true);
         RectTransform rect = image.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
@@ -829,20 +819,20 @@ public static class GearSetup
         ui.background = image;
         ui.icon = icon;
         ui.normalColor = color;
-        ui.selectedColor = inHotbar ? SelectedSlotColor : color;
+        ui.selectedColor = SelectedSlotColor;
         return ui;
     }
 
-    private static CanvasGroup BuildMessage(Transform parent)
+    private static CanvasGroup BuildMessage(string name, Transform parent, params (string word, bool key)[] words)
     {
-        CanvasGroup message = MakeGroup("OpenInventoryMessage", parent);
+        CanvasGroup message = MakeGroup(name, parent);
         RectTransform rect = (RectTransform)message.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
         rect.anchoredPosition = MessagePosition;
 
         const float gap = 9f, height = 36f;
         float left = 0f;
-        foreach ((string word, bool key) in new[] { ("Press", false), ("TAB", true), ("to open your backpack", false) })
+        foreach ((string word, bool key) in words)
         {
             Text text = UIBuilder.MakePlainText(word, rect, word, 26, key, TextAnchor.MiddleLeft);
             UIBuilder.PlaceFromLeft(text.rectTransform, left, text.preferredWidth, height);
@@ -850,46 +840,5 @@ public static class GearSetup
         }
         rect.sizeDelta = new Vector2(left - gap, height);
         return message;
-    }
-
-    private static void BuildPanel(InventoryUI screen)
-    {
-        const int columns = 6, rows = 4;
-        const float slot = 108f, gap = 10f, margin = 58f, top = 84f, nameHeight = 56f, boardEdge = 8f;
-        const int signHeight = 92;
-        float width = columns * slot + (columns - 1) * gap + margin * 2f;
-        float hotbarTop = top + rows * (slot + gap) + nameHeight;
-        float height = hotbarTop + slot + 72f;
-
-        // The sign with the title is nailed over the top edge.
-        RectTransform panel = UIBuilder.MakeBoard("Panel", screen.transform, Mathf.RoundToInt(width), Mathf.RoundToInt(height));
-        panel.anchoredPosition = new Vector2(0f, -18f);
-        UIBuilder.PlaceFromTop(UIBuilder.MakeSign("Sign", panel, "Backpack", 540, signHeight, 48), -28f, 540f, signHeight);
-
-        screen.slots = new ItemSlotUI[Inventory.SlotCount];
-        for (int i = 0; i < columns * rows; i++)
-        {
-            int index = Inventory.HotbarSize + i;
-            screen.slots[index] = BuildSlot(panel.transform, index, margin + i % columns * (slot + gap), top + i / columns * (slot + gap), slot);
-        }
-
-        screen.itemLabel = UIBuilder.MakeText("ItemName", panel.transform, "", 28, FontStyle.Bold, TextAnchor.MiddleCenter);
-        UIBuilder.AddShadow(screen.itemLabel, 0.45f, 1.5f);
-        UIBuilder.PlaceFromTop(screen.itemLabel.rectTransform, hotbarTop - nameHeight - 9f, width, nameHeight);
-
-        // The hotbar, on the same wooden board as on screen.
-        float barWidth = Inventory.HotbarSize * (slot + gap) - gap + boardEdge * 2f;
-        Image board = UIBuilder.MakeImage("Hotbar", panel.transform, Color.white);
-        board.sprite = WoodSprite("HotbarBoard", 80, 10f, false);
-        board.type = Image.Type.Sliced;
-        UIBuilder.PlaceFromTop(board.rectTransform, hotbarTop - boardEdge, barWidth, slot + boardEdge * 2f);
-        for (int i = 0; i < Inventory.HotbarSize; i++) screen.slots[i] = BuildSlot(board.transform, i, boardEdge + i * (slot + gap), boardEdge, slot);
-
-        Text close = UIBuilder.MakeText("Close", panel.transform, "TAB to close", 20, FontStyle.Bold, TextAnchor.MiddleCenter);
-        close.color = HixzStyle.MutedText;
-        UIBuilder.PlaceFromTop(close.rectTransform, height - 58f, width, 40f);
-
-        panel.gameObject.SetActive(false);
-        screen.panel = panel.gameObject;
     }
 }

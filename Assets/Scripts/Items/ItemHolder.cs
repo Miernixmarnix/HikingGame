@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -48,6 +49,18 @@ public class ItemHolder : MonoBehaviour
     private Rigidbody playerBody;
     private Collider playerCollider;
 
+    // An item on its way from the ground into the bag.
+    private class Stowed
+    {
+        public ThrowableItem Item;
+        public Vector3 From;    // seen from the camera
+        public float Time;
+    }
+
+    private const float StowTime = 0.3f;
+    private static readonly Vector3 BagPosition = new Vector3(0f, -1.3f, 0.35f);
+    private readonly List<Stowed> stowing = new List<Stowed>();
+
     private void Awake()
     {
         view = GetComponent<CameraController>();
@@ -62,12 +75,100 @@ public class ItemHolder : MonoBehaviour
         ShowSelected();
         // From where it lay into the hand, instead of up from the pocket.
         if (Held == item) lastLocal = Vector3.Scale(transform.InverseTransformPoint(item.transform.position), new Vector3(1f, 1f, 1f / view.Zoom));
+        else
+        {
+            // Over the shoulder into the bag, or to the others in the hotbar.
+            item.gameObject.SetActive(true);
+            stowing.Add(new Stowed { Item = item, From = transform.InverseTransformPoint(item.transform.position) });
+        }
+    }
+
+    private void MoveStowed()
+    {
+        for (int i = stowing.Count - 1; i >= 0; i--)
+        {
+            Stowed s = stowing[i];
+            bool elsewhere = s.Item == null || !s.Item.IsHeld || s.Item == Held;
+            s.Time += Time.deltaTime / StowTime;
+            if (!elsewhere && s.Time < 1f)
+            {
+                s.Item.transform.position = transform.TransformPoint(Vector3.Lerp(s.From, BagPosition, s.Time * s.Time));
+                continue;
+            }
+            if (!elsewhere) s.Item.PutAway();
+            stowing.RemoveAt(i);
+        }
     }
 
     public void Drop()
     {
         if (Held != null) LetGo(transform.forward * 1.2f, Vector3.zero);
     }
+
+    // From the open bag or the hotbar onto the ground in front of the player, wherever there is room for it.
+    public void DropFromBag(ThrowableItem item)
+    {
+        if (item == Held)
+        {
+            if (action != null) action.PutAway();
+            action = null;
+            Held = null;
+            StopCharging();
+        }
+        inventory.Remove(item);
+        Transform thing = item.transform;
+        thing.rotation = Quaternion.Euler(0f, player.transform.eulerAngles.y, 0f) * Quaternion.Euler(item.holdAngles);
+        item.gameObject.SetActive(true);
+        Bounds size = item.GetComponentInChildren<Renderer>().bounds;
+        Vector3 middle = size.center - thing.position;
+
+        Vector3 eyes = transform.position, ahead = player.transform.forward, aside = player.transform.right;
+        Vector3 best = eyes - middle; // where the player stands is always free: they pass through it
+        for (int i = 0; i < DropSpots.Length * 2; i++)
+        {
+            // A little higher too, for steep ground.
+            Vector2 spot = DropSpots[i / 2];
+            float gap = i % 2 == 0 ? GroundGap : GroundGap + 0.35f;
+            Vector3 place = eyes + ahead * spot.y + aside * spot.x + Vector3.down * 0.3f;
+            if (Physics.Raycast(new Vector3(place.x, eyes.y, place.z), Vector3.down, out RaycastHit ground, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                place.y = Mathf.Max(place.y, ground.point.y + gap + size.extents.y);
+            }
+            Vector3 way = place - eyes;
+            if (IsBlocked(eyes, way, item) || IsTaken(place, size.extents, item)) continue;
+            best = place - middle;
+            break;
+        }
+        item.Release(best, ahead * 0.8f, Vector3.zero, playerCollider);
+        Physics.SyncTransforms(); // the next one looks for another place
+    }
+
+    // Meters to the side and ahead, the best one first.
+    private static readonly Vector2[] DropSpots =
+    {
+        new Vector2(0f, 1.2f), new Vector2(-0.65f, 1.15f), new Vector2(0.65f, 1.15f), new Vector2(0f, 1.9f), new Vector2(-0.7f, 1.85f), new Vector2(0.7f, 1.85f),
+        new Vector2(-1.3f, 1.2f), new Vector2(1.3f, 1.2f), new Vector2(-1.35f, 1.9f), new Vector2(1.35f, 1.9f), new Vector2(0f, 0.75f), new Vector2(-0.7f, 0.5f), new Vector2(0.7f, 0.5f),
+    };
+
+    private static readonly RaycastHit[] hits = new RaycastHit[16];
+    private static readonly Collider[] touching = new Collider[16];
+
+    // Something solid between the eyes and that place, so it would come out on the other side of it.
+    private bool IsBlocked(Vector3 eyes, Vector3 way, ThrowableItem item)
+    {
+        int count = Physics.RaycastNonAlloc(eyes, way.normalized, hits, way.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++) if (IsInTheWay(hits[i].collider, item)) return true;
+        return false;
+    }
+
+    private bool IsTaken(Vector3 place, Vector3 half, ThrowableItem item)
+    {
+        int count = Physics.OverlapBoxNonAlloc(place, half, touching, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++) if (IsInTheWay(touching[i], item)) return true;
+        return false;
+    }
+
+    private bool IsInTheWay(Collider other, ThrowableItem item) => other != playerCollider && !other.transform.IsChildOf(player.transform) && !other.transform.IsChildOf(item.transform);
 
     // Takes the selected item in hand and puts the previous one away.
     private void ShowSelected()
@@ -149,9 +250,11 @@ public class ItemHolder : MonoBehaviour
     // After the camera has moved, so the item doesn't lag behind the view.
     private void LateUpdate()
     {
+        MoveStowed();
         if (Held == null) return;
 
-        Vector3 local = Held.holdPosition + Vector3.back * (pullBack * Charge);
+        // Both hands are at the bag while it is open.
+        Vector3 local = InventoryUI.IsOpen ? BagPosition + Vector3.down : Held.holdPosition + Vector3.back * (pullBack * Charge);
         if (Charge >= 1f) local += (Vector3)(Random.insideUnitCircle * 0.006f); // trembling with effort
         Quaternion angles = Quaternion.Euler(Held.holdAngles) * Quaternion.Euler(-25f * Charge, 0f, 0f);
 

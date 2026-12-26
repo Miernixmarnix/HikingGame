@@ -55,8 +55,11 @@ public class PlayerInteraction : MonoBehaviour
 
         FindTarget(out Pickup pickup, out ThrowableItem throwable);
         if (pickup != null) Prompt = pickup.Prompt;
-        else if (throwable != null && inventory.HasRoomFor(throwable)) Prompt = $"Pick up {throwable.itemName}";
-        else if (throwable != null) Hint = inventory.HasBackpack ? "Your backpack is full" : "You need a backpack to carry more";
+        else if (throwable != null)
+        {
+            Hint = inventory.WhyNotTake(throwable);
+            if (Hint == null) Prompt = $"Pick up {throwable.itemName}";
+        }
 
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.eKey.wasPressedThisFrame) return;

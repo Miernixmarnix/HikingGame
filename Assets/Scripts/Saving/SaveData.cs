@@ -28,7 +28,8 @@ public class SaveData
     public bool hasBackpack;
     public bool hasOpenedInventory;
 
-    // Save ids of the items in every inventory slot, hotbar first, with commas between them.
+    // Save ids of the items in every slot of the hotbar, and after those of everything on the backpack, with commas
+    // between them. Older saves have 24 slots there; those load too.
     public List<string> slots = new List<string>();
     public int selectedSlot;
 

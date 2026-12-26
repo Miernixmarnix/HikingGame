@@ -40,7 +40,7 @@ public static class HudSetup
         if (counter != null) PlayerSetup.StyleCounter(counter);
 
         EditorSceneManager.MarkSceneDirty(player.gameObject.scene);
-        Debug.Log("[HUD] The crosshair, the stamina bar, the hotbar, the backpack, the prompts and the objectives are new. Save the scene to keep them.");
+        Debug.Log("[HUD] The crosshair, the stamina bar, the hotbar, the open backpack, the prompts and the objectives are new. Save the scene to keep them.");
     }
 
     // As large on every screen as on a 1080p one, like the inventory and the pause menu.
@@ -195,7 +195,7 @@ public static class HudSetup
         return new Vector2(alpha > 0f ? white / alpha : 0f, (alpha - 0.5f) / Sharpness);
     }
 
-    private static float ToLine(Vector2 p, Vector2 a, Vector2 b)
+    internal static float ToLine(Vector2 p, Vector2 a, Vector2 b)
     {
         Vector2 way = b - a;
         return (p - a - way * Mathf.Clamp01(Vector2.Dot(p - a, way) / way.sqrMagnitude)).magnitude;

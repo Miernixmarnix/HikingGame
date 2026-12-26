@@ -2,11 +2,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The building blocks of what is on screen, in the style of a hand-made trail sign: boards of wooden planks,
-// and titles carved in a light plank. Archivo Black for titles, Inter for the rest. The start menu and the
-// Escape menu are plain letters instead: see TextMenu.
-// The colors are in HixzStyle and the wood is drawn by WoodArt. All setup tools use this, so a change here
-// reaches every menu once the tools have run again.
+// The building blocks of what is on screen: plain texts, pictures and canvases. Archivo Black for the title of the
+// start menu, Inter for the rest. The start menu and the Escape menu are in TextMenu, and the colors in HixzStyle.
+// All setup tools use this, so a change here reaches everything once the tools have run again.
 internal static class UIBuilder
 {
     private const string FontFolder = "Assets/Fonts";
@@ -54,96 +52,11 @@ internal static class UIBuilder
         text.fontStyle = FontStyle.Normal;
     }
 
-    // In capitals, cut into a light plank: the lower edges of the letters catch the light.
-    internal static Text MakeTitle(string name, Transform parent, string content, int size)
-    {
-        Text text = MakeText(name, parent, content.ToUpperInvariant(), size, FontStyle.Normal, TextAnchor.MiddleCenter);
-        text.font = LoadFont("ArchivoBlack-Regular");
-        text.color = HixzStyle.Carved;
-        text.gameObject.AddComponent<LetterSpacing>().spacing = size * 0.09f;
-        float depth = Mathf.Max(1.5f, size * 0.035f);
-        AddShadow(text, new Color(1f, 0.87f, 0.7f, 0.55f), depth);
-        return text;
-    }
-
-    internal static void AddShadow(Graphic graphic, float alpha, float distance) => AddShadow(graphic, new Color(0f, 0f, 0f, alpha), distance);
-
-    private static void AddShadow(Graphic graphic, Color color, float distance)
+    internal static void AddShadow(Graphic graphic, float alpha, float distance)
     {
         Shadow shadow = graphic.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = color;
-        shadow.effectDistance = new Vector2(color.r > 0.5f ? 0f : distance * 0.5f, -distance);
-    }
-
-    // ---- Boards ----
-
-    // One plank that keeps its size.
-    internal static Image MakePlank(string name, Transform parent, Color color, int width, int height, int number, bool arrow = false)
-    {
-        Image plank = MakeImage(name, parent, color);
-        plank.sprite = WoodArt.Plank(width, height, number, arrow);
-        plank.rectTransform.sizeDelta = new Vector2(width, height);
-        return plank;
-    }
-
-    // Planks above each other, nailed to two beams at the back.
-    internal static RectTransform MakeBoard(string name, Transform parent, int width, int height)
-    {
-        const int gap = 2, beamWidth = 46, beamOut = 16, inset = 38;
-        RectTransform board = MakeRect(name, parent);
-        board.sizeDelta = new Vector2(width, height);
-        foreach (int side in new[] { -1, 1 })
-        {
-            // A plank that stands upright.
-            Image beam = MakePlank("Beam", board, HixzStyle.DarkWood, height + beamOut * 2, beamWidth, side + 6);
-            beam.rectTransform.anchoredPosition = new Vector2(side * (width * 0.5f - inset), 0f);
-            beam.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        }
-
-        int count = Mathf.Max(1, Mathf.RoundToInt(height / 104f));
-        int plankHeight = Mathf.FloorToInt((height - gap * (count - 1)) / (float)count);
-        for (int i = 0; i < count; i++)
-        {
-            // Three different ones, each a little lighter or darker, and not all put on exactly the same.
-            float light = new[] { 1f, 0.93f, 1.04f, 0.96f }[i % 4];
-            Color color = HixzStyle.Fade(HixzStyle.BoardWood * light, 1f);
-            Image plank = MakePlank("Plank", board, color, width, plankHeight, i % 3);
-            float aside = new[] { 0f, 4f, -3f, 2f, -4f }[i % 5];
-            PlaceFromTop(plank.rectTransform, i * (plankHeight + gap), width, plankHeight);
-            plank.rectTransform.anchoredPosition += Vector2.right * aside;
-            if (i % 2 == 1) plank.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            foreach (int side in new[] { -1, 1 }) MakeNail(board, new Vector2(side * (width * 0.5f - inset), height * 0.5f - (i + 0.5f) * (plankHeight + gap)), new Vector2(0f, plankHeight * 0.27f));
-        }
-        return board;
-    }
-
-    // Two nails, on both sides of this place.
-    private static void MakeNail(Transform parent, Vector2 place, Vector2 apart)
-    {
-        foreach (int side in new[] { -1, 1 })
-        {
-            Image nail = MakeImage("Nail", parent, new Color32(70, 62, 58, 255));
-            nail.sprite = WoodArt.Nail();
-            nail.rectTransform.sizeDelta = Vector2.one * 12f;
-            nail.rectTransform.anchoredPosition = place + apart * side;
-        }
-    }
-
-    // A light plank with a carved title and a painted leaf at both ends.
-    internal static RectTransform MakeSign(string name, Transform parent, string title, int width, int height, int size)
-    {
-        Image sign = MakePlank(name, parent, HixzStyle.LightWood, width, height, 1);
-        AddShadow(sign, 0.3f, 6f);
-        Stretch(MakeTitle("Title", sign.transform, title, size).rectTransform);
-        foreach (int side in new[] { -1, 1 })
-        {
-            Image leaf = MakeImage("Leaf", sign.transform, HixzStyle.Paint);
-            leaf.sprite = WoodArt.Leaf();
-            leaf.rectTransform.sizeDelta = Vector2.one * (height * 0.42f);
-            leaf.rectTransform.anchoredPosition = new Vector2(side * (width * 0.5f - height * 0.48f), 0f);
-            leaf.rectTransform.localScale = new Vector3(side, 1f, 1f);
-        }
-        return sign.rectTransform;
+        shadow.effectColor = new Color(0f, 0f, 0f, alpha);
+        shadow.effectDistance = new Vector2(distance * 0.5f, -distance);
     }
 
     // ---- Basics ----
@@ -182,13 +95,6 @@ internal static class UIBuilder
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
-
-    internal static void PlaceFromTop(RectTransform rect, float top, float width, float height)
-    {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -top);
-        rect.sizeDelta = new Vector2(width, height);
     }
 
     internal static void PlaceFromLeft(RectTransform rect, float left, float width, float height)

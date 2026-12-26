@@ -62,7 +62,12 @@ public static class ArubaSetup
         EditorSceneManager.SaveOpenScenes();
         // By its id, because a scene that was made anew under the same name has another one.
         GUID id = AssetDatabase.GUIDFromAssetPath(ScenePath);
-        if (!EditorBuildSettings.scenes.Any(s => s.guid == id)) EditorBuildSettings.scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).Append(new EditorBuildSettingsScene(id, true)).ToArray();
+        if (!EditorBuildSettings.scenes.Any(s => s.guid == id))
+        {
+            // First without it: Unity keeps the old id when a scene of the same name is replaced in one go.
+            EditorBuildSettings.scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToArray();
+            EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(id, true)).ToArray();
+        }
     }
 
     private static ArubaLayout Layout()

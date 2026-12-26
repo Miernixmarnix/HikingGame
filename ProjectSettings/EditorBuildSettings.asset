@@ -13,6 +13,6 @@ EditorBuildSettings:
     guid: da999b199042b6d40ad6cfeeaa6fbd5a
   - enabled: 1
     path: Assets/Scenes/ArubaStartScene.unity
-    guid: 53fa7d2c8c6cf7a469b0475bbafa0fdd
+    guid: f7b8a191aeba11b4c852ac2961790360
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

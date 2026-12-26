@@ -46,6 +46,7 @@ public class Objectives : MonoBehaviour
     private IEnumerator Start()
     {
         source = GetComponent<AudioSource>();
+        source.SetKind(SoundKind.Objects);
         row.gameObject.SetActive(false);
 
         // The save is loaded in the first frame, and waking up or walking in takes a while.

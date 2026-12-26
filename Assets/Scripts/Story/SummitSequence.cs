@@ -81,6 +81,7 @@ public class SummitSequence : MonoBehaviour
         climb.Fainting = true;
         breathing.Muted = true;
         AudioSource source = gameObject.AddComponent<AudioSource>();
+        source.SetKind(SoundKind.Effort);
         source.clip = panicBreathing;
         source.loop = true;
         source.volume = 0f;

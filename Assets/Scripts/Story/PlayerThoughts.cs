@@ -129,6 +129,7 @@ public class PlayerThoughts : MonoBehaviour
             // A recording that is cut short ends softly.
             float end = now.seconds < now.clip.length / now.pitch - 0.02f ? Mathf.Clamp01(left / (now.seconds * 0.3f)) : 1f;
             source.volume = now.volume * PlayerVoice.Current.volume * loud * end;
+            if (now.rank == Rank.Line) GameSound.LowerForVoice();
             if (left > 0f && loud > 0f) return;
             source.Stop();
             sounding = hushed = false;
@@ -142,6 +143,7 @@ public class PlayerThoughts : MonoBehaviour
         sounding = true;
         loud = 1f;
         began = Time.time;
+        source.SetKind(now.rank == Rank.Line ? SoundKind.Voice : SoundKind.Effort);
         source.clip = now.clip;
         source.pitch = now.pitch;
         source.volume = now.volume * PlayerVoice.Current.volume;

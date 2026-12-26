@@ -35,6 +35,7 @@ public class MenuMusic : MonoBehaviour
         {
             AudioSource player = players[i] = gameObject.AddComponent<AudioSource>();
             player.clip = song;
+            player.SetKind(SoundKind.Music);
             player.playOnAwake = false;
             player.spatialBlend = 0f;
             player.priority = 0;

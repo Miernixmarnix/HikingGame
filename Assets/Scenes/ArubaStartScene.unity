@@ -34566,13 +34566,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75179c175240b7e4e82570b7b8a43a46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JumpSounds
-  jumpVoices:
-  - {fileID: 8300000, guid: e4cf0363cf4b86445a7418e4125b5b3e, type: 3}
-  - {fileID: 8300000, guid: 1cea1810d62bf814d9fb6c6eb6b459a2, type: 3}
-  - {fileID: 8300000, guid: 7f853f4a86b43914fb5181fef0559b14, type: 3}
-  - {fileID: 8300000, guid: 79dc469851d88124787a81b4655261ec, type: 3}
-  - {fileID: 8300000, guid: 6c7c957ea3080824d98cda78c8a76a68, type: 3}
-  jumpVolume: 0.3
   pitchChange: 0.06
   landingVolume: 0.7
   landings:
@@ -36058,7 +36051,7 @@ MonoBehaviour:
   day: {fileID: 1552725236}
   ambience: {fileID: 663006470}
   player: {fileID: 1498559672}
-  morningBirds: 3.5
+  morningBirds: 2
   birds:
     clips:
     - {fileID: 8300000, guid: 5c7a62d7b69284f4cb8121ef1ce47c51, type: 3}
@@ -36066,9 +36059,9 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 53e576fb58f7e9e4994215045205b394, type: 3}
     - {fileID: 8300000, guid: 619d9dad6964d7c45a8a2a434a6aadb9, type: 3}
     volume: 0.3
-    pause: {x: 7, y: 18}
-    distance: {x: 9, y: 16}
-    height: 3
+    pause: {x: 12, y: 30}
+    distance: {x: 12, y: 22}
+    height: 4
   creaks:
     clips:
     - {fileID: 8300000, guid: da771c479f118c147805504b22f60eeb, type: 3}

@@ -136,6 +136,7 @@ public class BushPassage : MonoBehaviour
         if (clip == null) return;
         AudioSource source = new GameObject("Rustling Leaves").AddComponent<AudioSource>();
         DontDestroyOnLoad(source.gameObject);
+        source.SetKind(SoundKind.Objects);
         source.ignoreListenerVolume = true;
         source.volume = volume * GameSettings.MasterVolume * GameSettings.MasterVolume;
         source.clip = clip;

@@ -23,6 +23,7 @@ public class PickupSound : MonoBehaviour
     private void Awake()
     {
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        audioSource.SetKind(SoundKind.Objects);
     }
 
     // Call this from PlayerInteraction whenever a pickup is successfully collected.

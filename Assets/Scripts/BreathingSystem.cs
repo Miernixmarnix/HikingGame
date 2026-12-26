@@ -46,6 +46,9 @@ public class BreathingSystem : MonoBehaviour
             return;
         }
 
+        calmSource.SetKind(SoundKind.Effort);
+        heavySource.SetKind(SoundKind.Effort);
+
         // Nobody arrives out of breath.
         heavySource.volume = 0f;
     }

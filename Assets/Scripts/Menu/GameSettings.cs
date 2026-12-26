@@ -11,6 +11,9 @@ public static class GameSettings
     public const float MaxFieldOfView = 100f;
 
     private const string VolumeKey = "Settings.MasterVolume";
+    private const string MusicKey = "Settings.MusicVolume";
+    private const string EffectsKey = "Settings.EffectsVolume";
+    private const string AtmosphereKey = "Settings.AtmosphereVolume";
     private const string SensitivityKey = "Settings.MouseSensitivity";
     private const string FieldOfViewKey = "Settings.FieldOfView";
 
@@ -23,6 +26,25 @@ public static class GameSettings
             PlayerPrefs.SetFloat(VolumeKey, value);
             ApplyVolume();
         }
+    }
+
+    // The three kinds of sound, 0 to 1 as well. GameSound gives them to the mixer.
+    public static float MusicVolume
+    {
+        get => Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 1f));
+        set => PlayerPrefs.SetFloat(MusicKey, value);
+    }
+
+    public static float EffectsVolume
+    {
+        get => Mathf.Clamp01(PlayerPrefs.GetFloat(EffectsKey, 1f));
+        set => PlayerPrefs.SetFloat(EffectsKey, value);
+    }
+
+    public static float AtmosphereVolume
+    {
+        get => Mathf.Clamp01(PlayerPrefs.GetFloat(AtmosphereKey, 1f));
+        set => PlayerPrefs.SetFloat(AtmosphereKey, value);
     }
 
     // Multiplies CameraController.mouseSensitivity, so 1 is the speed tuned in the Inspector.

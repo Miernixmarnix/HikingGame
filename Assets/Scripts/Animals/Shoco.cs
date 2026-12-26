@@ -37,7 +37,7 @@ public class Shoco : ArubaBird
         home = transform.position;
         homeTurn = transform.rotation;
         nextBob = Time.time + Random.Range(1f, 5f);
-        nextCall = Time.time + Random.Range(6f, 20f);
+        nextCall = Time.time + Random.Range(12f, 35f);
         StartCoroutine(Live());
     }
 
@@ -141,7 +141,7 @@ public class Shoco : ArubaBird
 
         if (Time.time > nextCall && !ducks)
         {
-            nextCall = Time.time + Random.Range(18f, 45f);
+            nextCall = Time.time + Random.Range(30f, 75f);
             if (to.magnitude < 40f) Say(calls, 0.35f);
         }
     }

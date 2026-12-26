@@ -68,6 +68,7 @@ public class WindGustPlayer : MonoBehaviour
         go.transform.SetParent(transform, false);
 
         AudioSource source = go.AddComponent<AudioSource>();
+        source.SetKind(SoundKind.Nature);
         source.loop = false;
         source.playOnAwake = false;
         source.spatialBlend = 0f; // 2D, matching the ambience beds

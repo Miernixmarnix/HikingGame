@@ -12,10 +12,10 @@ public class TrailSounds : MonoBehaviour
     public Transform player;
 
     [Tooltip("How many times more often the birds sing at six in the morning.")]
-    [Range(1f, 6f)] public float morningBirds = 3.5f;
+    [Range(1f, 6f)] public float morningBirds = 2f;
 
     [Tooltip("A bird or two, only in the open parts.")]
-    public Sounds birds = new Sounds { volume = 0.3f, pause = new Vector2(7f, 18f), distance = new Vector2(9f, 16f), height = 3f };
+    public Sounds birds = new Sounds { volume = 0.3f, pause = new Vector2(12f, 30f), distance = new Vector2(12f, 22f), height = 4f };
     public Sounds creaks = new Sounds { volume = 0.5f, pause = new Vector2(11f, 26f), distance = new Vector2(5f, 11f), height = 3f };
     public Sounds rustles = new Sounds { volume = 0.4f, pause = new Vector2(16f, 38f), distance = new Vector2(3.5f, 7f), height = 0.5f };
 
@@ -42,6 +42,7 @@ public class TrailSounds : MonoBehaviour
         {
             one.source = new GameObject("Trail Sound").AddComponent<AudioSource>();
             one.source.transform.SetParent(transform, false);
+            one.source.SetKind(one == birds ? SoundKind.Birds : SoundKind.Nature);
             one.source.playOnAwake = false;
             one.source.spatialBlend = 0.9f;
             one.source.minDistance = 3f;

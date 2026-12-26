@@ -64,7 +64,7 @@ public class Lighter : ItemAction
 
     public override void PutAway()
     {
-        if (open) AudioSource.PlayClipAtPoint(closeSound, transform.position, volume * 0.7f);
+        if (open) GameSound.PlayAt(closeSound, transform.position, volume * 0.7f, SoundKind.Objects);
         open = lit = false;
         lidOpen = burning = flick = 0f;
         HandShift = Vector3.zero;

@@ -31,6 +31,7 @@ public abstract class ArubaBird : MonoBehaviour
     protected virtual void Awake()
     {
         renderers = GetComponentsInChildren<Renderer>();
+        voice.SetKind(SoundKind.Birds);
         bodyTurn = body.localRotation;
         bodyPlace = body.localPosition;
         headTurn = head.localRotation;

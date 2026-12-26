@@ -148,6 +148,7 @@ public class AmbienceDirector : MonoBehaviour
         go.transform.SetParent(transform, false);
 
         AudioSource source = go.AddComponent<AudioSource>();
+        source.SetKind(SoundKind.Nature);
         source.loop = true;
         source.playOnAwake = true;
         source.spatialBlend = 0f; // 2D — ambience should surround the player, not come from a point

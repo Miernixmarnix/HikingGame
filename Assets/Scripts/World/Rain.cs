@@ -47,6 +47,7 @@ public class Rain : MonoBehaviour
         block ??= new MaterialPropertyBlock();
         if (mesh == null) mesh = MakeDrops();
         StopNow();
+        sound.SetKind(SoundKind.Nature);
     }
 
     private void OnDisable()

@@ -59,6 +59,7 @@ public class FootstepSystem : MonoBehaviour
     private void Awake()
     {
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        audioSource.SetKind(SoundKind.Steps);
         playerMovement = GetComponent<PlayerMovement>();
         col = GetComponent<Collider>();
     }
@@ -85,8 +86,11 @@ public class FootstepSystem : MonoBehaviour
         }
     }
 
+    // The feet that push off for a jump, softer than a step.
+    public void PlayTakeOff() => PlayFootstep(false, 0.6f);
+
     // Detects the surface under the player and plays a random clip from its Walk or Run array.
-    private void PlayFootstep(bool isSprinting)
+    private void PlayFootstep(bool isSprinting, float loudness = 1f)
     {
         SurfaceType.Surface surface = DetectSurface();
         SurfaceFootstepSet set = FindSurfaceSet(surface);
@@ -101,7 +105,7 @@ public class FootstepSystem : MonoBehaviour
 
         // PlayOneShot layers this clip on top of anything already playing on this AudioSource,
         // instead of cutting off/restarting — matters if steps land close together while sprinting.
-        audioSource.PlayOneShot(clip, set.volume);
+        audioSource.PlayOneShot(clip, set.volume * loudness);
     }
 
     // Fires a ray straight down from the player and checks whether whatever it hits has a

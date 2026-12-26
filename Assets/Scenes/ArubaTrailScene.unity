@@ -6498,7 +6498,7 @@ MonoBehaviour:
   day: {fileID: 159730771}
   ambience: {fileID: 663006470}
   player: {fileID: 1498559672}
-  morningBirds: 3.5
+  morningBirds: 2
   birds:
     clips:
     - {fileID: 8300000, guid: 5c7a62d7b69284f4cb8121ef1ce47c51, type: 3}
@@ -6506,9 +6506,9 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 53e576fb58f7e9e4994215045205b394, type: 3}
     - {fileID: 8300000, guid: 619d9dad6964d7c45a8a2a434a6aadb9, type: 3}
     volume: 0.3
-    pause: {x: 7, y: 18}
-    distance: {x: 9, y: 16}
-    height: 3
+    pause: {x: 12, y: 30}
+    distance: {x: 12, y: 22}
+    height: 4
   creaks:
     clips:
     - {fileID: 8300000, guid: da771c479f118c147805504b22f60eeb, type: 3}
@@ -53432,6 +53432,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayMood
   shadowDistance: 90
+  sharpShadows: 4.5
   oldLook:
     sunRotation: {x: 0, y: 0, z: 0, w: 0}
     sunLight: {r: 0, g: 0, b: 0, a: 0}
@@ -55176,8 +55177,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9565f58eb8c2122458739fa4cc936675, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  walkSpeed: 5
-  sprintSpeed: 9
   jumpForce: 5
   groundCheckBuffer: 0.15
   maxStamina: 100
@@ -56108,13 +56107,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75179c175240b7e4e82570b7b8a43a46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JumpSounds
-  jumpVoices:
-  - {fileID: 8300000, guid: e4cf0363cf4b86445a7418e4125b5b3e, type: 3}
-  - {fileID: 8300000, guid: 1cea1810d62bf814d9fb6c6eb6b459a2, type: 3}
-  - {fileID: 8300000, guid: 7f853f4a86b43914fb5181fef0559b14, type: 3}
-  - {fileID: 8300000, guid: 79dc469851d88124787a81b4655261ec, type: 3}
-  - {fileID: 8300000, guid: 6c7c957ea3080824d98cda78c8a76a68, type: 3}
-  jumpVolume: 0.3
   pitchChange: 0.06
   landingVolume: 0.7
   landings:
@@ -69741,7 +69733,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0daefd12dec2fa42a0035acda5b4565, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PauseHiker
-  color: {r: 1, g: 1, b: 1, a: 1}
   size: 440
   fromRight: 330
   fromBottom: 0

@@ -112,7 +112,8 @@ public class ThrowableItem : MonoBehaviour
         airDrag = body.linearDamping;
         airSpinDrag = body.angularDamping;
         colliders = GetComponentsInChildren<Collider>();
-        audioSource = GetComponent<AudioSource>();
+        audioSource = GetComponent<AudioSource>(); // the knife and the lighter use it too
+        audioSource.SetKind(SoundKind.Objects);
         homePosition = transform.position;
         homeRotation = transform.rotation;
         SetStuck(startsStuck);

@@ -2,6 +2,7 @@ using UnityEngine;
 // The new Input System lives in this namespace. You need the com.unity.inputsystem
 // package installed (Package Manager → Input System) for this line to compile.
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 // Attach this script to the Main Camera, once the camera has been made a CHILD of the
 // player GameObject (see the setup notes you were given alongside this script).
@@ -121,6 +122,9 @@ public class CameraController : MonoBehaviour
     private void Awake()
     {
         cam = GetComponent<Camera>();
+
+        // One pixel that can't be calculated would become a white ball in the bloom. This makes it black instead.
+        cam.GetUniversalAdditionalCameraData().stopNaN = true;
 
         // Resolve the player reference: use the assigned field, or fall back to our parent.
         playerTransform = player != null ? player.transform : transform.parent;

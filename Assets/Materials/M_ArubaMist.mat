@@ -31,8 +31,8 @@ Material:
     m_Floats:
     - _Bands: 0
     - _Ceiling: 1.6
-    - _Density: 0.0085
-    - _Moonlight: 0.55
+    - _Density: 0.004
+    - _Moonlight: 0.35
     - _PatchSize: 17
     - _Patchiness: 0.7
     - _Reach: 48

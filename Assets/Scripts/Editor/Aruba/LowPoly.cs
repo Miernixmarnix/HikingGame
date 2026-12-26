@@ -68,6 +68,7 @@ internal class LowPoly
 
     internal void Triangle(Vector3 a, Vector3 b, Vector3 c, Paint paint)
     {
+        if (Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-18f) return; // only a line: that has no side for the light
         corners.Add(a); corners.Add(b); corners.Add(c);
         Vector2 uv = Color(paint);
         uvs.Add(uv); uvs.Add(uv); uvs.Add(uv);

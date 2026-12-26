@@ -185,6 +185,10 @@ internal class SmoothShape
         }
     }
 
+    // Vector3.normalized gives up on very small faces and says zero. A corner without a direction has no light that can be
+    // calculated: it becomes a broken pixel, and the bloom makes a flashing white ball of it.
+    private static Vector3 Unit(Vector3 way) => way / Mathf.Max(way.magnitude, 1e-12f);
+
     // 'uv' gives the place in the picture for a color at a point.
     internal Mesh ToMesh(string name, int materials, Func<int, Vector3, Vector2> uv)
     {
@@ -207,12 +211,12 @@ internal class SmoothShape
         List<int>[] order = Enumerable.Range(0, materials).Select(_ => new List<int>()).ToArray();
         for (int f = 0; f < faces.Count; f++)
         {
-            Vector3 own = normals[f].normalized;
+            Vector3 own = Unit(normals[f]);
             for (int k = 0; k < 3; k++)
             {
                 Vector3 p = corners[f * 3 + k], sum = Vector3.zero;
-                foreach (int other in around[Key(p)]) if (Vector3.Dot(normals[other].normalized, own) > Sharp) sum += normals[other];
-                Vector3 direction = sum.normalized;
+                foreach (int other in around[Key(p)]) if (Vector3.Dot(Unit(normals[other]), own) > Sharp) sum += normals[other];
+                Vector3 direction = Unit(sum);
                 var key = (Key(p), Vector3Int.RoundToInt(direction * 200f), faces[f].color * 8 + faces[f].material);
                 if (!places.TryGetValue(key, out int place))
                 {

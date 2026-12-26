@@ -12,7 +12,7 @@ public class PlayerMovement : MonoBehaviour
     public float SprintSpeed => PlayerSettings.Current.sprintSpeed;
 
     // The footstep sounds and the bobbing view were tuned at a walk of 5 meters per second, and go slower or faster with it.
-    public float Tempo => WalkSpeed / 5f * SpeedFactor;
+    public float Tempo => WalkSpeed / 5f * SpeedFactor * heldBack;
 
     [Header("Jump")]
     // How much upward speed is applied the instant the player jumps.
@@ -78,6 +78,16 @@ public class PlayerMovement : MonoBehaviour
     // the mountain.
     public float SpeedFactor { get; set; } = 1f;
 
+    // A ThoughtBorder says every physics step how much of the speed is left, so the steps and the view slow down too.
+    public void HoldBack(float left)
+    {
+        heldBack = Mathf.Max(left, 0.2f);
+        if (left < 0.6f) IsSprinting = false;
+        if (left < 0.12f) IsMoving = false;
+    }
+
+    private float heldBack = 1f;
+
     // We cache the Rigidbody reference here so we don't look it up every frame.
     private Rigidbody rb;
 
@@ -134,6 +144,7 @@ public class PlayerMovement : MonoBehaviour
     // Always move Rigidbodies here — not in Update — so physics stays stable.
     private void FixedUpdate()
     {
+        heldBack = 1f;
         // --- Ground check ---
         // Fire a ray straight down from the player's position. The ray needs to travel at
         // least as far as the distance from the player's center to the BOTTOM of their

@@ -195,7 +195,8 @@ public static class ArubaTrailSetup
             Vector2 burrow = ground.BurrowPlace(out int near);
             MakeBurrow(burrow, ground.path[near], look);
             MakeTreeShoco(LonelyCactus(), ground.path[ground.IndexAt(ground.FromPlan(plan.treeShocoAt))]);
-            FindLandings(p => ground.Limit(p) < -0.9f && (p - burrow).magnitude > 5f && ground.FromPassage(p) > 5f);
+            // On the bare path: in the grass beside it nobody would see them.
+            FindLandings(p => ground.FromBare(p) < -0.35f && ground.Limit(p) < -0.9f && (p - burrow).magnitude > 5f && ground.FromPassage(p) > 5f);
             Vector2 On(float s) => ground.path[ground.IndexAt(ground.FromPlan(s))];
             foreach ((float at, int count) in new[] { (41f, 3), (163f, 4), (219f, 2) }) MakeFlock(On(at), count);
             MakeLizards(new[] { 17f, 53f, 66f, 98f, 156f, 186f, 207f }.Select(On), p => ground.Limit(p) < -0.25f && ground.FromPassage(p) > 1f);

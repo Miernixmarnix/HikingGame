@@ -113,8 +113,8 @@ public class PlayerMovement : MonoBehaviour
         // Start at full stamina.
         CurrentStamina = maxStamina;
 
-        // The player is invisible, but has the shadow of a hiker.
-        PlayerShadow.AddTo(this);
+        // The hiker of the HIXZ logo: what the player sees when looking down, and the shadow.
+        PlayerBody.AddTo(this);
     }
 
     // Update runs once per rendered frame. We only use it to catch the jump key press

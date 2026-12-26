@@ -401,7 +401,7 @@ public class SaveSystem : MonoBehaviour
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
         {
-            Debug.LogError($"SaveSystem: could not read '{FilePath}': {e.Message}");
+            Debug.LogWarning($"SaveSystem: could not read '{FilePath}', so there is no hike to continue: {e.Message}"); // no error, because that would pause the Editor
         }
 
         // Keep the unreadable file, because the next save would otherwise overwrite it.

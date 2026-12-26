@@ -13,7 +13,6 @@ public static class StartMenuSetup
     private const float TitleTop = 84f, FirstLine = TextMenu.FirstLine, LineStep = 100f, SmallStep = TextMenu.SmallStep;
     private const int TitleSize = 158;
     private const string SongPath = "Assets/Audio/Music/leberch-soundscape-ambient-254540.mp3";
-    private const string SwitchPath = "Trailhead/Show Start Menu In Editor";
 
     [MenuItem("Trailhead/Setup Start Menu")]
     public static void Setup()
@@ -80,17 +79,6 @@ public static class StartMenuSetup
         music.song = AssetDatabase.LoadAssetAtPath<AudioClip>(SongPath);
         EditorUtility.SetDirty(music);
         return music;
-    }
-
-    // Only for pressing Play in the Editor, and only on this computer. A real game always shows it.
-    [MenuItem(SwitchPath)]
-    private static void Switch() => EditorPrefs.SetBool(StartMenu.SkipKey, !EditorPrefs.GetBool(StartMenu.SkipKey));
-
-    [MenuItem(SwitchPath, true)]
-    private static bool ShowSwitch()
-    {
-        Menu.SetChecked(SwitchPath, !EditorPrefs.GetBool(StartMenu.SkipKey));
-        return true;
     }
 
     private static void BuildScreen(StartMenu menu)

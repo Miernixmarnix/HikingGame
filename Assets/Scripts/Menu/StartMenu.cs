@@ -9,7 +9,7 @@ using UnityEngine.UI;
 // by the player's own camera. Settings, HIXZ Story and the question before a new hike are text in the sky, where
 // the hiker points. Until the player chooses something, the hike itself stands still: no clock, rain, saving
 // or player sounds. Lives in the day scene only, so it never shows between the summit and the night.
-// Trailhead > Setup Start Menu makes it, and Trailhead > Show Start Menu In Editor turns it off for testing.
+// Trailhead > Setup Start Menu makes it, and in the Editor Play always begins here (see PlayFromMenu).
 [DefaultExecutionOrder(-100)] // before everything that asks whether it is open
 public class StartMenu : MonoBehaviour
 {

@@ -60,7 +60,7 @@ public class SaveSystem : MonoBehaviour
     private bool hasGroundedPosition;
     private float nextAutosave;
     private bool loaded;
-    private DayNightCycle dayNight;     // only in the day scene
+    private DayClock dayNight;     // not in the story night
     private float timeOfDay = -1f;
     private List<SaveData.SceneItems> elsewhere = new List<SaveData.SceneItems>();
 
@@ -88,7 +88,7 @@ public class SaveSystem : MonoBehaviour
 
     private void Start()
     {
-        dayNight = FindAnyObjectByType<DayNightCycle>();
+        dayNight = FindAnyObjectByType<DayClock>();
         if (!StartMenu.IsOpen) Begin();
     }
 
@@ -336,6 +336,10 @@ public class SaveSystem : MonoBehaviour
 
     private void RestorePosition(SaveData data)
     {
+        // Aruba grows: where the player stood may be under a new hill or in a new bush now.
+        WalkableArea area = FindAnyObjectByType<WalkableArea>();
+        if (area != null) data.playerPosition = area.Nearest(data.playerPosition);
+
         // The terrain may have been reshaped since the save. With no ground below, the player would
         // fall forever, so they begin at the normal start instead.
         if (!Physics.Raycast(data.playerPosition, Vector3.down, GroundSearchDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))

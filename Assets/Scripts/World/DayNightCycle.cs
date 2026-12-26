@@ -11,17 +11,8 @@ using UnityEngine.Rendering;
 // places while it gives no light, so nobody sees that.
 // Trailhead > Setup Day Night Cycle adds it. The story night (NightHikingScene) doesn't have one.
 [DefaultExecutionOrder(50)] // after DistantScenery and after everything that moves the camera's height
-public class DayNightCycle : MonoBehaviour
+public class DayNightCycle : DayClock
 {
-    public const float Sunrise = 6f, Sunset = 18f;
-
-    [Header("Time")]
-    [Tooltip("Real seconds from sunrise to sunset.")]
-    [Min(5f)] public float dayLength = 276f;
-
-    [Tooltip("Real seconds from sunset to sunrise.")]
-    [Min(5f)] public float nightLength = 84f;
-
     [Header("Path of the sun and the moon")]
     [Tooltip("Degrees above the horizon at noon. The path always runs through where the Directional Light stands in the scene.")]
     [Range(25f, 85f)] public float noonHeight = 62f;
@@ -110,29 +101,16 @@ public class DayNightCycle : MonoBehaviour
 
     private static readonly int ShaftStrengthId = Shader.PropertyToID("_Strength");
 
-    // The hour of the day, from 0 to 24. The sun rises at 6 and sets at 18, however long that takes.
-    public float Hour
-    {
-        get => hour;
-        set => hour = Mathf.Repeat(value, 24f);
-    }
-
     // The hour at which the sun stands where the scene has it, and a new game begins.
     public float StartHour { get; private set; }
 
-    // 1 = day, 0 = night.
-    public float Daylight { get; private set; } = 1f;
     public Vector3 ToSun { get; private set; }
     public Vector3 ToMoon { get; private set; }
     public bool IsShowing => showing;
 
-    // The clock stops, for the start menu.
-    public bool StandsStill { get; set; }
-
     // 0 = dry, 1 = a full shower. The Rain script sets it.
     public float Rain { get; set; }
 
-    private float hour;
     private bool showing;
 
     // How the scene is without the cycle.
@@ -162,13 +140,7 @@ public class DayNightCycle : MonoBehaviour
 
     private void OnDisable() => StopShowing();
 
-    private void Update()
-    {
-        if (StandsStill) return;
-        // deltaTime is 0 while the Escape menu is open, so the clock stands still then.
-        float seconds = hour >= Sunrise && hour < Sunset ? dayLength : nightLength;
-        Hour += Time.deltaTime * 12f / Mathf.Max(seconds, 1f);
-    }
+    private void Update() => Tick();
 
     private void LateUpdate() => Show();
 
@@ -291,7 +263,7 @@ public class DayNightCycle : MonoBehaviour
     // ------------------------------------------------------------------
     private void PlaceSunAndMoon()
     {
-        float night = Mathf.Repeat(hour - Sunset, 24f) / 12f; // 0 = sunset, 1 = sunrise, up to 2
+        float night = Mathf.Repeat(Hour - Sunset, 24f) / 12f; // 0 = sunset, 1 = sunrise, up to 2
         float angle;
         if (night < 1f)
         {

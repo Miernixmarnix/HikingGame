@@ -25,7 +25,7 @@ public class SaveData
     // 0 to 100, and below 0 in older saves.
     public float stamina = -1f;
 
-    // Hour of the day in the day scene, 0 to 24. Below 0 in saves from before there was a night.
+    // Hour of the day, 0 to 24. Below 0 in saves from before there was a night in that scene.
     public float timeOfDay = -1f;
 
     public List<ItemCount> items = new List<ItemCount>();

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_ArubaSky
+  m_Shader: {fileID: 4800000, guid: 52bfa3642652ee642be2b57e28e61410, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _HillHeight: 0.05
+    - _Seed: 12
+    - _Stars: 1
+    - _Wisps: 0.15
+    m_Colors:
+    - _FogColor: {r: 0.1, g: 0.14, b: 0.22, a: 1}
+    - _Glow: {r: 0, g: 0, b: 0, a: 1}
+    - _HillColor: {r: 0.05, g: 0.08, b: 0.13, a: 1}
+    - _MoonColor: {r: 0.86, g: 0.91, b: 1, a: 1}
+    - _MoonDirection: {r: 0.43129504, g: 0.6824373, b: -0.5901389, a: 0}
+    - _SkyAway: {r: 0.1, g: 0.15, b: 0.26, a: 1}
+    - _SkyLow: {r: 0.12, g: 0.17, b: 0.28, a: 1}
+    - _SkyMiddle: {r: 0.06, g: 0.1, b: 0.2, a: 1}
+    - _SkyTop: {r: 0.025, g: 0.045, b: 0.12, a: 1}
+    - _SunDirection: {r: -0.47887433, g: -0.777534, b: 0.40757853, a: 0}
+    - _WispLight: {r: 0.22, g: 0.27, b: 0.4, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

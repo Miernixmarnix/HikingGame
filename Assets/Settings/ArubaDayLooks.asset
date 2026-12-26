@@ -1,0 +1,281 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d290e93fe0817b429da52b1555e8c97, type: 3}
+  m_Name: ArubaDayLooks
+  m_EditorClassIdentifier: Assembly-CSharp::ArubaDayLooks
+  startHour: 6
+  sunriseFrom: 97
+  comesUp: 5.3
+  goesDown: 18.5
+  noonHeight: 66
+  moonHeight: 52
+  looks:
+  - name: Night
+    hour: 4.3
+    sun: {r: 0.64, g: 0.76, b: 1, a: 1}
+    sunStrength: 0.85
+    above: {r: 0.25, g: 0.34, b: 0.52, a: 1}
+    around: {r: 0.2, g: 0.27, b: 0.4, a: 1}
+    below: {r: 0.13, g: 0.15, b: 0.2, a: 1}
+    haze: {r: 0.1, g: 0.14, b: 0.22, a: 1}
+    hazeAmount: 0.007
+    lowHaze: 0.004
+    sunInHaze: 0.35
+    skyTop: {r: 0.025, g: 0.045, b: 0.12, a: 1}
+    skyMiddle: {r: 0.06, g: 0.1, b: 0.2, a: 1}
+    skyLow: {r: 0.12, g: 0.17, b: 0.28, a: 1}
+    skyAway: {r: 0.1, g: 0.15, b: 0.26, a: 1}
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    hills: {r: 0.05, g: 0.08, b: 0.13, a: 1}
+    stars: 1
+    cloudLight: {r: 0.22, g: 0.27, b: 0.4, a: 1}
+    cloudShade: {r: 0.1, g: 0.13, b: 0.21, a: 1}
+    wisps: 0.15
+    brightness: 0.75
+    contrast: 8
+    saturation: -10
+    darkCorners: 0.26
+    tint: {r: 0.95, g: 0.98, b: 1, a: 1}
+  - name: Dawn
+    hour: 5.35
+    sun: {r: 1, g: 0.55, b: 0.42, a: 1}
+    sunStrength: 0.6
+    above: {r: 0.45, g: 0.43, b: 0.62, a: 1}
+    around: {r: 0.55, g: 0.4, b: 0.47, a: 1}
+    below: {r: 0.32, g: 0.25, b: 0.27, a: 1}
+    haze: {r: 0.62, g: 0.42, b: 0.46, a: 1}
+    hazeAmount: 0.008
+    lowHaze: 0.012
+    sunInHaze: 0.7
+    skyTop: {r: 0.13, g: 0.19, b: 0.42, a: 1}
+    skyMiddle: {r: 0.45, g: 0.36, b: 0.58, a: 1}
+    skyLow: {r: 1, g: 0.5, b: 0.38, a: 1}
+    skyAway: {r: 0.45, g: 0.38, b: 0.56, a: 1}
+    glow: {r: 1, g: 0.5, b: 0.3, a: 1}
+    hills: {r: 0.27, g: 0.2, b: 0.33, a: 1}
+    stars: 0.25
+    cloudLight: {r: 1, g: 0.52, b: 0.45, a: 1}
+    cloudShade: {r: 0.36, g: 0.31, b: 0.48, a: 1}
+    wisps: 0.8
+    brightness: 0.3
+    contrast: 8
+    saturation: 6
+    darkCorners: 0.24
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Six in the morning
+    hour: 6
+    sun: {r: 1, g: 0.66, b: 0.38, a: 1}
+    sunStrength: 5.5
+    above: {r: 0.62, g: 0.66, b: 0.82, a: 1}
+    around: {r: 0.78, g: 0.66, b: 0.62, a: 1}
+    below: {r: 0.52, g: 0.42, b: 0.37, a: 1}
+    haze: {r: 0.96, g: 0.68, b: 0.55, a: 1}
+    hazeAmount: 0.0045
+    lowHaze: 0.0085
+    sunInHaze: 0.55
+    skyTop: {r: 0.27, g: 0.45, b: 0.74, a: 1}
+    skyMiddle: {r: 0.72, g: 0.64, b: 0.78, a: 1}
+    skyLow: {r: 1, g: 0.68, b: 0.42, a: 1}
+    skyAway: {r: 0.86, g: 0.62, b: 0.68, a: 1}
+    glow: {r: 1, g: 0.72, b: 0.4, a: 1}
+    hills: {r: 0.5, g: 0.36, b: 0.45, a: 1}
+    stars: 0
+    cloudLight: {r: 1, g: 0.76, b: 0.58, a: 1}
+    cloudShade: {r: 0.66, g: 0.52, b: 0.66, a: 1}
+    wisps: 1
+    brightness: 0.3
+    contrast: 10
+    saturation: 12
+    darkCorners: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Golden morning
+    hour: 7.4
+    sun: {r: 1, g: 0.8, b: 0.54, a: 1}
+    sunStrength: 3.1
+    above: {r: 0.6, g: 0.7, b: 0.85, a: 1}
+    around: {r: 0.7, g: 0.64, b: 0.57, a: 1}
+    below: {r: 0.52, g: 0.43, b: 0.34, a: 1}
+    haze: {r: 0.86, g: 0.76, b: 0.66, a: 1}
+    hazeAmount: 0.005
+    lowHaze: 0.008
+    sunInHaze: 0.8
+    skyTop: {r: 0.17, g: 0.43, b: 0.76, a: 1}
+    skyMiddle: {r: 0.55, g: 0.72, b: 0.86, a: 1}
+    skyLow: {r: 1, g: 0.85, b: 0.63, a: 1}
+    skyAway: {r: 0.76, g: 0.78, b: 0.84, a: 1}
+    glow: {r: 1, g: 0.84, b: 0.58, a: 1}
+    hills: {r: 0.5, g: 0.48, b: 0.5, a: 1}
+    stars: 0
+    cloudLight: {r: 1, g: 0.93, b: 0.8, a: 1}
+    cloudShade: {r: 0.76, g: 0.75, b: 0.83, a: 1}
+    wisps: 0.8
+    brightness: 0.12
+    contrast: 9
+    saturation: 7
+    darkCorners: 0.2
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Day
+    hour: 9.6
+    sun: {r: 1, g: 0.95, b: 0.84, a: 1}
+    sunStrength: 1.6
+    above: {r: 0.62, g: 0.72, b: 0.84, a: 1}
+    around: {r: 0.66, g: 0.63, b: 0.57, a: 1}
+    below: {r: 0.56, g: 0.48, b: 0.38, a: 1}
+    haze: {r: 0.7, g: 0.79, b: 0.81, a: 1}
+    hazeAmount: 0.0035
+    lowHaze: 0.0012
+    sunInHaze: 0.5
+    skyTop: {r: 0.09, g: 0.4, b: 0.78, a: 1}
+    skyMiddle: {r: 0.38, g: 0.66, b: 0.88, a: 1}
+    skyLow: {r: 0.72, g: 0.88, b: 0.94, a: 1}
+    skyAway: {r: 0.66, g: 0.84, b: 0.93, a: 1}
+    glow: {r: 1, g: 0.93, b: 0.78, a: 1}
+    hills: {r: 0.45, g: 0.54, b: 0.5, a: 1}
+    stars: 0
+    cloudLight: {r: 1, g: 0.98, b: 0.94, a: 1}
+    cloudShade: {r: 0.8, g: 0.86, b: 0.93, a: 1}
+    wisps: 0.35
+    brightness: -0.2
+    contrast: 8
+    saturation: 2
+    darkCorners: 0.2
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Afternoon
+    hour: 15.6
+    sun: {r: 1, g: 0.93, b: 0.78, a: 1}
+    sunStrength: 1.9
+    above: {r: 0.62, g: 0.72, b: 0.84, a: 1}
+    around: {r: 0.66, g: 0.63, b: 0.57, a: 1}
+    below: {r: 0.56, g: 0.48, b: 0.38, a: 1}
+    haze: {r: 0.7, g: 0.79, b: 0.81, a: 1}
+    hazeAmount: 0.0035
+    lowHaze: 0.0012
+    sunInHaze: 0.5
+    skyTop: {r: 0.09, g: 0.4, b: 0.78, a: 1}
+    skyMiddle: {r: 0.38, g: 0.66, b: 0.88, a: 1}
+    skyLow: {r: 0.72, g: 0.88, b: 0.94, a: 1}
+    skyAway: {r: 0.66, g: 0.84, b: 0.93, a: 1}
+    glow: {r: 1, g: 0.93, b: 0.78, a: 1}
+    hills: {r: 0.45, g: 0.54, b: 0.5, a: 1}
+    stars: 0
+    cloudLight: {r: 1, g: 0.98, b: 0.94, a: 1}
+    cloudShade: {r: 0.8, g: 0.86, b: 0.93, a: 1}
+    wisps: 0.35
+    brightness: -0.2
+    contrast: 8
+    saturation: 2
+    darkCorners: 0.2
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Late afternoon
+    hour: 17.1
+    sun: {r: 1, g: 0.78, b: 0.5, a: 1}
+    sunStrength: 2.7
+    above: {r: 0.58, g: 0.66, b: 0.82, a: 1}
+    around: {r: 0.72, g: 0.62, b: 0.52, a: 1}
+    below: {r: 0.52, g: 0.42, b: 0.32, a: 1}
+    haze: {r: 0.88, g: 0.74, b: 0.6, a: 1}
+    hazeAmount: 0.005
+    lowHaze: 0.004
+    sunInHaze: 0.7
+    skyTop: {r: 0.16, g: 0.38, b: 0.7, a: 1}
+    skyMiddle: {r: 0.6, g: 0.68, b: 0.78, a: 1}
+    skyLow: {r: 1, g: 0.8, b: 0.52, a: 1}
+    skyAway: {r: 0.7, g: 0.7, b: 0.78, a: 1}
+    glow: {r: 1, g: 0.78, b: 0.48, a: 1}
+    hills: {r: 0.48, g: 0.42, b: 0.44, a: 1}
+    stars: 0
+    cloudLight: {r: 1, g: 0.88, b: 0.7, a: 1}
+    cloudShade: {r: 0.74, g: 0.68, b: 0.75, a: 1}
+    wisps: 0.7
+    brightness: 0.12
+    contrast: 9
+    saturation: 6
+    darkCorners: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Sunset
+    hour: 18.1
+    sun: {r: 1, g: 0.5, b: 0.26, a: 1}
+    sunStrength: 3
+    above: {r: 0.5, g: 0.47, b: 0.66, a: 1}
+    around: {r: 0.68, g: 0.46, b: 0.44, a: 1}
+    below: {r: 0.4, g: 0.29, b: 0.27, a: 1}
+    haze: {r: 0.86, g: 0.5, b: 0.38, a: 1}
+    hazeAmount: 0.006
+    lowHaze: 0.005
+    sunInHaze: 0.8
+    skyTop: {r: 0.19, g: 0.25, b: 0.52, a: 1}
+    skyMiddle: {r: 0.66, g: 0.42, b: 0.55, a: 1}
+    skyLow: {r: 1, g: 0.46, b: 0.2, a: 1}
+    skyAway: {r: 0.6, g: 0.44, b: 0.58, a: 1}
+    glow: {r: 1, g: 0.5, b: 0.24, a: 1}
+    hills: {r: 0.36, g: 0.22, b: 0.32, a: 1}
+    stars: 0
+    cloudLight: {r: 1, g: 0.52, b: 0.36, a: 1}
+    cloudShade: {r: 0.46, g: 0.34, b: 0.5, a: 1}
+    wisps: 1
+    brightness: 0.2
+    contrast: 10
+    saturation: 10
+    darkCorners: 0.24
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Dusk
+    hour: 19
+    sun: {r: 0.8, g: 0.6, b: 0.75, a: 1}
+    sunStrength: 0.5
+    above: {r: 0.36, g: 0.38, b: 0.6, a: 1}
+    around: {r: 0.38, g: 0.33, b: 0.46, a: 1}
+    below: {r: 0.22, g: 0.2, b: 0.26, a: 1}
+    haze: {r: 0.32, g: 0.28, b: 0.42, a: 1}
+    hazeAmount: 0.007
+    lowHaze: 0.004
+    sunInHaze: 0.4
+    skyTop: {r: 0.07, g: 0.1, b: 0.27, a: 1}
+    skyMiddle: {r: 0.22, g: 0.22, b: 0.42, a: 1}
+    skyLow: {r: 0.62, g: 0.34, b: 0.4, a: 1}
+    skyAway: {r: 0.22, g: 0.24, b: 0.42, a: 1}
+    glow: {r: 0.35, g: 0.14, b: 0.12, a: 1}
+    hills: {r: 0.13, g: 0.12, b: 0.24, a: 1}
+    stars: 0.4
+    cloudLight: {r: 0.55, g: 0.38, b: 0.5, a: 1}
+    cloudShade: {r: 0.2, g: 0.2, b: 0.35, a: 1}
+    wisps: 0.6
+    brightness: 0.5
+    contrast: 8
+    saturation: 0
+    darkCorners: 0.25
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Night again
+    hour: 20.3
+    sun: {r: 0.64, g: 0.76, b: 1, a: 1}
+    sunStrength: 0.85
+    above: {r: 0.25, g: 0.34, b: 0.52, a: 1}
+    around: {r: 0.2, g: 0.27, b: 0.4, a: 1}
+    below: {r: 0.13, g: 0.15, b: 0.2, a: 1}
+    haze: {r: 0.1, g: 0.14, b: 0.22, a: 1}
+    hazeAmount: 0.007
+    lowHaze: 0.004
+    sunInHaze: 0.35
+    skyTop: {r: 0.025, g: 0.045, b: 0.12, a: 1}
+    skyMiddle: {r: 0.06, g: 0.1, b: 0.2, a: 1}
+    skyLow: {r: 0.12, g: 0.17, b: 0.28, a: 1}
+    skyAway: {r: 0.1, g: 0.15, b: 0.26, a: 1}
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    hills: {r: 0.05, g: 0.08, b: 0.13, a: 1}
+    stars: 1
+    cloudLight: {r: 0.22, g: 0.27, b: 0.4, a: 1}
+    cloudShade: {r: 0.1, g: 0.13, b: 0.21, a: 1}
+    wisps: 0.15
+    brightness: 0.75
+    contrast: 8
+    saturation: -10
+    darkCorners: 0.26
+    tint: {r: 0.95, g: 0.98, b: 1, a: 1}

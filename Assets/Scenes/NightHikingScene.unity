@@ -75758,6 +75758,7 @@ MonoBehaviour:
   picture: {fileID: 724857371}
   slideSpeed: 13
   slideSettle: 0.78
+  closeTime: 0.26
   lidSpeed: 15
   lidSettle: 0.62
   distance: 4.9

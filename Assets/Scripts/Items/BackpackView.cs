@@ -19,6 +19,8 @@ public class BackpackView : MonoBehaviour
     public float slideSpeed = 13f;
     [Tooltip("1 = stops exactly in place. Lower = goes a little too far and settles.")]
     [Range(0.4f, 1f)] public float slideSettle = 0.78f;
+    [Tooltip("Seconds in which the bag drops out of view. It goes faster and faster.")]
+    [Range(0.1f, 1f)] public float closeTime = 0.26f;
     public float lidSpeed = 15f;
     [Range(0.4f, 1f)] public float lidSettle = 0.62f;
 
@@ -54,7 +56,7 @@ public class BackpackView : MonoBehaviour
     [Tooltip("For the whole picture. A little lower at night.")]
     [Range(0.2f, 1.5f)] public float brightness = 1f;
 
-    private const float FieldOfView = 22f, BagHeight = 1.06f, Below = 1.75f;
+    private const float FieldOfView = 22f, BagHeight = 1.06f;
     private const int ShadowSize = 1024, TallestPicture = 1440;
 
     private static readonly int ShadowMap = Shader.PropertyToID("_BagShadow"), ShadowMatrix = Shader.PropertyToID("_BagShadowMatrix"), ShadowPixel = Shader.PropertyToID("_BagShadowSize"),
@@ -86,7 +88,10 @@ public class BackpackView : MonoBehaviour
     private MaterialPropertyBlock look;
 
     private bool open;
-    private float slide, slideRate, lidOpen, lidRate;
+    private bool visible;
+    private float below, belowRate;     // meters under its place in the middle of the screen
+    private float wayOut = 1f;          // meters from there until nothing of it can be seen
+    private float lidOpen, lidRate;
     private float turn, wantedTurn, turnRate, tilt, wantedTilt;
     private Matrix4x4 bagPlace;
     private Vector3 eye;
@@ -94,8 +99,8 @@ public class BackpackView : MonoBehaviour
     private ThrowableItem carried;
 
     // 0 = below the screen, 1 = in the middle.
-    public float Slide => slide;
-    public bool IsVisible => open || slide > 0.001f || Mathf.Abs(slideRate) > 0.05f;
+    public float Slide => Mathf.Clamp01(1f - below / wayOut);
+    public bool IsVisible => visible;
     public ThrowableItem Hovered { get; private set; }
 
     private void Awake()
@@ -131,6 +136,11 @@ public class BackpackView : MonoBehaviour
         {
             turn = wantedTurn = startTurn;
             tilt = wantedTilt = turnRate = 0f;
+            // Right under the edge of the screen, so it comes into view at once.
+            lidOpen = lidRate = below = belowRate = 0f;
+            PlaceBag();
+            foreach (Shown shown in all) shown.Now = Pose(shown);
+            below = wayOut = Mathf.Max(MetersInView(), 0.1f);
         }
         else
         {
@@ -138,11 +148,12 @@ public class BackpackView : MonoBehaviour
             wantedTurn = turn + Mathf.DeltaAngle(turn, startTurn);
             wantedTilt = turnRate = 0f;
         }
-        open = true;
+        open = visible = true;
     }
 
     public void Close()
     {
+        if (open) wayOut = Mathf.Max(MetersInView() + below, 0.1f);
         open = false;
         Hovered = carried = null;
     }
@@ -320,9 +331,14 @@ public class BackpackView : MonoBehaviour
         for (float left = time; left > 0f; left -= 0.004f)
         {
             float step = Mathf.Min(left, 0.004f);
-            // The lid closes before the bag goes down, and opens when it is nearly there.
-            Spring(ref slide, ref slideRate, open || lidOpen > 0.45f ? 1f : 0f, slideSpeed, open ? slideSettle : 1f, step);
-            Spring(ref lidOpen, ref lidRate, open && slide > 0.72f ? 1f : 0f, open ? lidSpeed : lidSpeed * 1.5f, open ? lidSettle : 1f, step);
+            if (open) Spring(ref below, ref belowRate, 0f, slideSpeed, slideSettle, step);
+            else
+            {
+                belowRate += 2f * wayOut / (closeTime * closeTime) * step;
+                below += belowRate * step;
+            }
+            // The lid opens when the bag is nearly there, and closes while it goes down.
+            Spring(ref lidOpen, ref lidRate, open && Slide > 0.72f ? 1f : 0f, open ? lidSpeed : lidSpeed * 1.5f, open ? lidSettle : 1f, step);
             if (lidOpen < 0f) lidOpen = lidRate = 0f;
         }
 
@@ -335,14 +351,49 @@ public class BackpackView : MonoBehaviour
         turn = Mathf.Lerp(turn, wantedTurn, 1f - Mathf.Exp(-turnFollow * time));
         tilt = Mathf.Lerp(tilt, wantedTilt, 1f - Mathf.Exp(-turnFollow * time));
 
+        PlaceBag();
+        MoveItems(pointer, time);
+        if (!open && MetersInView() <= 0f) visible = false;
+    }
+
+    private void PlaceBag()
+    {
         eyeTurn = Quaternion.Euler(lookDown, 0f, 0f);
         eye = new Vector3(0f, middle, 0f) - eyeTurn * Vector3.forward * distance;
         // Around its middle, and leaning a little into the turn. Its front is at +Z in the model.
         Vector3 center = new Vector3(0f, BagHeight * 0.5f, 0f);
         Quaternion angle = Quaternion.Euler(-tilt, 0f, 0f) * Quaternion.Euler(0f, 180f + turn, Mathf.Clamp((wantedTurn - turn) * 0.05f, -4f, 4f));
-        bagPlace = Matrix4x4.TRS(center + Vector3.down * ((1f - slide) * Below), angle, Vector3.one) * Matrix4x4.Translate(-center);
+        bagPlace = Matrix4x4.TRS(center + Vector3.down * below, angle, Vector3.one) * Matrix4x4.Translate(-center);
+    }
 
-        float ease = 1f - Mathf.Exp(-itemSpeed * time);
+    // How far the bag has to go down until it and everything on it are under the edge of the screen.
+    private float MetersInView()
+    {
+        float half = FieldOfView * 0.5f * Mathf.Deg2Rad;
+        Vector3 edge = eyeTurn * new Vector3(0f, Mathf.Cos(half), Mathf.Sin(half));   // at a right angle to what is seen at the lower edge
+        float most = Mathf.Max(Above(body.Bounds, bagPlace), Above(lid.Bounds, bagPlace * LidMatrix()));
+        foreach (Shown shown in all)
+        {
+            if (shown.Spot >= 0 || shown.FlyLeft >= 0f) most = Mathf.Max(most, Above(shown.Model.Bounds, shown.Now));
+        }
+        return most;
+
+        float Above(Bounds bounds, Matrix4x4 place)
+        {
+            float highest = float.NegativeInfinity;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                highest = Mathf.Max(highest, Vector3.Dot(place.MultiplyPoint3x4(corner) - eye, edge));
+            }
+            return highest / edge.y;
+        }
+    }
+
+    private void MoveItems(Vector2 pointer, float time)
+    {
+        // Back to their places at once when the bag goes away.
+        float ease = 1f - Mathf.Exp(-itemSpeed * (open ? 1f : 2.5f) * time);
         for (int i = all.Count - 1; i >= 0; i--)
         {
             Shown shown = all[i];

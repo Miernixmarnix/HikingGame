@@ -106,7 +106,7 @@ public class InventoryUI : MonoBehaviour
         {
             view.Move(lastPointer);
             dim.enabled = true;
-            dim.color = new Color(0f, 0f, 0f, dimStrength * Mathf.Clamp01(view.Slide));
+            dim.color = new Color(0f, 0f, 0f, dimStrength * view.Slide);
             ShowLabel();
         }
         else

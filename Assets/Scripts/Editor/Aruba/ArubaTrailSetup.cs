@@ -132,7 +132,6 @@ public static class ArubaTrailSetup
 
         private void MakeScene()
         {
-            Object.FindAnyObjectByType<DayMood>().shadowDistance = 45f;
             AssetDatabase.CopyAsset("Assets/Settings/ArubaProfile.asset", ProfilePath);
             Object.FindObjectsByType<Volume>().First(v => v.isGlobal).sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
             WindGustPlayer gusts = Object.FindAnyObjectByType<WindGustPlayer>();

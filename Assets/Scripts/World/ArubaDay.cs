@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// The day and the night of Aruba, with the same clock as the forest (see DayClock). A new hike begins at six in the
-// morning. How every hour looks is in Assets/Settings/ArubaDayLooks.asset. On the spooky trail TrailMood adds the
+// The day and the night of Aruba, with the same clock as the forest (see DayClock). A new hike begins at five in the
+// morning, and that first sunrise goes slowly. How every hour looks is in Assets/Settings/ArubaDayLooks.asset. On the spooky trail TrailMood adds the
 // shade of the trees. The tools under Trailhead > Aruba make it.
 [ExecuteAlways]
 [DefaultExecutionOrder(50)]
@@ -13,10 +13,11 @@ public class ArubaDay : DayClock
         Glow = Shader.PropertyToID("_Glow"), Far = Shader.PropertyToID("_FogColor"), Hills = Shader.PropertyToID("_HillColor"), Stars = Shader.PropertyToID("_Stars"), Wisps = Shader.PropertyToID("_Wisps"),
         WispLight = Shader.PropertyToID("_WispLight"), SunPlace = Shader.PropertyToID("_SunDirection"), MoonPlace = Shader.PropertyToID("_MoonDirection"), MoonColor = Shader.PropertyToID("_MoonColor"),
         Density = Shader.PropertyToID("_Density"), InHaze = Shader.PropertyToID("_Moonlight"),
-        CloudLight = Shader.PropertyToID("_ArubaCloudLight"), CloudShade = Shader.PropertyToID("_ArubaCloudShade"), CloudHaze = Shader.PropertyToID("_ArubaCloudHaze"), CloudSun = Shader.PropertyToID("_ArubaCloudSun");
+        CloudLight = Shader.PropertyToID("_ArubaCloudLight"), CloudShade = Shader.PropertyToID("_ArubaCloudShade"), CloudHaze = Shader.PropertyToID("_ArubaCloudHaze"), CloudSun = Shader.PropertyToID("_ArubaCloudSun"),
+        LowHeight = Shader.PropertyToID("_LowHeight"), BeamStrength = Shader.PropertyToID("_Strength"), BeamToward = Shader.PropertyToID("_Toward"), BeamColor = Shader.PropertyToID("_Color");
 
-    [Tooltip("Only to look, in the Editor. 6 = the start of a hike, 12 = noon, 18 = sunset, 0 = midnight.")]
-    [Range(0f, 23.99f)] public float previewHour = 6f;
+    [Tooltip("Only to look, in the Editor. 5 = the start of a hike, 12 = noon, 18 = sunset, 0 = midnight.")]
+    [Range(0f, 23.99f)] public float previewHour = 5f;
 
     [Header("Set by the tools")]
     public ArubaDayLooks looks;
@@ -24,17 +25,23 @@ public class ArubaDay : DayClock
     public Volume volume;
     public Material sky, haze;
     public MeshRenderer hazeShown;
+    [Tooltip("The rays of the sun between the trees.")] public MeshRenderer beams;
+    [Tooltip("The little lamp in the jeep, only on the parking lot.")] public Light lamp;
     [Tooltip("Only on the spooky trail.")] public TrailMood trail;
 
     public Vector3 ToSun { get; private set; }
     public Vector3 ToMoon { get; private set; }
 
+    private const float NightEyes = 1.55f;
     private const float LeastHaze = 0.0008f; // thinner than this nobody sees it, so it isn't drawn
     private Material ownSky, ownHaze;
+    private MaterialPropertyBlock beamLook;
 
     private void Awake()
     {
-        if (looks != null) Hour = looks.startHour;
+        if (looks == null) return;
+        Hour = looks.startHour;
+        FirstDawn = true;
     }
 
     private void OnEnable()
@@ -56,6 +63,16 @@ public class ArubaDay : DayClock
     private void Update()
     {
         if (Application.isPlaying) Tick();
+        if (FirstDawn && Mathf.Repeat(Hour - looks.startHour, 24f) > looks.slowUntil + 1f - looks.startHour) FirstDawn = false;
+    }
+
+    // The first dawn is slow. In the hour after it the clock gets up to its usual speed.
+    protected override float SecondsPerHour()
+    {
+        float usual = base.SecondsPerHour();
+        if (!FirstDawn) return usual;
+        float slow = looks.firstDawnMinutes * 60f / Mathf.Max(looks.slowUntil - looks.startHour, 0.1f);
+        return Mathf.Lerp(slow, usual, Mathf.SmoothStep(0f, 1f, Hour - looks.slowUntil));
     }
 
     private void LateUpdate()
@@ -93,14 +110,15 @@ public class ArubaDay : DayClock
         if (trail != null)
         {
             Color tint = Color.Lerp(Color.white, trail.mood.shadeTint, shade);
-            left = tint * (Mathf.Lerp(1f, trail.mood.skyLightLeft, shade) * (1f - 0.6f * darkness));
+            // Eyes get used to the dark: at night and before dawn the path stays just visible there.
+            left = tint * (Mathf.Lerp(1f, trail.mood.skyLightLeft, shade) * Mathf.Lerp(NightEyes, 1f, Mathf.Max(Daylight, 1f - shade)) * (1f - 0.6f * darkness));
             far = look.haze * tint * (Mathf.Lerp(1f, 0.72f, shade) * (1f - 0.7f * darkness));
             thicker = Mathf.Lerp(1f, trail.mood.moreHaze, shade);
         }
         far.a = 1f;
-        RenderSettings.ambientSkyColor = look.above * left;
-        RenderSettings.ambientEquatorColor = look.around * left;
-        RenderSettings.ambientGroundColor = look.below * left;
+        // Like in the forest the light in the shadows comes from the sky around: more of it from where the sun is.
+        RenderSettings.ambientMode = AmbientMode.Custom;
+        RenderSettings.ambientProbe = SkyLight(look, left.linear);
         RenderSettings.fogColor = far;
         RenderSettings.fogDensity = look.hazeAmount * thicker;
         RenderSettings.reflectionIntensity = Mathf.Lerp(0.12f, 0.8f, Daylight);
@@ -110,6 +128,7 @@ public class ArubaDay : DayClock
         sky.SetColor(Low, Color.Lerp(look.skyLow, far, 0.3f * shade));
         sky.SetColor(Away, Color.Lerp(look.skyAway, far, 0.3f * shade));
         sky.SetColor(Glow, look.glow);
+        sky.SetFloat(LowHeight, look.horizonHeight);
         sky.SetColor(Far, far);
         sky.SetColor(Hills, look.hills);
         sky.SetColor(WispLight, look.cloudLight);
@@ -129,6 +148,24 @@ public class ArubaDay : DayClock
         haze.SetFloat(InHaze, look.sunInHaze);
         hazeShown.enabled = mist > LeastHaze;
 
+        if (beams != null)
+        {
+            // Never flatter than this, or they would lie on the ground.
+            Vector3 toward = Vector3.RotateTowards(new Vector3(ToSun.x, 0f, ToSun.z).normalized, Vector3.up, Mathf.Clamp(height, 16f, 70f) * Mathf.Deg2Rad, 0f);
+            float rays = look.beams * Smooth(0f, 6f, height);
+            beams.enabled = rays > 0.001f;
+            beamLook ??= new MaterialPropertyBlock();
+            beamLook.SetFloat(BeamStrength, rays);
+            beamLook.SetVector(BeamToward, new Vector4(toward.x, toward.y, toward.z, 1f));
+            beamLook.SetColor(BeamColor, look.sun);
+            beams.SetPropertyBlock(beamLook);
+        }
+        if (lamp != null)
+        {
+            lamp.intensity = looks.jeepLamp * Smooth(5f, -5f, height);
+            lamp.enabled = lamp.intensity > 0.001f;
+        }
+
         if (profile.TryGet(out ColorAdjustments colors))
         {
             colors.postExposure.Override(look.brightness);
@@ -136,7 +173,45 @@ public class ArubaDay : DayClock
             colors.saturation.Override(look.saturation);
             colors.colorFilter.Override(look.tint);
         }
-        if (profile.TryGet(out Vignette corners)) corners.intensity.Override(look.darkCorners + 0.08f * shade);
+        if (profile.TryGet(out Vignette corners))
+        {
+            corners.intensity.Override(look.darkCorners + 0.08f * shade);
+            corners.color.Override(look.cornerColor);
+        }
+        if (profile.TryGet(out Bloom bloom))
+        {
+            bloom.intensity.Override(look.bloom);
+            bloom.tint.Override(look.bloomTint);
+        }
+        if (profile.TryGet(out SplitToning split))
+        {
+            split.shadows.Override(look.shadowTone);
+            split.highlights.Override(look.lightTone);
+        }
+    }
+
+    private const int Rings = 8, PerRing = 8;
+
+    // The light that comes from all sides, in every direction as strong as the sky there.
+    private SphericalHarmonicsL2 SkyLight(ArubaDayLooks.Look look, Color left)
+    {
+        Color above = look.above.linear * left, around = look.around.linear * left, below = look.below.linear * left, sunSide = look.sunSide.linear * left;
+        Vector2 sun = new Vector2(ToSun.x, ToSun.z).normalized;
+        SphericalHarmonicsL2 light = default;
+        for (int r = 0; r < Rings; r++)
+        {
+            float up = (r + 0.5f) / Rings * 2f - 1f, flat = Mathf.Sqrt(1f - up * up);
+            Color ring = Color.Lerp(around, up > 0f ? above : below, Mathf.Abs(up));
+            for (int i = 0; i < PerRing; i++)
+            {
+                float turn = (i + r % 2 * 0.5f) * Mathf.PI * 2f / PerRing;
+                Vector2 way = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn));
+                float near = Mathf.Max(0f, Vector2.Dot(way, sun));
+                Color color = up > -0.2f ? ring + sunSide * (near * near * (1f - Mathf.Abs(up))) : ring;
+                light.AddDirectionalLight(new Vector3(way.x * flat, up, way.y * flat), color, 4f / (Rings * PerRing));
+            }
+        }
+        return light;
     }
 
     private void PlaceSunAndMoon(float hour)

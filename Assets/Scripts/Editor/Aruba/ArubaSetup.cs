@@ -123,7 +123,9 @@ public static class ArubaSetup
             BuildWalls(ArubaGround.Land, ground.Limit);
             MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
             MakeWalkable(ArubaGround.Land, ground.Limit);
-            MakeAnimals(MakeDay(null));
+            ArubaDay day = MakeDay(null);
+            day.lamp = ArubaJeep.MakeLamp(root.Find("Blue Jeep"));
+            MakeAnimals(day);
             FindLandings(p => ground.FromRoads(p) > 1.2f && ArubaGround.DistanceToArea(plan.lot, p) < -1.3f && (p - plan.jeep).magnitude > 4.5f && (p - plan.start).magnitude > 6f);
             MakeFlock(new Vector2(8.5f, -6.3f), 4);
             MakeLizards(new[] { new Vector2(17.5f, -4.6f), new Vector2(-6f, 10f), new Vector2(28f, -3f) }, p => ground.Limit(p) < -0.3f && ground.FromRoads(p) > 0.4f);
@@ -156,7 +158,7 @@ public static class ArubaSetup
             const string look = "Assets/Settings/ArubaProfile.asset";
             AssetDatabase.CopyAsset("Assets/Settings/DayCycleMiddayProfile.asset", look);
             Object.FindObjectsByType<Volume>().First(v => v.isGlobal).sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(look);
-            new GameObject("DayMood").AddComponent<DayMood>().shadowDistance = 60f;
+            new GameObject("DayMood").AddComponent<DayMood>();
 
             Object.FindAnyObjectByType<CameraRenderDistance>().renderDistance = 900f;
             Object.FindAnyObjectByType<SaveSystem>().onlyItsOwnSaves = true;

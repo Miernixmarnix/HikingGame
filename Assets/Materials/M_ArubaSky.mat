@@ -26,20 +26,21 @@ Material:
     m_Ints: []
     m_Floats:
     - _HillHeight: 0.05
+    - _LowHeight: 1.0005506
     - _Seed: 12
-    - _Stars: 1
-    - _Wisps: 0.15
+    - _Stars: 0
+    - _Wisps: 0.24972467
     m_Colors:
-    - _FogColor: {r: 0.1, g: 0.14, b: 0.22, a: 1}
-    - _Glow: {r: 0, g: 0, b: 0, a: 1}
-    - _HillColor: {r: 0.05, g: 0.08, b: 0.13, a: 1}
-    - _MoonColor: {r: 0.86, g: 0.91, b: 1, a: 1}
-    - _MoonDirection: {r: 0.17092124, g: 0.76389784, b: -0.6222909, a: 0}
-    - _SkyAway: {r: 0.1, g: 0.15, b: 0.26, a: 1}
-    - _SkyLow: {r: 0.12, g: 0.17, b: 0.28, a: 1}
-    - _SkyMiddle: {r: 0.06, g: 0.1, b: 0.2, a: 1}
-    - _SkyTop: {r: 0.025, g: 0.045, b: 0.12, a: 1}
-    - _SunDirection: {r: -0.20900965, g: -0.8824173, b: 0.42149106, a: 0}
-    - _WispLight: {r: 0.22, g: 0.27, b: 0.4, a: 1}
+    - _FogColor: {r: 0.5207709, g: 0.34132156, b: 0.36099118, a: 1}
+    - _Glow: {r: 1, g: 0.5014317, b: 0.24121143, a: 1}
+    - _HillColor: {r: 0.26077092, g: 0.18104625, b: 0.29082596, a: 1}
+    - _MoonColor: {r: 0, g: 0, b: 0, a: 0}
+    - _MoonDirection: {r: 0.99415416, g: -0.020372786, b: -0.106030226, a: 0}
+    - _SkyAway: {r: 0.42099115, g: 0.35137662, b: 0.50099117, a: 1}
+    - _SkyLow: {r: 1, g: 0.4614317, b: 0.20121144, a: 1}
+    - _SkyMiddle: {r: 0.50044054, g: 0.36143172, b: 0.52099115, a: 1}
+    - _SkyTop: {r: 0.17038547, g: 0.23104624, b: 0.46099117, a: 1}
+    - _SunDirection: {r: -0.9926068, g: 0.08989313, b: 0.081553176, a: 0}
+    - _WispLight: {r: 1, g: 0.52181715, b: 0.36165196, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -8,6 +8,7 @@ Shader "Trailhead/Aruba Sky"
         _SkyMiddle ("Sky Middle", Color) = (0.38, 0.66, 0.88, 1)
         _SkyLow ("Horizon At The Sun", Color) = (0.72, 0.88, 0.94, 1)
         _SkyAway ("Horizon Opposite", Color) = (0.66, 0.84, 0.93, 1)
+        _LowHeight ("Height Of The Horizon Colors", Range(0.2, 2)) = 1
         _Glow ("Glow Around The Sun", Color) = (1, 0.93, 0.78, 1)
         _FogColor ("Fog Color", Color) = (0.7, 0.79, 0.81, 1)
         _HillColor ("Hills", Color) = (0.45, 0.54, 0.5, 1)
@@ -35,7 +36,7 @@ Shader "Trailhead/Aruba Sky"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _SkyTop, _SkyMiddle, _SkyLow, _SkyAway, _Glow, _FogColor, _HillColor, _WispLight, _MoonColor;
-            float _HillHeight, _Wisps, _Seed, _Stars;
+            float _HillHeight, _Wisps, _Seed, _Stars, _LowHeight;
             float4 _SunDirection, _MoonDirection;
             CBUFFER_END
 
@@ -115,15 +116,15 @@ Shader "Trailhead/Aruba Sky"
                 float side = dot(normalize(dir.xz + 1e-5), normalize(sun.xz + 1e-5)) * 0.5 + 0.5;
 
                 half3 low = lerp(_SkyAway.rgb, _SkyLow.rgb, smoothstep(0.35, 1, side));
-                half3 color = lerp(low, _SkyMiddle.rgb, 1 - exp(-high / lerp(0.09, 0.17, side)));
+                half3 color = lerp(low, _SkyMiddle.rgb, 1 - exp(-high / (lerp(0.09, 0.17, side) * _LowHeight)));
                 color = lerp(color, _SkyTop.rgb, 1 - exp(-high * high / 0.16));
                 color += _Stars * StarLight(dir) * smoothstep(0.05, 0.35, dir.y);
 
-                // Thin streaks very high up. The side towards the sun is lit from below when it stands low.
+                // A few wide, soft veils very high up. The side towards the sun is lit from below when it stands low.
                 float2 flat = dir.xz / (high + 0.3) + _Time.y * float2(0.0006, 0.0003);
                 flat += 0.35 * float2(Noise(flat * 1.3 + 11), Noise(flat * 1.3 + 31));
-                float2 streak = float2(dot(flat, float2(0.88, 0.47)) * 1.1, dot(flat, float2(-0.47, 0.88)) * 3.4);
-                float thin = Noise(streak * 1.3) * 0.5 + Noise(streak * 2.9 + 7) * 0.28 + Noise(streak * 6.3 + 3) * 0.14 + Noise(streak * 13 + 5) * 0.08;
+                float2 streak = float2(dot(flat, float2(0.88, 0.47)) * 0.7, dot(flat, float2(-0.47, 0.88)) * 1.5);
+                float thin = Noise(streak * 1.3) * 0.6 + Noise(streak * 2.9 + 7) * 0.3 + Noise(streak * 6.3 + 3) * 0.1;
                 thin = smoothstep(0.46, 0.82, thin) * smoothstep(0.03, 0.2, dir.y) * smoothstep(0.98, 0.7, dir.y) * _Wisps;
                 color = lerp(color, lerp(lerp(_SkyMiddle.rgb, _WispLight.rgb, 0.65), _WispLight.rgb * 1.15, pow(toSun, 3)), thin * 0.75);
 

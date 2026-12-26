@@ -213,6 +213,7 @@ public class SaveSystem : MonoBehaviour
             playerYaw = player.transform.eulerAngles.y,
             cameraPitch = cameraController.Pitch,
             timeOfDay = dayNight != null ? dayNight.Hour : timeOfDay,
+            firstDawn = dayNight != null && dayNight.FirstDawn,
             items = inventory.GetSaveItems(),
             collectedPickups = new List<string>(collectedPickups),
             takenItems = new List<string>(takenItems),
@@ -295,7 +296,11 @@ public class SaveSystem : MonoBehaviour
         if (Entrance != "" && data.stamina >= 0f) player.SetStamina(data.stamina);
 
         timeOfDay = data.timeOfDay;
-        if (isThisScene && dayNight != null && timeOfDay >= 0f) dayNight.Hour = timeOfDay;
+        if (isThisScene && dayNight != null && timeOfDay >= 0f)
+        {
+            dayNight.Hour = timeOfDay;
+            dayNight.FirstDawn = data.firstDawn;
+        }
         return true;
     }
 

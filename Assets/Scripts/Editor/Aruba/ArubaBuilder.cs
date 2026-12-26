@@ -441,7 +441,9 @@ internal abstract partial class ArubaBuilder
             return thin;
         });
         RenderSettings.skybox = GetMaterial("M_ArubaSky", () => new Material(Shader.Find("Trailhead/Aruba Sky")));
-        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientMode = AmbientMode.Custom; // ArubaDay fills it in
+        // The same as in the forest: a low sun makes long shadows.
+        Object.FindAnyObjectByType<DayMood>().shadowDistance = 90f;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Exponential;
         Object.FindAnyObjectByType<CameraRenderDistance>().renderDistance = 900f;
@@ -460,12 +462,21 @@ internal abstract partial class ArubaBuilder
         day.looks = Load<ArubaDayLooks>(DayPath);
         day.sun = RenderSettings.sun;
         day.volume = Object.FindObjectsByType<Volume>().First(v => v.isGlobal);
-        DayMoodSetup.Effect<ColorAdjustments>(day.volume.sharedProfile);
-        DayMoodSetup.Effect<Vignette>(day.volume.sharedProfile);
+        // The same filters as in the forest. ArubaDay sets them for every hour.
+        VolumeProfile look = day.volume.sharedProfile;
+        DayMoodSetup.Effect<Tonemapping>(look).mode.Override(TonemappingMode.Neutral);
+        DayMoodSetup.Effect<ColorAdjustments>(look);
+        DayMoodSetup.Effect<SplitToning>(look).balance.Override(0f);
+        DayMoodSetup.Effect<Vignette>(look).smoothness.Override(0.45f);
+        Bloom shine = DayMoodSetup.Effect<Bloom>(look);
+        shine.threshold.Override(0.95f);
+        shine.scatter.Override(0.68f);
+        EditorUtility.SetDirty(look);
         day.sky = RenderSettings.skybox;
         day.haze = haze;
         day.hazeShown = renderer;
         day.trail = trail;
+        day.beams = MakeBeams(made.transform);
 
         TrailSounds sounds = made.AddComponent<TrailSounds>();
         sounds.mood = trail;
@@ -478,6 +489,66 @@ internal abstract partial class ArubaBuilder
         made.SetActive(true);
         MakeClouds(made.transform);
         return day;
+    }
+
+    // The rays of the sun between the trees, like in the forest. Here they turn along with the sun (see LightShaft.shader).
+    private MeshRenderer MakeBeams(Transform parent)
+    {
+        System.Random usual = random;
+        random = new System.Random(23);
+        List<Vector2> trees = plants.Where(p => p.kind == Kind.Kwihi || p.kind == Kind.Divi || p.kind == Kind.Leafy || p.kind == Kind.Arch || p.kind == Kind.Snag || p.kind == Kind.Column).Select(p => p.at).ToList();
+        List<Vector2> places = new List<Vector2>();
+        foreach (Vector2 tree in trees.OrderBy(_ => random.Next()))
+        {
+            Vector2 p = tree + new Vector2(R(-2.2f, 2.2f), R(-2.2f, 2.2f));
+            float away = FromWalking(p);
+            if (away < -1f || away > 7f || places.Any(o => (o - p).sqrMagnitude < 14f) || trees.Count(t => (t - p).sqrMagnitude < 25f) < 3) continue;
+            places.Add(p);
+        }
+
+        List<Vector3> points = new List<Vector3>(), lengths = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>(), extras = new List<Vector2>();
+        List<int> triangles = new List<int>();
+        foreach (Vector2 place in places)
+        {
+            for (int beams = random.Next(2, 4); beams > 0; beams--)
+            {
+                Vector3 foot = Drop(place + new Vector2(R(-1.4f, 1.4f), R(-1.4f, 1.4f)), -0.5f);
+                Vector3 length = new Vector3(R(9f, 14f), 0f, 0f);
+                Vector2 extra = new Vector2(R(0.18f, 0.6f), R(0f, 1f));
+                int first = points.Count;
+                for (int i = 0; i < 4; i++)
+                {
+                    points.Add(foot);
+                    lengths.Add(length);
+                    uvs.Add(new Vector2(i % 2, i / 2));
+                    extras.Add(extra);
+                }
+                triangles.AddRange(new[] { first, first + 2, first + 1, first + 1, first + 2, first + 3 });
+            }
+        }
+        random = usual;
+
+        Mesh mesh = new Mesh { name = "Beams", indexFormat = IndexFormat.UInt32 };
+        mesh.SetVertices(points);
+        mesh.SetNormals(lengths);
+        mesh.SetUVs(0, uvs);
+        mesh.SetUVs(1, extras);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateBounds();
+        Bounds bounds = mesh.bounds;
+        bounds.Expand(34f); // the shader makes them longer
+        mesh.bounds = bounds;
+        AssetDatabase.AddObjectToAsset(mesh, file);
+
+        GameObject shown = new GameObject("Beams", typeof(MeshFilter), typeof(MeshRenderer));
+        shown.transform.SetParent(parent, false);
+        shown.GetComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer renderer = shown.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_LightShaft.mat");
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        return renderer;
     }
 
     private void MakeClouds(Transform parent)

@@ -8,6 +8,7 @@ Shader "Trailhead/Light Shaft"
         _Strength ("Strength", Range(0, 1)) = 0.2
         _FadeNear ("Invisible Nearer Than", Float) = 2.5
         _FadeFar ("Gone Beyond", Float) = 75
+        [HideInInspector] _Toward ("To The Sun (w = 1: the beams follow it)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -27,8 +28,10 @@ Shader "Trailhead/Light Shaft"
             CBUFFER_START(UnityPerMaterial)
             half4 _Color;
             float _Strength, _FadeNear, _FadeFar;
+            float4 _Toward;
             CBUFFER_END
 
+            // Beams that follow the sun begin at their foot on the ground; then normal.x is their length.
             // normal = direction of the beam, uv = across and along, uv2 = half width and a random number.
             struct Attributes { float4 positionOS : POSITION; float3 axis : NORMAL; float2 uv : TEXCOORD0; float2 extra : TEXCOORD1; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 uv : TEXCOORD0; float depth : TEXCOORD1; half light : TEXCOORD2; };
@@ -37,7 +40,9 @@ Shader "Trailhead/Light Shaft"
             {
                 Varyings o;
                 float3 middle = TransformObjectToWorld(v.positionOS.xyz);
-                float3 axis = TransformObjectToWorldDir(v.axis);
+                float3 axis = _Toward.xyz;
+                if (_Toward.w > 0.5) middle += axis * (v.axis.x * v.uv.y);
+                else axis = TransformObjectToWorldDir(v.axis);
                 float3 toCamera = GetCameraPositionWS() - middle;
                 float3 side = normalize(cross(axis, toCamera) + float3(1e-4, 0, 0));
                 float3 world = middle + side * (v.uv.x * 2 - 1) * v.extra.x;
@@ -49,6 +54,8 @@ Shader "Trailhead/Light Shaft"
                 float against = saturate(dot(normalize(-toCamera), axis) * 0.5 + 0.5);
                 float breathe = 0.75 + 0.25 * sin(_Time.y * 0.35 + v.extra.y * 40);
                 o.light = lerp(0.4, 1, against) * breathe;
+                // Seen from its end a beam would be a blob.
+                if (_Toward.w > 0.5) o.light *= smoothstep(0.12, 0.42, length(cross(axis, normalize(toCamera))));
                 return o;
             }
 

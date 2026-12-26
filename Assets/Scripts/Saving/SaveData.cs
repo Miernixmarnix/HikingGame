@@ -28,6 +28,9 @@ public class SaveData
     // Hour of the day, 0 to 24. Below 0 in saves from before there was a night in that scene.
     public float timeOfDay = -1f;
 
+    // Whether the slow first morning of the hike still goes on.
+    public bool firstDawn;
+
     public List<ItemCount> items = new List<ItemCount>();
 
     public bool hasBackpack;

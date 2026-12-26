@@ -26,13 +26,17 @@ public abstract class DayClock : MonoBehaviour
     // The clock stops, for the start menu.
     public bool StandsStill { get; set; }
 
+    // True until the first morning of a hike is over. SaveSystem remembers it. In Aruba that dawn goes slower.
+    public bool FirstDawn { get; set; }
+
     private float hour;
 
     protected void Tick()
     {
         if (StandsStill) return;
         // deltaTime is 0 while the Escape menu is open, so the clock stands still then.
-        float seconds = hour >= Sunrise && hour < Sunset ? dayLength : nightLength;
-        Hour += Time.deltaTime * 12f / Mathf.Max(seconds, 1f);
+        Hour += Time.deltaTime / SecondsPerHour();
     }
+
+    protected virtual float SecondsPerHour() => Mathf.Max(hour >= Sunrise && hour < Sunset ? dayLength : nightLength, 1f) / 12f;
 }

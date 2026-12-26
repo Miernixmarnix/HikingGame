@@ -66,6 +66,19 @@ internal static class ArubaJeep
         return jeep;
     }
 
+    // The light on the ceiling, that shines a little on what stands around the car. ArubaDay turns it on while it is dark.
+    internal static Light MakeLamp(Transform jeep)
+    {
+        Light lamp = new GameObject("Jeep Lamp").AddComponent<Light>();
+        lamp.transform.SetParent(jeep, false);
+        lamp.transform.localPosition = new Vector3(0f, 1.62f, -0.45f);
+        lamp.type = LightType.Point;
+        lamp.color = new Color(1f, 0.72f, 0.42f);
+        lamp.range = 4.2f;
+        lamp.shadows = LightShadows.None;
+        return lamp;
+    }
+
     // ---- What the player finds here ----
 
     // The backpack stands against the right rear wheel, the stick leans on the car next to it, and the knife lies on the

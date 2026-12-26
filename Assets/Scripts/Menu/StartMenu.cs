@@ -18,7 +18,11 @@ public class StartMenu : MonoBehaviour
     // Set when the player goes back from the Escape menu; then it always shows.
     public static bool WasAskedFor { get; set; }
 
-    public const string SkipKey = "Trailhead.SkipStartMenu";
+    public const string SkipKey = "Trailhead.SkipStartMenu", ForestKey = "Trailhead.NewHikesStartInForest";
+
+    [Header("A new hike")]
+    [Tooltip("The scene where a new hike begins. Empty = this scene.")]
+    public string newHikeScene = "ArubaStartScene";
 
     [Header("Look")]
     [Tooltip("The hill with the hiker. The camera, the pan and the hiker's color are set there.")]
@@ -339,7 +343,20 @@ public class StartMenu : MonoBehaviour
         music.FadeAway();
         yield return Fade(black.color.a, 1f, fadeOut);
         SaveSystem.StartOver();
-        yield return Begin();
+        if (BeginsElsewhere) SceneManager.LoadScene(newHikeScene);
+        else yield return Begin();
+    }
+
+    // In the Editor, Trailhead > New Hikes Start In chooses.
+    private bool BeginsElsewhere
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.EditorPrefs.GetBool(ForestKey)) return false;
+#endif
+            return !string.IsNullOrEmpty(newHikeScene) && Application.CanStreamedLevelBeLoaded(newHikeScene);
+        }
     }
 
     // Everything back as the scene has it, then the save on top of that, all while the screen is black.

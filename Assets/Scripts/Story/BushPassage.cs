@@ -1,0 +1,182 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// A way through dense bushes to another scene. The player just walks in: leaves brush past, it gets dark for a
+// moment, and they come out of the bushes on the other side. It looks into the bushes, from where the leaves begin.
+// Trailhead > Aruba > Build Parking Lot and Build Spooky Trail place one on each side.
+public class BushPassage : MonoBehaviour
+{
+    [Header("Where to")]
+    [Tooltip("Must be in the build's scene list.")]
+    public string nextScene;
+    [Tooltip("The name of the passage there.")]
+    public string nextEntrance;
+
+    [Header("How")]
+    [Tooltip("Meters into the leaves at which it begins.")]
+    public float depth = 0.9f;
+    [Tooltip("Seconds until it is dark.")]
+    [Range(0.2f, 3f)] public float seconds = 0.55f;
+    [Tooltip("The bushes slow the player down to this part of their speed.")]
+    [Range(0.1f, 1f)] public float slowdown = 0.5f;
+    [Tooltip("The other scene is made ready in the background when the player is this near, in meters. So there is no waiting in the dark.")]
+    public float prepareWithin = 9f;
+    [Range(0f, 1f)] public float volume = 0.55f;
+
+    [Header("References")]
+    public PlayerMovement player;
+    public CameraController cameraController;
+    public SaveSystem saveSystem;
+    public ArrivalFade fade;
+    public Mesh[] twigs;
+    public Material material;
+    public AudioClip[] rustles;
+
+    // True in the first moments after coming out of the bushes.
+    public static bool JustPassed { get; private set; }
+
+    private const float HalfWidth = 1.4f, Outside = -0.7f; // meters
+    private const int TwigCount = 16;
+
+    private AsyncOperation next;
+    private bool ready, armed, leaving, wasAway;
+
+    // Needed because this project keeps static values between Play sessions in the Editor.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => JustPassed = false;
+
+    private IEnumerator Start()
+    {
+        while (!saveSystem.IsLoaded) yield return null;
+
+        // Someone who saved while standing in the leaves begins in front of them too.
+        bool arrived = saveSystem.Entrance == name;
+        if (arrived || Place().z > depth - 0.4f && IsInFront()) StandInTheLeaves();
+        armed = wasAway = !arrived;
+        ready = true;
+        if (!arrived)
+        {
+            JustPassed = false;
+            yield break;
+        }
+
+        yield return Brush(0.8f);
+        JustPassed = false;
+    }
+
+    private Vector3 Place() => transform.InverseTransformPoint(player.transform.position);
+    private bool IsInFront() => Mathf.Abs(Place().x) < HalfWidth && Mathf.Abs(Place().y) < 3f;
+
+    private void StandInTheLeaves()
+    {
+        Vector3 spot = transform.TransformPoint(0f, 0f, 0.1f);
+        if (Physics.Raycast(spot + Vector3.up * 2f, Vector3.down, out RaycastHit ground, 6f, LayerMask.GetMask("Ground"))) spot = ground.point;
+        spot += Vector3.up * 1.03f;
+        Quaternion turn = Quaternion.LookRotation(-transform.forward);
+        player.transform.SetPositionAndRotation(spot, turn);
+        Rigidbody body = player.GetComponent<Rigidbody>();
+        body.position = spot;
+        body.rotation = turn;
+        cameraController.Pitch = 0f;
+    }
+
+    private void Update()
+    {
+        if (!ready || leaving) return;
+        Vector3 place = Place();
+        float away = new Vector2(place.x, place.z).magnitude;
+
+        // After coming out they can only go back in on purpose, not by a key that is still held down.
+        if (place.z < Outside || !player.IsMoving && !JustPassed) armed = true;
+        if (away > prepareWithin + 3f) wasAway = true;
+        if (wasAway && away < prepareWithin) Prepare();
+        if (armed && place.z > depth && place.z < 5f && IsInFront()) StartCoroutine(Pass());
+    }
+
+    private void Prepare()
+    {
+        if (next != null || !Application.CanStreamedLevelBeLoaded(nextScene)) return;
+        next = SceneManager.LoadSceneAsync(nextScene);
+        next.allowSceneActivation = false;
+    }
+
+    // In game time, so the pause menu can stop it halfway.
+    private IEnumerator Pass()
+    {
+        if (!Application.CanStreamedLevelBeLoaded(nextScene))
+        {
+            Debug.LogWarning($"BushPassage: the scene '{nextScene}' is not in the build list.", this);
+            enabled = false;
+            yield break;
+        }
+
+        leaving = true;
+        Prepare();
+        player.ControlFactor = slowdown;
+        Rustle();
+        StartCoroutine(Brush(seconds));
+        for (float t = 0f; t < 1f; t += Time.deltaTime / seconds)
+        {
+            fade.Darken(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1f, t)));
+            yield return null;
+        }
+        fade.Darken(1f);
+        while (PauseMenu.IsPaused) yield return null;
+
+        saveSystem.SaveForScene(nextScene, nextEntrance);
+        JustPassed = true;
+        next.allowSceneActivation = true;
+    }
+
+    // It goes on while the scenes change, and isn't silenced by the darkness.
+    private void Rustle()
+    {
+        AudioClip clip = RandomAudioUtility.PickRandomExcluding(rustles, null);
+        if (clip == null) return;
+        AudioSource source = new GameObject("Rustling Leaves").AddComponent<AudioSource>();
+        DontDestroyOnLoad(source.gameObject);
+        source.ignoreListenerVolume = true;
+        source.volume = volume * GameSettings.MasterVolume * GameSettings.MasterVolume;
+        source.clip = clip;
+        source.Play();
+        Destroy(source.gameObject, clip.length + 0.2f);
+    }
+
+    // Twigs that slide past the eyes on both sides.
+    private IEnumerator Brush(float duration)
+    {
+        Transform view = cameraController.transform;
+        Transform[] shown = new Transform[TwigCount];
+        Vector3[] from = new Vector3[TwigCount], to = new Vector3[TwigCount];
+        Quaternion[] turn = new Quaternion[TwigCount];
+        for (int i = 0; i < TwigCount; i++)
+        {
+            GameObject twig = new GameObject("Twig", typeof(MeshFilter), typeof(MeshRenderer));
+            twig.GetComponent<MeshFilter>().sharedMesh = twigs[i % twigs.Length];
+            MeshRenderer renderer = twig.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            shown[i] = twig.transform;
+            shown[i].SetParent(view, false);
+            float side = i % 2 == 0 ? 1f : -1f, height = Random.Range(-0.5f, 0.5f);
+            from[i] = new Vector3(side * Random.Range(0.12f, 0.5f), height * 0.8f, Random.Range(1.1f, 1.5f));
+            to[i] = new Vector3(side * Random.Range(0.65f, 0.95f), height * 1.3f, 0.2f);
+            turn[i] = Quaternion.Euler(Random.Range(-35f, 35f), side > 0f ? -75f : 75f, Random.Range(-40f, 40f));
+            shown[i].localScale = Vector3.zero;
+        }
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
+        {
+            for (int i = 0; i < TwigCount; i++)
+            {
+                float start = i / (float)TwigCount * 0.55f, own = Mathf.Clamp01((t - start) / 0.45f);
+                shown[i].localPosition = Vector3.Lerp(from[i], to[i], own * own);
+                shown[i].localRotation = turn[i] * Quaternion.Euler(0f, 0f, (own - 0.5f) * 50f);
+                shown[i].localScale = Vector3.one * (own <= 0f || own >= 1f ? 0f : Mathf.Min(1f, own * 5f));
+            }
+            yield return null;
+        }
+        foreach (Transform twig in shown) Destroy(twig.gameObject);
+    }
+}

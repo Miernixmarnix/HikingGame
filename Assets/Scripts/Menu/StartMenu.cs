@@ -18,7 +18,7 @@ public class StartMenu : MonoBehaviour
     // Set when the player goes back from the Escape menu; then it always shows.
     public static bool WasAskedFor { get; set; }
 
-    public const string SkipKey = "Trailhead.SkipStartMenu", ForestKey = "Trailhead.NewHikesStartInForest";
+    public const string SkipKey = "Trailhead.SkipStartMenu", StartKey = "Trailhead.NewHikesStartIn", Here = "here";
 
     [Header("A new hike")]
     [Tooltip("The scene where a new hike begins. Empty = this scene.")]
@@ -343,19 +343,24 @@ public class StartMenu : MonoBehaviour
         music.FadeAway();
         yield return Fade(black.color.a, 1f, fadeOut);
         SaveSystem.StartOver();
-        if (BeginsElsewhere) SceneManager.LoadScene(newHikeScene);
+        string scene = FirstScene;
+        if (scene != null) SceneManager.LoadScene(scene);
         else yield return Begin();
     }
 
     // In the Editor, Trailhead > New Hikes Start In chooses.
-    private bool BeginsElsewhere
+    // Null = right here.
+    private string FirstScene
     {
         get
         {
+            string scene = newHikeScene;
 #if UNITY_EDITOR
-            if (UnityEditor.EditorPrefs.GetBool(ForestKey)) return false;
+            string chosen = UnityEditor.EditorPrefs.GetString(StartKey);
+            if (chosen == Here) return null;
+            if (chosen != "") scene = chosen;
 #endif
-            return !string.IsNullOrEmpty(newHikeScene) && Application.CanStreamedLevelBeLoaded(newHikeScene);
+            return !string.IsNullOrEmpty(scene) && Application.CanStreamedLevelBeLoaded(scene) ? scene : null;
         }
     }
 

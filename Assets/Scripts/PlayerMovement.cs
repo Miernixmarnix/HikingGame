@@ -45,6 +45,13 @@ public class PlayerMovement : MonoBehaviour
     // Current stamina, readable by other scripts (e.g. StaminaUI) but only changeable from here.
     public float CurrentStamina { get; private set; }
 
+    // For walking on in the next scene just as tired.
+    public void SetStamina(float amount)
+    {
+        CurrentStamina = Mathf.Clamp(amount, 0f, maxStamina);
+        isExhausted = CurrentStamina <= 0f;
+    }
+
     // True on any physics step where the player is actually moving at sprint speed.
     // CameraController reads this to intensify head bob while sprinting.
     public bool IsSprinting { get; private set; }

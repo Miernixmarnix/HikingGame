@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -36,6 +37,12 @@ public class SaveSystem : MonoBehaviour
     // True when the player continues from a saved spot in this scene, false on a fresh arrival.
     public bool RestoredPosition { get; private set; }
 
+    // The way in through which the player came. Empty when they began at the usual start or in the middle of the scene.
+    public string Entrance { get; private set; } = "";
+
+    // True once the save was read, or there was none.
+    public bool IsLoaded => loaded;
+
     // While true nothing is saved. Quitting then brings the player back to the last save.
     public bool Suspended { get; set; }
 
@@ -55,12 +62,18 @@ public class SaveSystem : MonoBehaviour
     private bool loaded;
     private DayNightCycle dayNight;     // only in the day scene
     private float timeOfDay = -1f;
+    private List<SaveData.SceneItems> elsewhere = new List<SaveData.SceneItems>();
+
+    // What the player takes along to the next scene while nothing is saved, so that also works when you try out a
+    // scene that the save doesn't belong to.
+    private static SaveData handedOver;
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         FollowSavedScene = !Application.isEditor;
+        handedOver = null;
     }
 
     private void OnEnable()
@@ -122,15 +135,17 @@ public class SaveSystem : MonoBehaviour
     {
         // Saving before loading has finished would replace the real save with an empty one.
         if (!loaded || Suspended) return;
-        Write(SceneManager.GetActiveScene().name, hasGroundedPosition);
+        Write(Collect(SceneManager.GetActiveScene().name, hasGroundedPosition, Entrance));
     }
 
     // Call this right before loading another scene: the save then begins at the start of that
-    // scene, with everything collected so far. Nothing is saved in this scene afterwards.
-    public void SaveForScene(string sceneName)
+    // scene, or at the given entrance, with everything collected so far. Nothing is saved in this scene afterwards.
+    public void SaveForScene(string sceneName, string entrance = "")
     {
         if (!loaded) return;
-        Write(sceneName, false);
+        SaveData data = Collect(sceneName, false, entrance);
+        if (Suspended) handedOver = data;
+        else Write(data);
         loaded = false;
     }
 
@@ -169,10 +184,8 @@ public class SaveSystem : MonoBehaviour
         if (doneObjectives.Add(id)) Save();
     }
 
-    private void Write(string sceneName, bool hasPosition)
+    private SaveData Collect(string sceneName, bool hasPosition, string entrance)
     {
-        nextAutosave = Time.time + autosaveInterval;
-
         ThrowableItem[] items = FindObjectsByType<ThrowableItem>(FindObjectsInactive.Include);
         foreach (ThrowableItem item in items)
         {
@@ -184,6 +197,8 @@ public class SaveSystem : MonoBehaviour
             version = SaveData.CurrentVersion,
             scene = sceneName,
             hasPosition = hasPosition,
+            entrance = hasPosition ? "" : entrance,
+            stamina = player.CurrentStamina,
             playerPosition = lastGroundedPosition,
             playerYaw = player.transform.eulerAngles.y,
             cameraPitch = cameraController.Pitch,
@@ -198,15 +213,23 @@ public class SaveSystem : MonoBehaviour
             selectedSlot = inventory.Selected,
         };
 
-        // Things that are not carried stay behind when the player moves on to another scene.
-        if (sceneName == SceneManager.GetActiveScene().name)
+        // Things that are not carried stay behind when the player moves on to another scene, and wait there.
+        SaveData.SceneItems here = new SaveData.SceneItems { scene = SceneManager.GetActiveScene().name };
+        foreach (ThrowableItem item in items)
         {
-            foreach (ThrowableItem item in items)
-            {
-                if (!item.IsHeld) data.throwables.Add(item.GetState());
-            }
+            if (!item.IsHeld) here.throwables.Add(item.GetState());
         }
+        foreach (SaveData.SceneItems one in elsewhere.FindAll(e => e.scene != here.scene).Append(here))
+        {
+            if (one.scene == sceneName) data.throwables = one.throwables;
+            else data.elsewhere.Add(one);
+        }
+        return data;
+    }
 
+    private void Write(SaveData data)
+    {
+        nextAutosave = Time.time + autosaveInterval;
         try
         {
             // Written next to the real file first, so a crash halfway never damages the save.
@@ -224,7 +247,9 @@ public class SaveSystem : MonoBehaviour
     // Returns false when the save belongs to another scene, which is then opened instead.
     private bool Load()
     {
-        SaveData data = ReadFile();
+        SaveData data = handedOver ?? ReadFile();
+        if (handedOver != null) Suspended = true;
+        handedOver = null;
         if (data == null) return true;
 
         string savedScene = SceneOf(data);
@@ -251,8 +276,11 @@ public class SaveSystem : MonoBehaviour
             if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
         }
 
+        elsewhere = data.elsewhere;
         LoadItems(data, isThisScene);
         if (isThisScene && data.hasPosition) RestorePosition(data);
+        else if (isThisScene) Entrance = data.entrance;
+        if (Entrance != "" && data.stamina >= 0f) player.SetStamina(data.stamina);
 
         timeOfDay = data.timeOfDay;
         if (isThisScene && dayNight != null && timeOfDay >= 0f) dayNight.Hour = timeOfDay;

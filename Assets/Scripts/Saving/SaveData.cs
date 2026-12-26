@@ -16,9 +16,14 @@ public class SaveData
 
     // False when the player has just arrived in that scene and should begin at its start.
     public bool hasPosition;
+    // Which way they came in, when that scene has more than one (see BushPassage). Empty = its usual start.
+    public string entrance = "";
     public Vector3 playerPosition;
     public float playerYaw;
     public float cameraPitch;
+
+    // 0 to 100, and below 0 in older saves.
+    public float stamina = -1f;
 
     // Hour of the day in the day scene, 0 to 24. Below 0 in saves from before there was a night.
     public float timeOfDay = -1f;
@@ -36,6 +41,9 @@ public class SaveData
     // Where the items that are not carried were left, for the scene above only.
     public List<ThrowableState> throwables = new List<ThrowableState>();
 
+    // The same for the scenes that the player was in before, for when they come back.
+    public List<SceneItems> elsewhere = new List<SceneItems>();
+
     // Save id of every item the player has ever had.
     public List<string> takenItems = new List<string>();
 
@@ -52,6 +60,13 @@ public class SaveData
         public Vector3 position;
         public Quaternion rotation;
         public bool stuck;
+    }
+
+    [Serializable]
+    public class SceneItems
+    {
+        public string scene;
+        public List<ThrowableState> throwables = new List<ThrowableState>();
     }
 
     [Serializable]

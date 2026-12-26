@@ -11,7 +11,7 @@ internal static class ArubaJeep
 {
     internal const float FrontAxle = 1.42f, RearAxle = -1.42f, HalfTrack = 0.8f;
 
-    private const float Wheel = 0.44f, Tire = 0.29f, Belt = 1.17f, Roof = 1.9f, Lean = 0.09f;
+    private const float Wheel = 0.44f, Tire = 0.29f, Belt = 1.17f, Roof = 1.9f, Lean = 0.09f, Floor = 0.65f;
     private const string PicturePath = "Assets/Textures/T_ArubaJeep.png";
     private static readonly int[] Sides = { -1, 1 };
 
@@ -21,9 +21,9 @@ internal static class ArubaJeep
     // The columns of the picture. From top to bottom each gets dustier.
     private static readonly (string hex, float dust)[] Colors =
     {
-        ("1565D8", 0.75f), ("0E4596", 0.6f), ("1B1C1E", 0.75f), ("0D0D0F", 0.3f), ("2A2A2C", 0.9f), ("3C3E42", 0.5f), ("F3EFE0", 0.2f), ("D98A2B", 0.2f), ("A81F1C", 0.2f), ("3A342E", 0f), ("52483E", 0f), ("C9C6BC", 0.4f), ("10161C", 0.35f), ("77797D", 0.5f),
+        ("1565D8", 0.75f), ("0E4596", 0.6f), ("1B1C1E", 0.75f), ("0D0D0F", 0.3f), ("2A2A2C", 0.9f), ("3C3E42", 0.5f), ("F3EFE0", 0.2f), ("D98A2B", 0.2f), ("A81F1C", 0.2f), ("3A342E", 0f), ("52483E", 0f), ("C9C6BC", 0.4f), ("10161C", 0.35f), ("77797D", 0.5f), ("3B3D41", 0f), ("8C877D", 0f),
     };
-    private const int Blue = 0, DeepBlue = 1, Black = 2, Dark = 3, Rubber = 4, Rim = 5, Lamp = 6, Orange = 7, Red = 8, Seat = 9, SeatLight = 10, Plate = 11, Tinted = 12, Steel = 13;
+    private const int Blue = 0, DeepBlue = 1, Black = 2, Dark = 3, Rubber = 4, Rim = 5, Lamp = 6, Orange = 7, Red = 8, Seat = 9, SeatLight = 10, Plate = 11, Tinted = 12, Steel = 13, Grey = 14, Ceiling = 15;
 
     internal static GameObject Make(Object file, Transform parent, Material like)
     {
@@ -81,7 +81,7 @@ internal static class ArubaJeep
 
     // ---- What the player finds here ----
 
-    // The backpack stands against the right rear wheel, the stick leans on the car next to it, and the knife lies on the
+    // The backpack stands against the right rear wheel, the stick leans on the edge of the roof next to it, and the knife lies on the
     // rear bumper. They are moved until they touch the car. What was moved by hand stays where it is on the car.
     internal static void PlaceGear(Transform jeep, Dictionary<string, (Vector3 at, Quaternion turn)> before, System.Func<Vector2, Vector3> drop)
     {
@@ -109,31 +109,71 @@ internal static class ArubaJeep
             one.transform.SetPositionAndRotation(there, lies);
             Vector3[] corners = one.GetComponentsInChildren<MeshFilter>().SelectMany(f => f.sharedMesh.vertices.Select(f.transform.TransformPoint)).ToArray();
             Vector3 way = jeep.TransformDirection(against);
-            // First down to the ground, then against the car.
-            if (against.y == 0f) Move(corners, Vector3.down * corners.Min(c => c.y - drop(new Vector2(c.x, c.z)).y));
-            Physics.SyncTransforms();
-            float gap = float.MaxValue;
-            const float back = 0.4f;
-            foreach (Vector3 corner in corners) if (skin.Raycast(new Ray(corner - way * back, way), out RaycastHit hit, 2f)) gap = Mathf.Min(gap, hit.distance - back);
-            if (gap < 2f) Move(corners, way * (gap - 0.002f));
-            if (against.y == 0f) Move(corners, Vector3.down * (corners.Min(c => c.y - drop(new Vector2(c.x, c.z)).y) + 0.006f));
+            // Down to the ground, then against the car, and again, because the ground isn't flat.
+            (Vector3 a, Vector3 b)[] edges = Edges(one);
+            for (int round = 0; round < 5; round++)
+            {
+                if (against.y == 0f) Move(Vector3.down * (corners.Min(c => c.y - drop(new Vector2(c.x, c.z)).y) + 0.006f));
+                float gap = Gap(skin, corners, edges, way);
+                if (gap > 2f) break;
+                Move(way * (gap - 0.0005f));
+            }
             return one;
 
-            void Move(Vector3[] all, Vector3 by)
+            void Move(Vector3 by)
             {
                 one.transform.position += by;
-                for (int i = 0; i < all.Length; i++) all[i] += by;
+                for (int i = 0; i < corners.Length; i++) corners[i] += by;
+                for (int i = 0; i < edges.Length; i++) edges[i] = (edges[i].a + by, edges[i].b + by);
             }
         }
 
         Get("Backpack_A", new Vector3(1.5f, 0f, -1.4f), Quaternion.Euler(0f, 0f, 9f) * Quaternion.Euler(0f, 97f, 0f), Vector3.left);
-        GameObject stick = Get("WalkingStick_A", new Vector3(1.4f, 1.1f, -0.62f), Quaternion.Euler(-4f, 0f, 15.5f), Vector3.left);
+        GameObject stick = Get("WalkingStick_A", new Vector3(1.7f, 1.1f, -0.5f), Quaternion.Euler(-5f, 0f, 19f), Vector3.left); // on the edge of the roof
         stick.GetComponent<ThrowableItem>().startsStuck = true;
         GameObject knife = Get("PocketKnife_A", new Vector3(0.85f, 1.2f, -1.42f), Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f), Vector3.down);
         knife.GetComponent<ThrowableItem>().startsStuck = true;
         ItemGlow glow = knife.GetComponent<ItemGlow>();
         glow.enabled = glow.glow.enabled = false;
         Object.DestroyImmediate(skin);
+    }
+
+    private static (Vector3 a, Vector3 b)[] Edges(GameObject one) => one.GetComponentsInChildren<MeshFilter>().SelectMany(f =>
+    {
+        Vector3[] at = f.sharedMesh.vertices.Select(f.transform.TransformPoint).ToArray();
+        int[] t = f.sharedMesh.triangles;
+        return Enumerable.Range(0, t.Length).Select(i => (at[t[i]], at[t[i % 3 == 2 ? i - 2 : i + 1]]));
+    }).ToArray();
+
+    // How far something can go this way before one of its corners, or a point along its edges, touches the car.
+    private static float Gap(MeshCollider skin, Vector3[] corners, (Vector3 a, Vector3 b)[] edges, Vector3 way)
+    {
+        const float back = 0.6f;
+        Physics.SyncTransforms();
+        float gap = float.MaxValue;
+        IEnumerable<Vector3> points = corners.Concat(edges.SelectMany(e =>
+        {
+            int parts = Mathf.CeilToInt((e.b - e.a).magnitude / 0.002f);
+            return Enumerable.Range(1, Mathf.Max(0, parts - 1)).Select(i => Vector3.Lerp(e.a, e.b, i / (float)parts));
+        }));
+        foreach (Vector3 point in points) if (skin.Raycast(new Ray(point - way * back, way), out RaycastHit hit, 3f)) gap = Mathf.Min(gap, hit.distance - back);
+        return gap;
+    }
+
+    [MenuItem("Trailhead/Aruba/Lean The Stick On The Jeep Again")]
+    private static void LeanStick()
+    {
+        GameObject jeep = GameObject.Find("Parking Lot/Blue Jeep");
+        if (jeep == null || Application.isPlaying) { Debug.LogError("[Aruba] Open ArubaStartScene, outside Play mode."); return; }
+        Dictionary<string, (Vector3, Quaternion)> stay = new Dictionary<string, (Vector3, Quaternion)>();
+        foreach (string name in new[] { "Backpack_A", "PocketKnife_A" })
+        {
+            GameObject one = GameObject.Find("/" + name);
+            if (one != null) stay[name] = (jeep.transform.InverseTransformPoint(one.transform.position), Quaternion.Inverse(jeep.transform.rotation) * one.transform.rotation);
+        }
+        int ground = LayerMask.GetMask("Ground");
+        PlaceGear(jeep.transform, stay, p => Physics.Raycast(new Vector3(p.x, 60f, p.y), Vector3.down, out RaycastHit hit, 120f, ground) ? hit.point : new Vector3(p.x, 0f, p.y));
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(jeep.scene);
     }
 
     // ---- The parts ----
@@ -154,11 +194,13 @@ internal static class ArubaJeep
 
     private static void Body(SmoothShape car)
     {
-        // The tub, with room for the rear wheels.
+        // The sides of the tub, with room for the rear wheels, and what closes it in front and behind. It is hollow: see Inside.
         car.Use(Shiny, Blue);
         List<Vector2> tub = new List<Vector2> { V(0.76f, 0.56f), V(0.76f, Belt), V(-2.06f, Belt), V(-2.09f, 0.62f) };
         tub.AddRange(Arc(RearAxle, 0.57f, 1f, 0.6f).Reverse());
-        car.Slab(tub.ToArray(), -0.77f, 0.77f, 0.022f);
+        foreach (int side in Sides) car.Slab(tub.ToArray(), side * 0.71f, side * 0.77f, 0.02f);
+        car.Box(new Vector3(0f, (0.56f + Belt) * 0.5f, 0.735f), new Vector3(1.46f, Belt - 0.56f, 0.05f), 0.004f);
+        car.Slab(new[] { V(-2.02f, 0.6f), V(-2.02f, Belt), V(-2.06f, Belt), V(-2.09f, 0.62f) }, -0.75f, 0.75f, 0.004f);
         // The hood: long and flat, with a wide raised middle.
         car.Slab(new[] { V(0.74f, 0.62f), V(0.74f, 1.15f), V(1.96f, 1.09f), V(2.05f, 1.04f), V(2.06f, 0.62f) }, -0.63f, 0.63f, 0.035f);
         car.Slab(new[] { V(0.8f, 1.1f), V(0.82f, 1.185f), V(1.74f, 1.135f), V(1.86f, 1.05f) }, -0.36f, 0.36f, 0.03f);
@@ -346,33 +388,112 @@ internal static class ArubaJeep
         car.Rod(new[] { new Vector3(0.45f, 0.42f, -1.9f), new Vector3(0.45f, 0.42f, -2.24f) }, 0.03f, 8);
     }
 
-    // What can be seen through the dark windows.
+    // A closed room: floor, doors, ceiling, and in it the dashboard, two seats and a bench. Nothing here has the color of
+    // the paint, or the lamp on the ceiling makes it glow.
     private static void Inside(SmoothShape car)
     {
+        // The floor is narrower between the rear wheels, which stand under a box on each side.
+        car.Use(Dull, Rubber);
+        car.Box(new Vector3(0f, Floor - 0.025f, -0.05f), new Vector3(1.42f, 0.05f, 1.6f), 0.004f);
+        car.Box(new Vector3(0f, Floor - 0.025f, -1.44f), new Vector3(0.98f, 0.05f, 1.26f), 0.004f);
+        car.Use(Dull, Grey);
+        foreach (int side in Sides)
+        {
+            // The doors from the inside, with an arm rest and a handle.
+            car.Slab(new[] { V(0.72f, Floor - 0.03f), V(0.72f, Belt + 0.012f), V(-2.03f, Belt + 0.012f), V(-2.03f, 1f), V(-1.05f, 1f), V(-0.91f, 0.84f), V(-0.84f, Floor - 0.03f) }, side * 0.662f, side * 0.718f, 0.008f);
+            foreach (float z in new[] { 0.16f, -0.62f })
+            {
+                car.Use(Dull, Black);
+                car.Box(new Vector3(side * 0.635f, 0.93f, z), new Vector3(0.07f, 0.05f, 0.36f), 0.015f);
+                car.Box(new Vector3(side * 0.655f, 0.77f, z), new Vector3(0.03f, 0.13f, 0.4f), 0.01f);
+                car.Use(Dull, Steel);
+                car.Box(new Vector3(side * 0.655f, 1.06f, z + 0.12f), new Vector3(0.02f, 0.025f, 0.09f), 0.006f);
+                car.Use(Dull, Grey);
+            }
+            // The box over the rear wheel, open below.
+            List<Vector2> house = Arc(RearAxle, 0.6f, 1.035f, Floor - 0.04f).ToList();
+            house.AddRange(Arc(RearAxle, 0.555f, 0.99f, Floor - 0.04f).Reverse());
+            car.Slab(house.ToArray(), side * 0.45f, side * 0.76f, 0.01f);
+            car.Slab(Arc(RearAxle, 0.59f, 1.025f, 0.5f).ToArray(), side * 0.45f, side * 0.5f, 0.01f);
+            // Trim on the posts.
+            void Trim(params Vector2[] shape) => car.Slab(shape, side * 0.684f, side * 0.703f, 0.004f, Lean, Belt);
+            Trim(V(0.775f, Belt - 0.01f), V(0.462f, Roof - 0.11f), V(0.35f, Roof - 0.11f), V(0.65f, Belt - 0.01f));
+            Trim(V(-0.152f, Belt - 0.01f), V(-0.152f, Roof - 0.11f), V(-0.278f, Roof - 0.11f), V(-0.278f, Belt - 0.01f));
+            Trim(V(-0.942f, Belt - 0.01f), V(-0.942f, Roof - 0.11f), V(-1.098f, Roof - 0.11f), V(-1.098f, Belt - 0.01f));
+            Trim(V(-1.872f, Belt - 0.01f), V(-1.842f, Roof - 0.11f), V(-1.99f, Roof - 0.11f), V(-1.99f, Belt - 0.01f));
+        }
+        // In front of the feet, and behind the luggage.
+        car.Box(new Vector3(0f, 0.9f, 0.705f), new Vector3(1.36f, 0.56f, 0.03f), 0.004f);
+        car.Box(new Vector3(0f, 0.91f, -2.012f), new Vector3(1.36f, 0.6f, 0.03f), 0.004f);
+        // The ceiling, with the lamp and the sun visors.
+        car.Use(Dull, Ceiling);
+        car.Slab(new[] { V(0.45f, 1.752f), V(0.45f, 1.786f), V(-1.99f, 1.786f), V(-1.99f, 1.752f) }, -0.668f, 0.668f, 0.008f);
+        foreach (int side in Sides) car.Box(new Vector3(side * 0.33f, 1.738f, 0.33f), new Vector3(0.5f, 0.02f, 0.17f), 0.006f, Quaternion.Euler(-6f, 0f, 0f));
+        car.Use(Dull, Lamp);
+        car.Box(new Vector3(0f, 1.748f, -0.3f), new Vector3(0.12f, 0.02f, 0.2f), 0.006f);
+
+        // The dashboard, from door to door and up to the windscreen.
+        car.Use(Dull, Black);
+        car.Slab(new[] { V(0.71f, 0.84f), V(0.71f, 1.212f), V(0.5f, 1.196f), V(0.4f, 1.165f), V(0.375f, 1.1f), V(0.41f, 0.95f), V(0.5f, 0.84f) }, -0.67f, 0.67f, 0.012f);
+        car.Box(new Vector3(-0.36f, 1.2f, 0.45f), new Vector3(0.36f, 0.07f, 0.15f), 0.025f);
+        car.Use(Dull, Steel);
+        foreach (float x in new[] { -0.43f, -0.29f }) car.Box(new Vector3(x, 1.196f, 0.374f), new Vector3(0.085f, 0.045f, 0.006f), 0.002f);
+        car.Use(Dull, Grey);
+        car.Box(new Vector3(0.36f, 1.04f, 0.387f), new Vector3(0.38f, 0.1f, 0.02f), 0.006f, Quaternion.Euler(-13f, 0f, 0f));
+        car.Box(new Vector3(0f, 0.985f, 0.42f), new Vector3(0.24f, 0.3f, 0.09f), 0.02f, Quaternion.Euler(-9f, 0f, 0f));
         car.Use(Dull, Dark);
-        car.Box(new Vector3(0f, 1.1f, 0.52f), new Vector3(1.38f, 0.24f, 0.3f), 0.05f);
-        car.Box(new Vector3(0f, 0.98f, 0.05f), new Vector3(0.2f, 0.16f, 0.9f), 0.03f);
-        // The steering wheel is on the left.
-        Vector3 hub = new Vector3(-0.36f, 1.22f, 0.27f);
-        Quaternion tilt = Quaternion.Euler(-28f, 0f, 0f);
-        car.Rod(Enumerable.Range(0, 14).Select(i => hub + tilt * new Vector3(Mathf.Cos(i * Mathf.PI / 7f), Mathf.Sin(i * Mathf.PI / 7f), 0f) * 0.18f).ToArray(), 0.015f, 6, true);
-        for (int i = 0; i < 3; i++) car.Rod(new[] { hub, hub + tilt * Quaternion.Euler(0f, 0f, 90f + i * 120f) * Vector3.right * 0.18f }, 0.014f, 5);
-        car.Rod(new[] { hub, hub + tilt * Vector3.forward * 0.22f }, 0.03f, 6);
+        car.Box(new Vector3(0f, 1.055f, 0.367f), new Vector3(0.18f, 0.055f, 0.012f), 0.004f, Quaternion.Euler(-9f, 0f, 0f));
+        foreach (float x in new[] { -0.06f, 0f, 0.06f }) { car.Use(Dull, Steel); car.Box(new Vector3(x, 0.965f, 0.383f), new Vector3(0.032f, 0.032f, 0.014f), 0.008f, Quaternion.Euler(-9f, 0f, 0f)); }
+
+        // The steering wheel is on the left, on a column that comes out of the dashboard.
+        Vector3 hub = new Vector3(-0.36f, 1.15f, 0.16f);
+        Quaternion tilt = Quaternion.Euler(24f, 0f, 0f);
+        car.Use(Dull, Dark);
+        car.Rod(Enumerable.Range(0, 18).Select(i => hub + tilt * new Vector3(Mathf.Cos(i * Mathf.PI / 9f), Mathf.Sin(i * Mathf.PI / 9f), 0f) * 0.175f).ToArray(), 0.014f, 6, true);
+        for (int i = 0; i < 3; i++) car.Rod(new[] { hub, hub + tilt * Quaternion.Euler(0f, 0f, -90f + i * 120f) * Vector3.right * 0.175f }, 0.012f, 5);
+        car.Box(hub, new Vector3(0.1f, 0.08f, 0.04f), 0.014f, tilt);
+        car.Use(Dull, Grey);
+        car.Rod(new[] { hub + tilt * Vector3.forward * 0.015f, hub + tilt * Vector3.forward * 0.36f }, 0.034f, 8);
+
+        // The tunnel between the seats, with the gear lever and a short one for the four wheels.
+        car.Use(Dull, Grey);
+        car.Box(new Vector3(0f, Floor + 0.06f, 0.08f), new Vector3(0.2f, 0.16f, 1.2f), 0.03f);
+        void Lever(float x, float z, float high)
+        {
+            car.Use(Dull, Black);
+            car.Box(new Vector3(x, Floor + 0.145f, z), new Vector3(0.085f, 0.05f, 0.1f), 0.02f, null, new Vector2(0.4f, 0.4f));
+            car.Use(Dull, Steel);
+            car.Rod(new[] { new Vector3(x, Floor + 0.15f, z), new Vector3(x, Floor + 0.15f + high * 0.6f, z - 0.02f), new Vector3(x, Floor + 0.15f + high, z - 0.06f) }, 0.009f, 6);
+            car.Use(Dull, Dark);
+            car.Box(new Vector3(x, Floor + 0.16f + high, z - 0.062f), new Vector3(0.045f, 0.055f, 0.045f), 0.016f);
+        }
+        Lever(-0.01f, 0.26f, 0.24f);
+        Lever(0.04f, 0.12f, 0.12f);
+
         void Chair(float x, float z, float wide)
         {
+            car.Use(Dull, Dark);
+            car.Box(new Vector3(x, Floor + 0.05f, z - 0.02f), new Vector3(wide - 0.08f, 0.12f, 0.38f), 0.01f);
             car.Use(Dull, Seat);
-            car.Box(new Vector3(x, 0.98f, z), new Vector3(wide, 0.16f, 0.5f), 0.05f);
-            car.Box(new Vector3(x, 1.28f, z - 0.27f), new Vector3(wide, 0.58f, 0.13f), 0.05f, Quaternion.Euler(-10f, 0f, 0f));
+            car.Box(new Vector3(x, Floor + 0.17f, z), new Vector3(wide, 0.15f, 0.5f), 0.045f, Quaternion.Euler(-4f, 0f, 0f));
+            car.Box(new Vector3(x, Floor + 0.46f, z - 0.27f), new Vector3(wide, 0.6f, 0.13f), 0.045f, Quaternion.Euler(-10f, 0f, 0f));
             car.Use(Dull, SeatLight);
-            for (float at = x - wide * 0.5f + 0.24f; at < x + wide * 0.5f; at += 0.48f) car.Box(new Vector3(at, 1.65f, z - 0.34f), new Vector3(0.24f, 0.16f, 0.09f), 0.03f, Quaternion.Euler(-10f, 0f, 0f));
+            for (float at = x - wide * 0.5f + 0.23f; at < x + wide * 0.5f; at += 0.46f)
+            {
+                car.Box(new Vector3(at, Floor + 0.83f, z - 0.335f), new Vector3(0.24f, 0.15f, 0.09f), 0.03f, Quaternion.Euler(-10f, 0f, 0f));
+                car.Use(Dull, Steel);
+                foreach (float a in new[] { -0.05f, 0.05f }) car.Rod(new[] { new Vector3(at + a, Floor + 0.7f, z - 0.31f), new Vector3(at + a, Floor + 0.8f, z - 0.33f) }, 0.007f, 5);
+                car.Use(Dull, SeatLight);
+            }
+            car.Box(new Vector3(x, Floor + 0.245f, z + 0.02f), new Vector3(wide - 0.14f, 0.012f, 0.36f), 0.004f, Quaternion.Euler(-4f, 0f, 0f));
         }
-        Chair(-0.36f, -0.02f, 0.48f);
-        Chair(0.36f, -0.02f, 0.48f);
-        Chair(0f, -0.98f, 1.2f);
-        // The cage.
+        Chair(-0.36f, -0.06f, 0.48f);
+        Chair(0.36f, -0.06f, 0.48f);
+        Chair(0f, -0.95f, 0.88f);
+        // The cage stands on the floor and on the boxes over the wheels.
         car.Use(Dull, Black);
-        foreach (float z in new[] { -0.42f, -1.5f }) car.Rod(new[] { new Vector3(-0.64f, Belt, z), new Vector3(-0.6f, 1.72f, z), new Vector3(-0.5f, 1.78f, z), new Vector3(0.5f, 1.78f, z), new Vector3(0.6f, 1.72f, z), new Vector3(0.64f, Belt, z) }, 0.026f, 6);
-        foreach (int side in Sides) car.Rod(new[] { new Vector3(side * 0.55f, 1.77f, 0.36f), new Vector3(side * 0.55f, 1.78f, -1.5f) }, 0.024f, 6);
+        foreach ((float z, float foot) in new[] { (-0.52f, Floor), (-1.5f, 1.02f) }) car.Rod(new[] { new Vector3(-0.63f, foot, z), new Vector3(-0.63f, Belt, z), new Vector3(-0.59f, 1.66f, z), new Vector3(-0.5f, 1.72f, z), new Vector3(0.5f, 1.72f, z), new Vector3(0.59f, 1.66f, z), new Vector3(0.63f, Belt, z), new Vector3(0.63f, foot, z) }, 0.024f, 6);
+        foreach (int side in Sides) car.Rod(new[] { new Vector3(side * 0.55f, 1.7f, -0.52f), new Vector3(side * 0.55f, 1.7f, -1.5f) }, 0.022f, 6);
     }
 
     private static void Disc(SmoothShape car, Vector3 middle, float radius, float deep, int material, int color, int sides)

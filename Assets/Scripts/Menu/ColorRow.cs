@@ -4,12 +4,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// "Color" with a row of round dots, below the lines of the start menu and the Escape menu. A click gives the player in
+// "Player color" with a row of round dots: on the dark hill in the start menu, and below the lines of the Escape menu. A click gives the player in
 // the game and the hiker in the menus that color. The dots come from the list in Assets/Resources/Player Body. The menus make it when they open, so it
 // isn't in the scenes. With the keyboard: right arrow to come here, left and right to choose, and Enter.
 public class ColorRow : MonoBehaviour
 {
-    private const float Dot = 26f, Step = 50f, Touch = 46f, LabelWide = 96f;
+    private const float Dot = 26f, Step = 50f, Touch = 46f, LabelWide = 184f, Margin = 72f;
     private const int LabelSize = 26;
 
     private readonly List<Dots> dots = new List<Dots>();
@@ -39,6 +39,29 @@ public class ColorRow : MonoBehaviour
         return row;
     }
 
+    // The middle of the row stays at this part of the screen: (0, 0) is the top left corner and (1, 1) the bottom right one.
+    // On a narrow screen it moves so far that it doesn't touch the side.
+    public static ColorRow MakeAt(CanvasGroup lines, Text like, Vector2 middle)
+    {
+        ColorRow row = Make(lines, like, 0f, 0f);
+        row.middle = middle;
+        row.Settle();
+        return row;
+    }
+
+    private Vector2? middle;
+
+    private void Settle()
+    {
+        if (middle == null) return;
+        RectTransform rect = (RectTransform)transform, canvas = (RectTransform)GetComponentInParent<Canvas>(true).rootCanvas.transform;
+        float wide = LabelWide + Step * dots.Count, screen = canvas.rect.width;
+        float left = Mathf.Min(screen * middle.Value.x - wide * 0.5f, screen - Margin - wide);
+        Vector3 corner = new Vector3(canvas.rect.xMin + left, canvas.rect.yMax - canvas.rect.height * middle.Value.y, 0f);
+        Vector3 place = canvas.TransformPoint(corner);
+        if ((rect.position - place).sqrMagnitude > 0.01f) rect.position = place;
+    }
+
     private void Build(Text like)
     {
         if (round == null) round = Circle(false);
@@ -49,7 +72,7 @@ public class ColorRow : MonoBehaviour
         label.font = like.font;
         label.fontSize = LabelSize;
         label.color = Color.white;
-        label.text = "Color";
+        label.text = "Player color";
         label.alignment = TextAnchor.MiddleLeft;
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;
@@ -102,6 +125,7 @@ public class ColorRow : MonoBehaviour
 
     private void Update()
     {
+        Settle();
         Show(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
         Keyboard keys = Keyboard.current;
         EventSystem events = EventSystem.current;

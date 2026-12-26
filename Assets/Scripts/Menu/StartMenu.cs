@@ -30,6 +30,9 @@ public class StartMenu : MonoBehaviour
     [Tooltip("Put a picture here to show that instead of the hill.")]
     public Sprite picture;
 
+    [Tooltip("The middle of the row with the player colors: 0, 0 = the top left corner of the screen and 1, 1 = the bottom right one.")]
+    public Vector2 colorRow = new Vector2(0.69f, 0.88f);
+
     [Header("HIXZ Story page")]
     [Tooltip("An empty line starts a new paragraph.")]
     [TextArea(3, 24)] public string story =
@@ -165,7 +168,7 @@ public class StartMenu : MonoBehaviour
         quitButton.onClick.AddListener(PauseMenu.QuitGame);
 
         shadeAlpha = shade.color.a;
-        ColorRow.Make(lines, continueButton.GetComponent<MenuLine>().label, 96f, 868f);
+        ColorRow.MakeAt(lines, continueButton.GetComponent<MenuLine>().label, colorRow);
         pages = new[] { lines, confirm, settingsPage, storyPage };
         skyPages = new[] { confirm, settingsPage, storyPage };
         foreach (CanvasGroup one in pages) one.alpha = one == lines ? 1f : 0f;

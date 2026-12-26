@@ -23,17 +23,19 @@ public static class ArubaSetup
 {
     private const string ScenePath = "Assets/Scenes/ArubaStartScene.unity", DayScenePath = "Assets/Scenes/MainHikingScene.unity";
     private const string ModelPath = "Assets/Models/Aruba/ParkingLot.asset", GrassPath = "Assets/Models/Aruba/ParkingLotGrass.asset";
-    private const string RootName = "Parking Lot", InLot = "Trailhead/New Hikes Start In/Parking Lot", InTrail = "Trailhead/New Hikes Start In/Spooky Trail", InForest = "Trailhead/New Hikes Start In/Forest";
+    private const string RootName = "Parking Lot", InLot = "Trailhead/New Hikes Start In/Parking Lot", InTrail = "Trailhead/New Hikes Start In/Spooky Trail", InClimb = "Trailhead/New Hikes Start In/Climb", InForest = "Trailhead/New Hikes Start In/Forest";
 
     // What the new scene takes over from the day scene.
     private static readonly string[] Kept = { "Directional Light", "Global Volume", "EventSystem", "Canvas", "Player", "AmbienceSystem", "SaveSystem", "InventoryUI", "PauseMenu", "Wind" };
 
     [MenuItem(InLot)] private static void StartInLot() => EditorPrefs.DeleteKey(StartMenu.StartKey);
     [MenuItem(InTrail)] private static void StartInTrail() => EditorPrefs.SetString(StartMenu.StartKey, ArubaTrailSetup.SceneName);
+    [MenuItem(InClimb)] private static void StartInClimb() => EditorPrefs.SetString(StartMenu.StartKey, TestStart.Climb);
     [MenuItem(InForest)] private static void StartInForest() => EditorPrefs.SetString(StartMenu.StartKey, StartMenu.Here);
 
     [MenuItem(InLot, true)] private static bool ShowLot() => Tick(InLot, "");
     [MenuItem(InTrail, true)] private static bool ShowTrail() => Tick(InTrail, ArubaTrailSetup.SceneName);
+    [MenuItem(InClimb, true)] private static bool ShowClimb() => Tick(InClimb, TestStart.Climb);
     [MenuItem(InForest, true)] private static bool ShowForest() => Tick(InForest, StartMenu.Here);
 
     private static bool Tick(string item, string value)
@@ -124,7 +126,7 @@ public static class ArubaSetup
             OpenTheBushes();
             ShowPlants();
             // At the edges and between the plants. The asphalt, the path and where people drive stay bare.
-            GrowGrass(plan, ArubaGround.Land, GrassPath, GrassChance, p => 0.36f + 0.25f * Mathf.InverseLerp(2f, 5f, ground.FromOpen(p)));
+            GrowGrass(plan, new[] { ArubaGround.Land }, GrassPath, GrassChance, p => 0.36f + 0.25f * Mathf.InverseLerp(2f, 5f, ground.FromOpen(p)));
             BuildWalls(ArubaGround.Land, ground.Limit);
             PlaceThoughts();
             MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);

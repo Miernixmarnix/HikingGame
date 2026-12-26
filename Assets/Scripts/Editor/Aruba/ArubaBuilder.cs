@@ -48,6 +48,8 @@ internal abstract partial class ArubaBuilder
     // Up to here from where the player walks they move in the wind.
     protected virtual float TreesSwayWithin => 13f;
     protected virtual float ShrubsSwayWithin => 6f;
+    // Stones and roots lie flat on a slope. Plants stand straight up.
+    protected virtual Quaternion Lean(Placed plant) => Quaternion.identity;
     protected virtual bool CanBeTouched(Placed plant) => plant.fromWalking < 4f;
 
     // ---- Models ----
@@ -134,8 +136,8 @@ internal abstract partial class ArubaBuilder
     // Onto the ground model itself, which is a little different from the smooth height because it has flat faces.
     protected Vector3 Drop(Vector2 p, float above = 0f)
     {
-        Vector3 from = new Vector3(p.x, 60f, p.y);
-        foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, 120f).OrderBy(h => h.distance)) if (hit.transform.IsChildOf(groundParts)) return hit.point + Vector3.up * above;
+        Vector3 from = new Vector3(p.x, 200f, p.y);
+        foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, 400f).OrderBy(h => h.distance)) if (hit.transform.IsChildOf(groundParts)) return hit.point + Vector3.up * above;
         return new Vector3(p.x, HeightAt(p) + above, p.y);
     }
 
@@ -231,7 +233,7 @@ internal abstract partial class ArubaBuilder
         {
             Vector3 at = Drop(plant.at);
             bool isTree = plant.kind == Kind.Kwihi || plant.kind == Kind.Divi || plant.kind == Kind.Leafy || plant.kind == Kind.RoundBush || plant.kind == Kind.Arch || plant.kind == Kind.Gap;
-            Quaternion turn = Quaternion.Euler(0f, plant.turn, 0f);
+            Quaternion turn = Lean(plant) * Quaternion.Euler(0f, plant.turn, 0f);
             bool solidHere = CanBeTouched(plant);
             PlantField.Look moves = solidHere && IsStiff(plant.kind) ? PlantField.Look.Stiff : !Sways(plant.kind) || plant.fromWalking >= (isTree ? TreesSwayWithin : ShrubsSwayWithin) ? PlantField.Look.Still : isTree ? PlantField.Look.Tree : PlantField.Look.Shrub;
             (int x, int y) = PieceOf(plant);
@@ -324,17 +326,19 @@ internal abstract partial class ArubaBuilder
 
     // The same moving grass as in the forest, and the same distance between the tufts. 'chance' says how thick it is at
     // a place and 'green' how fresh: 0 = straw, 1 = green. The patches with bare ground in between come on top of that.
-    protected void GrowGrass(ArubaLayout look, Rect land, string path, Func<Vector2, float> chance, Func<Vector2, float> green)
+    protected void GrowGrass(ArubaLayout look, Rect[] lands, string path, Func<Vector2, float> chance, Func<Vector2, float> green)
     {
         const float spacing = 0.44f, cellSize = 8f;
         System.Random luck = new System.Random(look.seed + 7);
         float Luck(float min, float max) => min + (max - min) * (float)luck.NextDouble();
         SortedDictionary<(int, int), List<(Vector3 p, Color32 c)>> cells = new SortedDictionary<(int, int), List<(Vector3, Color32)>>();
-        for (float x = land.xMin; x < land.xMax; x += spacing)
+        for (int l = 0; l < lands.Length; l++)
+        for (float x = lands[l].xMin; x < lands[l].xMax; x += spacing)
         {
-            for (float y = land.yMin; y < land.yMax; y += spacing)
+            for (float y = lands[l].yMin; y < lands[l].yMax; y += spacing)
             {
                 Vector2 p = new Vector2(x + Luck(0f, spacing), y + Luck(0f, spacing));
+                if (lands.Take(l).Any(r => r.Contains(p))) continue;
                 float patch = Mathf.PerlinNoise(p.x * 0.21f + 150f, p.y * 0.21f + 180f), lucky = Luck(0f, 1f);
                 float grows = chance(p) * look.dryGrass;
                 if (grows <= 0f || lucky > grows * Mathf.InverseLerp(0.3f, 0.52f, patch)) continue;
@@ -488,6 +492,7 @@ internal abstract partial class ArubaBuilder
         sounds.rustles.clips = LoadSounds("Rustle");
         made.SetActive(true);
         MakeClouds(made.transform);
+        if (trail != null) made.GetComponentInChildren<CloudDrift>().around = trail.player;
         return day;
     }
 

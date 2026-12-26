@@ -250,3 +250,226 @@ MonoBehaviour:
   cacti: 1
   grass: 1
   windTo: 235
+  climbRoute:
+  - {x: 160.8, y: 101.6}
+  - {x: 162.9, y: 105.6}
+  - {x: 167.1, y: 108.5}
+  - {x: 171.5, y: 111.8}
+  - {x: 164.7, y: 113}
+  - {x: 157, y: 113.9}
+  - {x: 154.1, y: 119.2}
+  - {x: 153.8, y: 125.1}
+  - {x: 155.5, y: 132.5}
+  - {x: 156.4, y: 138.1}
+  - {x: 159.4, y: 142.9}
+  - {x: 163.2, y: 147.6}
+  - {x: 162.6, y: 153.2}
+  - {x: 161.2, y: 160.6}
+  - {x: 160.9, y: 169.5}
+  - {x: 160.3, y: 178.4}
+  - {x: 159.7, y: 187.3}
+  - {x: 160.3, y: 193.2}
+  - {x: 162.1, y: 197.7}
+  - {x: 161.2, y: 202.7}
+  - {x: 163.8, y: 208.6}
+  - {x: 164.7, y: 216.9}
+  - {x: 165.3, y: 224.3}
+  - {x: 167.1, y: 233.2}
+  - {x: 168, y: 241.2}
+  - {x: 168.3, y: 250.9}
+  - {x: 169.5, y: 259.8}
+  - {x: 170.6, y: 266.6}
+  climbCurves: 1.9
+  pitches:
+  - from: 0
+    degrees: 3
+  - from: 14
+    degrees: 5
+  - from: 30
+    degrees: 9
+  - from: 42
+    degrees: 20
+  - from: 54
+    degrees: 5
+  - from: 62
+    degrees: 22
+  - from: 76
+    degrees: 4
+  - from: 84
+    degrees: 17
+  - from: 99
+    degrees: 24
+  - from: 112
+    degrees: 4
+  - from: 123
+    degrees: 21
+  - from: 138
+    degrees: 11
+  - from: 144
+    degrees: 24
+  - from: 154
+    degrees: 4
+  - from: 162
+    degrees: 19
+  - from: 176
+    degrees: 9
+  - from: 188
+    degrees: 13
+  steepness: 0.9
+  climbSteps: 0.11
+  banks: {x: 2.4, y: 4.8}
+  overTheTop: 9
+  climbStretches:
+  - name: Through the thorns
+    from: 4
+    width: 1.3
+    near: 0.5
+    far: 1.7
+    soil: 2
+    trees: 0.95
+    cacti: 0
+    rocks: 0.1
+    shrubs: 1
+    grass: 0.6
+    green: 0.8
+    shade: 0.7
+  - name: Sandy bend
+    from: 12
+    width: 2.3
+    near: 0.7
+    far: 2.8
+    soil: 1
+    trees: 0.6
+    cacti: 0.1
+    rocks: 0.15
+    shrubs: 0.9
+    grass: 0.8
+    green: 0.6
+    shade: 0.4
+  - name: Green gully
+    from: 33
+    width: 1.6
+    near: 0.6
+    far: 2.8
+    soil: 0
+    trees: 0.65
+    cacti: 0.1
+    rocks: 0.3
+    shrubs: 0.85
+    grass: 1
+    green: 0.65
+    shade: 0.28
+  - name: First open sky
+    from: 62
+    width: 1.7
+    near: 1.2
+    far: 4.5
+    soil: 1
+    trees: 0.4
+    cacti: 0.3
+    rocks: 0.45
+    shrubs: 0.6
+    grass: 1
+    green: 0.45
+    shade: 0.08
+  - name: Stony slope
+    from: 92
+    width: 1.6
+    near: 1.6
+    far: 6
+    soil: 0
+    trees: 0.25
+    cacti: 0.45
+    rocks: 0.7
+    shrubs: 0.45
+    grass: 0.9
+    green: 0.3
+    shade: 0
+  - name: Sandy shoulder
+    from: 114
+    width: 2.2
+    near: 2
+    far: 7
+    soil: 1
+    trees: 0.15
+    cacti: 0.5
+    rocks: 0.55
+    shrubs: 0.4
+    grass: 0.8
+    green: 0.2
+    shade: 0
+  - name: Dry grass hill
+    from: 129
+    width: 1.6
+    near: 2
+    far: 7.5
+    soil: 0
+    trees: 0.08
+    cacti: 0.35
+    rocks: 0.6
+    shrubs: 0.3
+    grass: 1.4
+    green: 0.12
+    shade: 0
+  - name: Orange sand
+    from: 151
+    width: 2
+    near: 2
+    far: 7
+    soil: 1
+    trees: 0.04
+    cacti: 0.55
+    rocks: 0.75
+    shrubs: 0.25
+    grass: 0.7
+    green: 0.1
+    shade: 0
+  - name: Below the top
+    from: 167
+    width: 1.7
+    near: 1.8
+    far: 6.5
+    soil: 0
+    trees: 0
+    cacti: 0.3
+    rocks: 1
+    shrubs: 0.25
+    grass: 1.1
+    green: 0.05
+    shade: 0
+  climbPockets:
+  - name: In the bend
+    at: 24
+    side: -1
+    room: 4.5
+    length: 9
+  - name: First rest
+    at: 80
+    side: 1
+    room: 7
+    length: 11
+  - name: Shoulder
+    at: 119
+    side: -1
+    room: 8
+    length: 13
+  - name: Shoulder, other side
+    at: 116
+    side: 1
+    room: 6.5
+    length: 10
+  - name: Last rest
+    at: 157
+    side: 1
+    room: 8
+    length: 12
+  openings:
+  - at: 90
+    side: 1
+  - at: 120
+    side: -1
+  - at: 157
+    side: 1
+  openingText: Better stay on the trail.
+  endText: Almost at the top...
+  scrub: 1

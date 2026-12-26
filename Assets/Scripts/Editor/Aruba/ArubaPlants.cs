@@ -18,7 +18,7 @@ internal class ArubaPlants
     internal static readonly (Kind kind, int variants)[] GapKinds = { (Kind.Gap, 1) };
 
     // Only on the spooky trail.
-    internal static readonly (Kind kind, int variants)[] SpookyKinds = { (Kind.Arch, 5), (Kind.Snag, 4), (Kind.Root, 3), (Kind.Step, 3), (Kind.Fallen, 2) };
+    internal static readonly (Kind kind, int variants)[] SpookyKinds = { (Kind.Arch, 5), (Kind.Snag, 4), (Kind.Root, 3), (Kind.Step, 3), (Kind.Fallen, 3) };
 
     private readonly System.Random random;
     private LowPoly shape;
@@ -50,7 +50,7 @@ internal class ArubaPlants
             case Kind.Step: Step(); break;
             case Kind.Gap: Gap(); break;
             case Kind.Pebbles: Pebbles(); break;
-            case Kind.Fallen: Fallen(3.2f + variant * 0.8f); break;
+            case Kind.Fallen: if (variant == 2) BrokenTree(); else Fallen(3.2f + variant * 0.8f); break;
             case Kind.Stone: shape.Blob(Vector3.up * 0.05f, new Vector3(R(0.25f, 0.45f), R(0.18f, 0.3f), R(0.22f, 0.4f)), 0, 0.16f, random, Paint.RockLight, Paint.Rock, Paint.RockDark); break;
         }
         return shape;
@@ -452,6 +452,26 @@ internal class ArubaPlants
             List<Vector3> branch = Limb(trunk[i], new Vector3(R(0.2f, 0.9f), R(0.5f, 1.3f), i % 2 == 0 ? 0.8f : -0.8f), R(0.9f, 1.5f), 0.06f, 0.012f, 4, 0.32f, 0.02f, i % 3 == 0 ? Paint.BarkGrey : Paint.BarkPale, 4);
             for (int k = 1; k < 4; k++) Limb(branch[k], new Vector3(R(-0.5f, 1f), R(0f, 1f), R(-1f, 1f)), R(0.3f, 0.6f), 0.02f, 0.005f, 3, 0.35f, 0f, Paint.BarkPale, 3);
         }
+    }
+
+    // The same tree, broken in the middle where people walk. Only a splintered piece still lies across, low enough to step over.
+    private void BrokenTree()
+    {
+        const float gap = 0.95f;
+        foreach (int side in new[] { -1, 1 })
+        {
+            float length = side < 0 ? 2.1f : 2.6f;
+            List<Vector3> trunk = Limb(new Vector3(side * gap, side < 0 ? 0.24f : 0.13f, side * 0.12f), new Vector3(side, side < 0 ? 0.13f : 0.05f, side * 0.22f), length, side < 0 ? 0.22f : 0.18f, side < 0 ? 0.17f : 0.08f, 5, 0.06f, 0f, Paint.BarkGrey, 7);
+            // Splinters at the break.
+            for (int k = 0; k < 5; k++) Limb(trunk[0] + new Vector3(0f, R(-0.1f, 0.12f), R(-0.12f, 0.12f)), new Vector3(-side, R(-0.1f, 0.35f), R(-0.3f, 0.3f)), R(0.1f, 0.26f), 0.045f, 0.004f, 1, 0f, 0f, Paint.BarkPale, 4);
+            for (int i = 1; i < 6; i++)
+            {
+                List<Vector3> branch = Limb(trunk[i], new Vector3(side * R(0.4f, 1.1f), R(0.5f, 1.3f), i % 2 == 0 ? 0.8f : -0.8f), R(0.9f, 1.5f), 0.06f, 0.012f, 4, 0.3f, 0.02f, i % 3 == 0 ? Paint.BarkGrey : Paint.BarkPale, 4);
+                for (int k = 1; k < 4; k++) Limb(branch[k], new Vector3(side * R(0f, 1f), R(0f, 1f), R(-1f, 1f)), R(0.3f, 0.6f), 0.02f, 0.005f, 3, 0.35f, 0f, Paint.BarkPale, 3);
+            }
+        }
+        Limb(new Vector3(-0.62f, 0.03f, 0.2f), new Vector3(1f, 0.02f, -0.25f), 1.25f, 0.075f, 0.05f, 3, 0.05f, 0f, Paint.BarkGrey, 6);
+        for (int k = 0; k < 7; k++) Limb(new Vector3(R(-0.8f, 0.8f), 0.025f, R(-0.5f, 0.6f)), new Vector3(R(-1f, 1f), 0.05f, R(-1f, 1f)), R(0.12f, 0.32f), 0.018f, 0.008f, 1, 0f, 0f, Paint.BarkPale, 3);
     }
 
     // What brushes past the eyes in the bushes, along its own X.

@@ -58,8 +58,8 @@ public class TrailSounds : MonoBehaviour
         if (mood != null)
         {
             // The birds are in the bed for sheltered places, and the wind in the one for open places.
-            ambience.SetExposureOverride(Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(0.2f, 0.75f, shade)), 3f);
-            ambience.masterVolume = Mathf.Lerp(aroundVolume.x, aroundVolume.y, shade);
+            ambience.SetExposureOverride(Mathf.Max(Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(0.2f, 0.75f, shade)), Mathf.Lerp(0.35f, 1f, mood.Airy * 1.2f)), 3f);
+            ambience.masterVolume = Mathf.Lerp(aroundVolume.x, aroundVolume.y, shade) * Mathf.Lerp(1f, 1.25f, mood.Airy);
         }
 
         // At night the birds sleep.

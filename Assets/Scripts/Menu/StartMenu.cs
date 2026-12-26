@@ -360,7 +360,7 @@ public class StartMenu : MonoBehaviour
 #if UNITY_EDITOR
             string chosen = UnityEditor.EditorPrefs.GetString(StartKey);
             if (chosen == Here) return null;
-            if (chosen != "") scene = chosen;
+            if (chosen != "") scene = chosen.Split(' ')[0]; // what is behind it is for TestStart
 #endif
             return !string.IsNullOrEmpty(scene) && Application.CanStreamedLevelBeLoaded(scene) ? scene : null;
         }

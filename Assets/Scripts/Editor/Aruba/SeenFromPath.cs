@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 internal class SeenFromPath : IDisposable
 {
     private const int Size = 384;           // pixels, for 90 degrees
-    private const float Square = 14f, Reach = 130f;
+    private const float Square = 14f, Reach = 330f;
 
     private class Part
     {

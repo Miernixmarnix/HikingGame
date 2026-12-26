@@ -15,6 +15,8 @@ public class TrailMood : MonoBehaviour
     // Written by the build tool: places along the trail, and how shady it is at each.
     [HideInInspector] public Vector3[] places;
     [HideInInspector] public float[] shades;
+    // How high on the climb: 0 below, 1 at the top.
+    [HideInInspector] public float[] airy;
 
     // For every section of the trail its models, and which other sections can be seen from there.
     [HideInInspector] public Transform[] sections;
@@ -23,6 +25,8 @@ public class TrailMood : MonoBehaviour
 
     // 0 in the open, 1 under the darkest trees. TrailSounds uses it too.
     public float Shade { get; private set; }
+    // How much the wind reaches the player on the climb, from 0 to 1.
+    public float Airy { get; private set; }
     // Meters from the start of the trail.
     public float Along { get; private set; }
 
@@ -47,6 +51,7 @@ public class TrailMood : MonoBehaviour
         }
         float shade = ShadeAt(player.position);
         Shade = started ? Mathf.MoveTowards(Shade, shade, Time.deltaTime / adaptSeconds) : shade;
+        Airy = airy != null && airy.Length > 0 ? Mathf.MoveTowards(Airy, airy[Mathf.Clamp(Mathf.RoundToInt(Along / placeDistance), 0, airy.Length - 1)], Time.deltaTime / adaptSeconds) : 0f;
         started = true;
         ShowSections();
     }

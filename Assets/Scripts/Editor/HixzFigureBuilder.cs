@@ -20,13 +20,13 @@ internal static class HixzFigureBuilder
     // Height, and half the width and half the depth there.
     private static readonly float[,] Body =
     {
-        { 320, 16, 12 }, { 360, 34, 26 }, { 385, 50, 36 }, { 400, 62, 41 }, { 415, 72, 45 }, { 430, 72.5f, 48 }, { 450, 75, 50 }, { 480, 79.5f, 50.5f }, { 510, 81.5f, 50 }, { 545, 81.5f, 50 },
+        { 320, 16, 12 }, { 360, 34, 26 }, { 385, 50, 36 }, { 400, 62, 38 }, { 415, 72, 40 }, { 430, 72.5f, 42 }, { 450, 75, 44 }, { 480, 79.5f, 46.5f }, { 510, 81.5f, 48.5f }, { 545, 81.5f, 50 },
         { 580, 82.5f, 51 }, { 611, 86, 53 }, { 640, 93.5f, 57 }, { 670, 102, 60 }, { 700, 111, 61 }, { 730, 115, 59 }, { 752, 112, 54 }, { 768, 100, 49 },
         { 782, 80, 45 }, { 794, 62, 42 }, { 806, 51, 40 }, { 820, 45, 39 }, { 840, 41, 38 }, { 865, 39, 38 }, { 890, 38, 38 },
     };
     // Along the limb from the shoulder or the hip, and half the thickness there.
-    private static readonly float[,] Arm = { { 0, 33 }, { 60, 32 }, { 120, 30.5f }, { 185, 30 }, { 240, 26 }, { 300, 23 }, { 345, 21.5f }, { 380, 23 }, { 415, 21 } };
-    private static readonly float[,] Leg = { { 0, 36 }, { 30, 39.5f }, { 55, 40.5f }, { 85, 38 }, { 120, 36 }, { 160, 35.5f }, { 230, 35 }, { 300, 33.5f }, { 350, 32.5f }, { 402, 31 } };
+    private static readonly float[,] Arm = { { 0, 32 }, { 60, 31 }, { 120, 30 }, { 185, 29.5f }, { 240, 26.3f }, { 300, 24.3f }, { 340, 24.5f }, { 375, 29.5f }, { 405, 29 } };
+    private static readonly float[,] Leg = { { 0, 35 }, { 30, 38.5f }, { 55, 39.5f }, { 85, 37 }, { 120, 35.3f }, { 160, 34.8f }, { 230, 34 }, { 300, 32.5f }, { 350, 31.7f }, { 402, 30.5f } };
 
     private struct Curl { public Vector3 at; public float size; }
     private static readonly Vector3 HeadMiddle = new Vector3(0f, 922f, 2f), Skull = new Vector3(60f, 64f, 62f);
@@ -188,7 +188,7 @@ internal static class HixzFigureBuilder
         curls.Clear();
         System.Random luck = new System.Random(5);
         float R(float from, float to) => Mathf.Lerp(from, to, (float)luck.NextDouble());
-        const int count = 92;
+        const int count = 150;
         for (int i = 0; i < count; i++)
         {
             float up = 1f - 2f * (i + 0.5f) / count, around = i * 2.39996f;
@@ -198,14 +198,14 @@ internal static class HixzFigureBuilder
             // His face: an oval below the curls on his forehead.
             float faceSide = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg / 50f, faceUp = (way.y + 0.42f) / 0.66f;
             if (way.z > 0f && faceSide * faceSide + faceUp * faceUp < 1f) continue;
-            float size = R(14.5f, 20f);
-            curls.Add(new Curl { at = HeadMiddle + Vector3.Scale(way, new Vector3(80f, 79f, 78f) - Vector3.one * (size - R(-2f, 2f))), size = size });
+            float size = R(9f, 15f);
+            curls.Add(new Curl { at = HeadMiddle + Vector3.Scale(way, new Vector3(76.5f, 76f, 75f) - Vector3.one * (size - R(-3f, 2f))), size = size });
         }
         // The bumps that stand out most in the logo.
         for (int side = -1; side <= 1; side += 2)
         {
-            curls.Add(new Curl { at = HeadMiddle + new Vector3(side * 38f, 55f, 0f), size = 15f });
-            curls.Add(new Curl { at = HeadMiddle + new Vector3(side * 54f, -50f, 0f), size = 16f });
+            curls.Add(new Curl { at = HeadMiddle + new Vector3(side * 38f, 55f, 0f), size = 13f });
+            curls.Add(new Curl { at = HeadMiddle + new Vector3(side * 54f, -50f, 0f), size = 14f });
         }
     }
 
@@ -249,10 +249,10 @@ internal static class HixzFigureBuilder
     private static float ArmShape(Vector3 p, int i)
     {
         Vector3 off = p - Root(false, i), way = Way(false, i);
-        float s = Mathf.Clamp(Vector3.Dot(off, way), 0f, UpperArm + Forearm + Hand - 21f);
+        float s = Mathf.Clamp(Vector3.Dot(off, way), 0f, UpperArm + Forearm + Hand - 30f);
         off -= way * s;
         // The hand is a little flat, like a mitten.
-        float flat = Mathf.Lerp(1f, 1.22f, Mathf.InverseLerp(UpperArm + Forearm - 5f, UpperArm + Forearm + 40f, s));
+        float flat = Mathf.Lerp(1f, 1.4f, Mathf.InverseLerp(UpperArm + Forearm - 5f, UpperArm + Forearm + 40f, s));
         Vector3 thin = new Vector3(-way.y, way.x, 0f);
         off += thin * (Vector3.Dot(off, thin) * (flat - 1f));
         return (off.magnitude - Table(Arm, s, 1)) / Mathf.Sqrt(flat);
@@ -262,11 +262,14 @@ internal static class HixzFigureBuilder
     {
         Vector3 off = p - Root(true, i), way = Way(true, i);
         float s = Mathf.Clamp(Vector3.Dot(off, way), 0f, Thigh + Shin);
-        float leg = (off - way * s).magnitude - Table(Leg, s, 1);
+        // The thighs are a little deeper than wide, so the belly goes over into them without a step.
+        Vector3 round = off - way * s;
+        round.z /= Mathf.Lerp(1.14f, 1f, Mathf.InverseLerp(40f, 210f, s));
+        float leg = round.magnitude - Table(Leg, s, 1);
         // The foot is round like a sock, and flat below.
         Vector3 ankle = Root(true, i) + way * (Thigh + Shin), foot = p - ankle;
-        float t = Mathf.Clamp01((foot.z + 9f) / 62f);
-        float sock = (foot - new Vector3(0f, Mathf.Lerp(-1f, -7f, t), Mathf.Lerp(-9f, 53f, t))).magnitude - Mathf.Lerp(31f, 26f, t);
+        float t = Mathf.Clamp01((foot.z + 9f) / 76f);
+        float sock = (foot - new Vector3(0f, Mathf.Lerp(-1f, -7f, t), Mathf.Lerp(-9f, 67f, t))).magnitude - Mathf.Lerp(31f, 26f, t);
         float shape = Melt(leg, sock, 16f);
         return -Melt(-shape, foot.y + Ankle, 8f);
     }
@@ -283,15 +286,19 @@ internal static class HixzFigureBuilder
     {
         float d = 1e6f;
         if ((p - HeadMiddle).sqrMagnitude > 130f * 130f) return (p - HeadMiddle).magnitude - 80f;
-        foreach (Curl curl in curls) d = Melt(d, (p - curl.at).magnitude - curl.size, 4f);
+        // One soft mass, with small curls that only just come out of it.
+        Vector3 off = p - HeadMiddle - new Vector3(0f, 4f, -9f), a = new Vector3(off.x / 72f, off.y / 69f, off.z / 66f);
+        float r = Mathf.Max(a.magnitude, 0.01f);
+        d = r * (r - 1f) / new Vector3(a.x / 72f, a.y / 69f, a.z / 66f).magnitude;
+        foreach (Curl curl in curls) d = Melt(d, (p - curl.at).magnitude - curl.size, 15f);
         return d;
     }
 
     private static float Shape(Vector3 p)
     {
         float legs = Mathf.Min(LegShape(p, 0), LegShape(p, 1));
-        float d = Melt(Trunk(p), legs, 44f);
-        d = Melt(d, Mathf.Min(ArmShape(p, 0), ArmShape(p, 1)), 24f);
+        float d = Melt(Trunk(p), legs, 46f);
+        d = Melt(d, Mathf.Min(ArmShape(p, 0), ArmShape(p, 1)), 32f);
         if (p.y < 800f) return d;
         return Melt(d, Melt(HeadShape(p), HairShape(p), 6f), 12f);
     }
@@ -405,7 +412,7 @@ internal static class HixzFigureBuilder
         }
         for (int part = 0; part < far.Length; part++)
         {
-            float round = part >= 5 ? 5f : part >= 3 ? 13f : 11f, weight = Mathf.Exp(-(far[part] - nearest) / round);
+            float round = part >= 5 ? 5f : part >= 3 ? 24f : 19f, weight = Mathf.Exp(-(far[part] - nearest) / round);
             if (weight < 0.02f) continue;
             if (part == 0)
             {

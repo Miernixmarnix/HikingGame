@@ -38,6 +38,7 @@ public class MenuStage : MonoBehaviour
     public float gapToText = 80f;
 
     [Header("Hiker")]
+    [Tooltip("As long as the first color of the menu is chosen (see Assets/Resources/Player Body); another one replaces it.")]
     public Color hikerColor = new Color(0.02f, 0.022f, 0.026f);
     public MenuHiker hiker;
 
@@ -68,9 +69,13 @@ public class MenuStage : MonoBehaviour
         look.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         Zoom = 0f;
         hiker.Begin(cam);
-        hiker.SetColor(hikerColor);
+        Paint();
         Film();
     }
+
+    private void OnEnable() => PlayerSettings.ColorChanged += Paint;
+    private void OnDisable() => PlayerSettings.ColorChanged -= Paint;
+    private void Paint() => hiker.SetColor(PlayerSettings.IsFirst ? hikerColor : PlayerSettings.Chosen.color);
 
     public void End()
     {

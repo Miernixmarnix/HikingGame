@@ -7,7 +7,6 @@ using UnityEngine.UI;
 public class PauseHiker : MonoBehaviour
 {
     [Header("Look")]
-    public Color color = Color.white;
     [Tooltip("How high he is. The screen is 1080 high.")]
     [Range(150f, 800f)] public float size = 440f;
     [Tooltip("From his middle to the right side of the screen. On a narrow screen he moves over, away from the text.")]
@@ -42,10 +41,19 @@ public class PauseHiker : MonoBehaviour
     {
         place = Hidden;
         rising = 0f;
-        foreach (Image part in parts) part.color = color;
+        Paint();
+        PlayerSettings.ColorChanged += Paint;
         hiker.Begin(null);
         hiker.Pointing = true;
         Show();
+    }
+
+    private void OnDisable() => PlayerSettings.ColorChanged -= Paint;
+
+    // The same color as the player.
+    private void Paint()
+    {
+        foreach (Image part in parts) part.color = PlayerSettings.Chosen.color;
     }
 
     private void LateUpdate()

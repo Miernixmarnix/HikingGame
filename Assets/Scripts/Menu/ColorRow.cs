@@ -4,12 +4,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// "Player color" with a row of round dots, below the lines of the start menu and the Escape menu. A click gives the player in
-// the game that color; the hiker in the menus always stays as he is. The dots come from the list in Assets/Resources/Player Body. The menus make it when they open, so it
+// "Color" with a row of round dots, below the lines of the start menu and the Escape menu. A click gives the player in
+// the game and the hiker in the menus that color. The dots come from the list in Assets/Resources/Player Body. The menus make it when they open, so it
 // isn't in the scenes. With the keyboard: right arrow to come here, left and right to choose, and Enter.
 public class ColorRow : MonoBehaviour
 {
-    private const float Dot = 26f, Step = 50f, Touch = 46f, LabelWide = 198f;
+    private const float Dot = 26f, Step = 50f, Touch = 46f, LabelWide = 96f;
     private const int LabelSize = 26;
 
     private readonly List<Dots> dots = new List<Dots>();
@@ -49,7 +49,7 @@ public class ColorRow : MonoBehaviour
         label.font = like.font;
         label.fontSize = LabelSize;
         label.color = Color.white;
-        label.text = "Player color";
+        label.text = "Color";
         label.alignment = TextAnchor.MiddleLeft;
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;

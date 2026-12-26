@@ -14,8 +14,9 @@ public class HixzFigure : PlayerFigure
     public static readonly float[] LegBones = { -40f, -15f, 10f, 35f, 60f, 105f, 147f, 174.5f, 202f, 229.5f, 257f, 320f, 376f, 390f, 404f };
     private const float ArmRootEnd = 58f, ArmRootBegin = -30f, LegRootEnd = 60f, LegRootBegin = -40f;
     private const float ElbowArc = 33f, KneeArc = 55f, WristArc = 20f, AnkleArc = 14f;
-    private const float ShoulderLift = 48f, ShoulderDrop = 13f;     // how far a shoulder comes up along with a raised arm, and down with a hanging one
-    private const float LiftFrom = -58f, LiftUntil = 113f, ElbowPoint = 25f;
+    private const float ShoulderLift = 54f, ShoulderDrop = 14.5f;     // how far a shoulder comes up along with a raised arm, and down with a hanging one
+    private const float HangIn = 14f, HangDown = 9f;
+    private const float LiftFrom = -52f, LiftUntil = 125f, ElbowPoint = 27f;
 
     // How the limbs point in the skin as it was made.
     public static Vector3 ArmRest(int i) => new Vector3(i == 0 ? -0.82f : 0.82f, -0.57f, 0f).normalized;
@@ -79,8 +80,11 @@ public class HixzFigure : PlayerFigure
             Vector3 upper = (elbow - shoulder).normalized;
             // A shoulder comes up when the arm is raised.
             float raised = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.15f, 0.35f, Vector3.Dot(upper, chestTurn * Vector3.up)));
+            // A hanging arm lets it slope softly from the neck.
+            float hangs = BeingMade ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.83f, 0.98f, Vector3.Dot(upper, chestTurn * Vector3.down)));
+            Vector3 lift = BeingMade ? Vector3.zero : chestTurn * new Vector3((i == 0 ? 1f : -1f) * HangIn * hangs, raised * (ShoulderLift + ShoulderDrop) - ShoulderDrop - HangDown * hangs, 0f) * Unit;
             Limb(false, i, ArmBones, shoulder, elbow, wrist, Turn(hands[i]) * Vector3.down, chestTurn, ArmRest(i),
-                ArmRootBegin, ArmRootEnd, size.upperArm / Unit, size.forearm / Unit, ElbowArc, WristArc, chestTurn * Vector3.up * ((BeingMade ? 0f : raised * (ShoulderLift + ShoulderDrop) - ShoulderDrop) * Unit), null);
+                ArmRootBegin, ArmRootEnd, size.upperArm / Unit, size.forearm / Unit, ElbowArc, WristArc, lift, null);
             Limb(true, i, LegBones, At(thighs[i]), At(shins[i]), At(feet[i]), Vector3.down, hipTurn, LegRest(i),
                 LegRootBegin, LegRootEnd, size.thigh / Unit, size.shin / Unit, KneeArc, AnkleArc, Vector3.zero, Turn(feet[i]));
         }
@@ -158,13 +162,13 @@ public class HixzFigure : PlayerFigure
     // ---- The pose of the logo ----
 
     // The joints of the logo in units from the middle between the hips, x as in the picture, z towards us.
-    private static readonly Vector3 OutAnkle = new Vector3(-140.5f, 38.8f, 0f), StraightAnkle = new Vector3(70f, 35.8f, 0f);
-    private static readonly Vector3 HipElbow = new Vector3(-226f, 589f, -15f), HipWrist = new Vector3(-93f, 521f, 32f), HipHand = new Vector3(-17f, 515f, 60f);
-    private static readonly Vector3 BrowElbow = new Vector3(236f, 827f, 95f), BrowWrist = new Vector3(133f, 924f, 95f), BrowHand = new Vector3(46f, 966f, 86f);
-    public const float LogoHeadTilt = 5f, LogoHeadShift = 5f;
+    private static readonly Vector3 OutAnkle = new Vector3(-141.2f, 38.8f, 0f), StraightAnkle = new Vector3(70.7f, 36.5f, 0f);
+    private static readonly Vector3 HipElbow = new Vector3(-226f, 589f, -15f), HipWrist = new Vector3(-96.7f, 521f, 32f), HipHand = new Vector3(-17f, 518f, 60f);
+    private static readonly Vector3 BrowElbow = new Vector3(237.5f, 827f, 95f), BrowWrist = new Vector3(133.7f, 924f, 95f), BrowHand = new Vector3(40f, 960f, 86f);
+    public const float LogoHeadTilt = 3.9f, LogoHeadShift = 5f;
     // How far the knee of the leg to the side points outward, and how each foot is turned: out, and over on its side.
-    private const float KneeOut = 0.1f;
-    public static readonly Vector2 OutFoot = new Vector2(17f, 27f), StraightFoot = new Vector2(0f, 0f);
+    private const float KneeOut = 0.14f;
+    public static readonly Vector2 OutFoot = new Vector2(11f, 31f), StraightFoot = new Vector2(-2f, 0f);
 
     // How the logo stands: from his ankles and from his shoulders, in meters, as seen from his hips on the ground. 'raised' is the arm
     // above his eyes: 1 = the right one, as the player sees his own shadow, and 0 = the left one, for who stands in front of him.
@@ -181,14 +185,7 @@ public class HixzFigure : PlayerFigure
     // Stands exactly like the logo, with his feet at zero.
     public void StandLikeLogo(int raised)
     {
-        PoseLikeLogo(raised, 0f, 0f);
-        Follow(true, true);
-    }
-
-    // The same without moving the skin yet. 'up' = meters above the ground, 'crouch' = meters that he sinks into his knees.
-    public void PoseLikeLogo(int raised, float up, float crouch)
-    {
-        hips.SetLocalPositionAndRotation(Vector3.up * (size.hipHigh + up - crouch), Quaternion.identity);
+        hips.SetLocalPositionAndRotation(Vector3.up * size.hipHigh, Quaternion.identity);
         chest.localRotation = hair.localRotation = Quaternion.identity;
         chest.localScale = Vector3.one;
         head.localRotation = Quaternion.Euler(0f, 0f, raised == 1 ? LogoHeadTilt : -LogoHeadTilt);
@@ -197,15 +194,15 @@ public class HixzFigure : PlayerFigure
         {
             bool isHip = side != raised;
             Logo(raised, isHip, out Vector3 elbow, out Vector3 wrist, out Vector3 hand);
-            Vector3 moved = Vector3.up * (up - crouch);
-            Point(arms[side], transform.TransformPoint(elbow + moved));
-            Point(forearms[side], transform.TransformPoint(wrist + moved));
-            Point(hands[side], transform.TransformPoint(hand + moved));
-            Vector3 ankle = transform.TransformPoint(LogoAnkle(raised, isHip) + Vector3.up * up);
+            Point(arms[side], transform.TransformPoint(elbow));
+            Point(forearms[side], transform.TransformPoint(wrist));
+            Point(hands[side], transform.TransformPoint(hand));
+            Vector3 ankle = transform.TransformPoint(LogoAnkle(raised, isHip));
             Bend(thighs[side], shins[side], size.thigh * transform.lossyScale.x, size.shin * transform.lossyScale.x, ankle, transform.forward + transform.right * (isHip ? KneeOut * (side * 2 - 1) : 0f), transform.forward);
             Vector2 foot = isHip ? OutFoot : StraightFoot;
             feet[side].rotation = transform.rotation * Quaternion.Euler(0f, foot.x * (side * 2 - 1), foot.y * (side * 2 - 1));
         }
+        Follow(true, true);
     }
 
     private void Point(Transform bone, Vector3 to) => bone.rotation = PointDown(to - bone.position, transform.forward);

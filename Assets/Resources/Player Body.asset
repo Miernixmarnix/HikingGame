@@ -18,12 +18,12 @@ MonoBehaviour:
   hixzFigure: {fileID: 3850193702128860250, guid: f880f448c6c1e414c9bc1b1b2f142dbb, type: 3}
   lowPolyHiker: {fileID: 2343373180655077420, guid: 2c1bc23ca86feb548ba98eb874e48478, type: 3}
   colors:
-  - name: White
-    color: {r: 1, g: 1, b: 1, a: 1}
-    edge: 0.05
   - name: Black
     color: {r: 0.0627451, g: 0.07058824, b: 0.078431375, a: 1}
     edge: 0.2
+  - name: White
+    color: {r: 1, g: 1, b: 1, a: 1}
+    edge: 0.05
   - name: Dark blue
     color: {r: 0.105882354, g: 0.18431373, b: 0.35686275, a: 1}
     edge: 0.15

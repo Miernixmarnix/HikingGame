@@ -102,7 +102,7 @@ Shader "Trailhead/Figure"
 
                 // In full light he would look flat, so his round shape keeps a soft shade of its own.
                 half facing = saturate(dot(normal, toEye)), aside = dot(normal, sun.direction) * 0.5 + 0.5;
-                light *= (0.88 + 0.12 * aside) * (0.90 + 0.10 * facing) * (0.95 + 0.05 * normal.y);
+                light *= (0.84 + 0.16 * aside) * (0.90 + 0.10 * facing) * (0.95 + 0.05 * normal.y);
 
                 half3 color = _BaseColor.rgb * light;
                 half edge = pow(1 - facing, 4);

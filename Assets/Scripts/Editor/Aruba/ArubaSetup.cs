@@ -72,6 +72,8 @@ public static class ArubaSetup
     {
         private readonly ArubaLayout plan;
         private readonly ArubaGround ground;
+        private static readonly string[] Gear = { "Backpack_A", "WalkingStick_A", "PocketKnife_A" };
+        private readonly Dictionary<string, (Vector3, Quaternion)> gear = new Dictionary<string, (Vector3, Quaternion)>(); // where it was on the jeep
 
         internal Builder(ArubaLayout plan)
         {
@@ -100,6 +102,12 @@ public static class ArubaSetup
             StartFile(ModelPath);
 
             GameObject old = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(o => o.name == RootName);
+            Transform oldJeep = old != null ? old.transform.Find("Blue Jeep") : null;
+            if (oldJeep != null)
+            {
+                foreach (GameObject one in SceneManager.GetActiveScene().GetRootGameObjects().Where(o => Gear.Contains(o.name)))
+                    gear[one.name] = (oldJeep.InverseTransformPoint(one.transform.position), Quaternion.Inverse(oldJeep.rotation) * one.transform.rotation);
+            }
             if (old != null) Object.DestroyImmediate(old);
             root = new GameObject(RootName).transform;
 
@@ -115,7 +123,10 @@ public static class ArubaSetup
             BuildWalls(ArubaGround.Land, ground.Limit);
             MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
             MakeWalkable(ArubaGround.Land, ground.Limit);
-            MakeDay(null);
+            MakeAnimals(MakeDay(null));
+            FindLandings(p => ground.FromRoads(p) > 1.2f && ArubaGround.DistanceToArea(plan.lot, p) < -1.3f && (p - plan.jeep).magnitude > 4.5f && (p - plan.start).magnitude > 6f);
+            MakeFlock(new Vector2(8.5f, -6.3f), 4);
+            MakeLizards(new[] { new Vector2(17.5f, -4.6f), new Vector2(-6f, 10f), new Vector2(28f, -3f) }, p => ground.Limit(p) < -0.3f && ground.FromRoads(p) > 0.4f);
 
             Transform player = Object.FindAnyObjectByType<PlayerMovement>().transform;
             Vector2 look = plan.startLooksAt - plan.start;
@@ -230,6 +241,8 @@ public static class ArubaSetup
                 foreach (int end in new[] { 0, line.Length - 1 }) curbs.Quad(left[end], right[end], right[end] + down, left[end] + down, (left[line.Length / 2] + right[line.Length / 2]) * 0.5f, Paint.OrangeWorn);
             }
             GameObject painted = Show(curbs, "Orange Curbs", root, true);
+            // So low that its shadow is only a row of teeth along the edge.
+            painted.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             painted.layer = LayerMask.NameToLayer("Ground");
             painted.AddComponent<SurfaceType>().surface = SurfaceType.Surface.Rock;
         }
@@ -242,6 +255,13 @@ public static class ArubaSetup
             GameObject jeep = ArubaJeep.Make(file, root, world);
             jeep.transform.SetPositionAndRotation(Vector3.LerpUnclamped(back, front, -ArubaJeep.RearAxle / (ArubaJeep.FrontAxle - ArubaJeep.RearAxle)) + Vector3.down * 0.02f, Quaternion.LookRotation(front - back));
             Physics.SyncTransforms();
+            ArubaJeep.PlaceGear(jeep.transform, gear, p => Drop(p));
+
+            Objectives objectives = Object.FindAnyObjectByType<Objectives>(FindObjectsInactive.Include);
+            if (objectives.list.Count > 0) return;
+            objectives.list.Add(new Objectives.Objective { id = "find-backpack", text = "Find your backpack", goal = Objectives.Goal.HasBackpack });
+            objectives.list.Add(new Objectives.Objective { id = "pick-up-knife", text = "Pick up your knife", goal = Objectives.Goal.CarriesItem, item = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Gear/PocketKnife_A.prefab").GetComponent<ThrowableItem>() });
+            EditorUtility.SetDirty(objectives);
         }
 
         // Tries per square meter. The chance gets the place and how far it is from the lot, the trail and the roads.

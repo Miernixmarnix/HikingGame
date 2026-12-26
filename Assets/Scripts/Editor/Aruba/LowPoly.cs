@@ -98,6 +98,30 @@ internal class LowPoly
         uvs.AddRange(other.uvs);
     }
 
+    // Only what has one of these colors, up to a height.
+    internal LowPoly Only(Paint[] paints, float below)
+    {
+        LowPoly part = new LowPoly();
+        HashSet<Vector2> wanted = new HashSet<Vector2>();
+        foreach (Paint paint in paints) wanted.Add(Color(paint));
+        for (int i = 0; i < corners.Count; i += 3)
+        {
+            if (!wanted.Contains(uvs[i]) || Mathf.Min(corners[i].y, corners[i + 1].y, corners[i + 2].y) > below) continue;
+            for (int k = 0; k < 3; k++) { part.corners.Add(corners[i + k]); part.uvs.Add(uvs[i + k]); }
+        }
+        return part;
+    }
+
+    internal void AddMirrored(LowPoly other)
+    {
+        for (int i = 0; i < other.corners.Count; i++)
+        {
+            int k = i % 3 == 0 ? i : i % 3 == 1 ? i + 1 : i - 1; // the other way around, or it would be inside out
+            corners.Add(Vector3.Scale(other.corners[k], new Vector3(-1f, 1f, 1f)));
+            uvs.Add(other.uvs[k]);
+        }
+    }
+
     // ---- Shapes ----
 
     internal void Box(Vector3 middle, Vector3 size, Paint paint, Quaternion? turn = null, Paint? top = null)

@@ -488,7 +488,7 @@ internal class ArubaPlants
             for (int k = 0; k < corners; k++)
             {
                 Vector3 way = Quaternion.Euler(0f, turn, 0f) * Vector3.Scale(Around((k + R(-0.25f, 0.25f)) * 360f / corners), new Vector3(1f, 1f, stretch));
-                low[k] = at + way * size * 1.12f + Vector3.down * 0.03f;
+                low[k] = at + way * size * 1.12f + Vector3.down * 0.1f;
                 top[k] = at + lean * 0.5f + way * size * R(0.45f, 0.72f) + Vector3.up * high * R(0.6f, 1.1f);
             }
             Vector3 middle = at + Vector3.up * high * 0.3f;

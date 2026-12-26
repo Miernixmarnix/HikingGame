@@ -13,7 +13,7 @@ using Paint = ArubaLayout.Paint;
 
 // What the parking lot and the trail behind it are built with: the models, the plants, the moving grass and the
 // invisible walls. ArubaSetup and ArubaTrailSetup decide what stands where.
-internal abstract class ArubaBuilder
+internal abstract partial class ArubaBuilder
 {
     protected struct Placed
     {
@@ -27,7 +27,8 @@ internal abstract class ArubaBuilder
     protected readonly List<Mesh> meshes = new List<Mesh>();
     protected readonly List<Placed> plants = new List<Placed>();
     protected readonly Dictionary<Kind, (int first, int count)> kinds = new Dictionary<Kind, (int, int)>();
-    protected Material world, trees, small, soil;
+    protected Material world, trees, small, stiff, soil;
+    protected readonly Dictionary<int, Mesh> woods = new Dictionary<int, Mesh>(); // the bark and the cactus skin, for the marks of the knife
     protected readonly List<(Vector2 at, float room)> keepFree = new List<(Vector2, float)>(); // nothing grows here
     protected PlantField file;
     protected Transform root, groundParts;
@@ -61,7 +62,10 @@ internal abstract class ArubaBuilder
         // The trees of Aruba are half as tall as those in the forest, and still move as far.
         trees.SetFloat("_LowTree", 1f);
         trees.EnableKeyword("_LOW_TREE");
-        foreach (Material material in new[] { trees, small })
+        stiff = MakeMaterial("M_ArubaCactus", "M_TrailheadTrees", picture);
+        stiff.SetFloat("_Stiff", 1f);
+        stiff.EnableKeyword("_STIFF");
+        foreach (Material material in new[] { trees, small, stiff })
         {
             material.SetFloat("_Merged", 1f);
             material.EnableKeyword("_MERGED");
@@ -143,7 +147,12 @@ internal abstract class ArubaBuilder
         foreach ((Kind kind, int variants) in wanted)
         {
             kinds[kind] = (meshes.Count, variants);
-            for (int i = 0; i < variants; i++) meshes.Add(Keep(maker.Make(kind, i), $"{kind} {i + 1}"));
+            for (int i = 0; i < variants; i++)
+            {
+                LowPoly shape = maker.Make(kind, i);
+                if (HasWood(kind)) woods[meshes.Count] = Keep(shape.Only(Wood, 3f), $"{kind} {i + 1} Wood");
+                meshes.Add(Keep(shape, $"{kind} {i + 1}"));
+            }
         }
     }
 
@@ -204,6 +213,12 @@ internal abstract class ArubaBuilder
         foreach ((float forward, float aside, float size) in new[] { (0.7f, 2f, 1f), (0.6f, -2f, 0.95f), (1.6f, 2.6f, 1.1f), (1.7f, -2.7f, 1.1f) }) Place(Kind.Shrub, At(forward, aside), size, -1f, random.Next(1, 4), true);
     }
 
+    private static readonly Paint[] Wood = { Paint.Bark, Paint.BarkGrey, Paint.BarkDark, Paint.BarkPale, Paint.CactusLight, Paint.Cactus, Paint.CactusDark, Paint.PadLight, Paint.Pad, Paint.PadDark, Paint.PadYellow };
+
+    // What the knife can cut.
+    private static bool HasWood(Kind kind) => kind <= Kind.Bare || kind == Kind.RoundBush || IsStiff(kind) || kind == Kind.Arch;
+    private static bool IsStiff(Kind kind) => kind == Kind.Column || kind == Kind.PricklyPear || kind == Kind.Snag || kind == Kind.Bare;
+
     protected static bool Sways(Kind kind) => kind <= Kind.RoundBush && kind != Kind.Bare || kind == Kind.Arch || kind == Kind.Gap;
 
     protected void ShowPlants()
@@ -217,16 +232,40 @@ internal abstract class ArubaBuilder
             Vector3 at = Drop(plant.at);
             bool isTree = plant.kind == Kind.Kwihi || plant.kind == Kind.Divi || plant.kind == Kind.Leafy || plant.kind == Kind.RoundBush || plant.kind == Kind.Arch || plant.kind == Kind.Gap;
             Quaternion turn = Quaternion.Euler(0f, plant.turn, 0f);
-            PlantField.Look moves = !Sways(plant.kind) || plant.fromWalking >= (isTree ? TreesSwayWithin : ShrubsSwayWithin) ? PlantField.Look.Still : isTree ? PlantField.Look.Tree : PlantField.Look.Shrub;
+            bool solidHere = CanBeTouched(plant);
+            PlantField.Look moves = solidHere && IsStiff(plant.kind) ? PlantField.Look.Stiff : !Sways(plant.kind) || plant.fromWalking >= (isTree ? TreesSwayWithin : ShrubsSwayWithin) ? PlantField.Look.Still : isTree ? PlantField.Look.Tree : PlantField.Look.Shrub;
             (int x, int y) = PieceOf(plant);
             if (!pieces.TryGetValue((x, y, (int)moves), out var piece)) pieces[(x, y, (int)moves)] = piece = new List<PlantField.Plant>();
             piece.Add(new PlantField.Plant { mesh = plant.mesh, position = at, rotation = turn, size = plant.size });
-            if (CanBeTouched(plant)) MakeSolid(plant, at, turn, solid);
+            if (solidHere) MakeSolid(plant, at, turn, solid);
         }
 
+        MeasureTops();
         file.meshes = meshes.ToArray();
         file.pieces = pieces.OrderBy(p => p.Key.Item1).ThenBy(p => p.Key.Item2).ThenBy(p => p.Key.Item3).Select(p => new PlantField.Piece { look = (PlantField.Look)p.Key.Item3, plants = p.Value.ToArray() }).ToArray();
         DrawPlants(root, -1);
+    }
+
+    // For the birds: the highest leaf in every square meter, and the ones around it.
+    private void MeasureTops()
+    {
+        Rect land = Rect.MinMaxRect(plants.Min(p => p.at.x) - 5f, plants.Min(p => p.at.y) - 5f, plants.Max(p => p.at.x) + 5f, plants.Max(p => p.at.y) + 5f);
+        int columns = Mathf.CeilToInt(land.width), rows = Mathf.CeilToInt(land.height);
+        float[] tops = Enumerable.Repeat(-100f, columns * rows).ToArray();
+        Vector3[][] shapes = meshes.Select(m => m.vertices).ToArray();
+        foreach (Placed plant in plants)
+        {
+            Matrix4x4 stands = Matrix4x4.TRS(Drop(plant.at), Quaternion.Euler(0f, plant.turn, 0f), Vector3.one * plant.size);
+            foreach (Vector3 corner in shapes[plant.mesh])
+            {
+                Vector3 p = stands.MultiplyPoint3x4(corner);
+                int x = Mathf.FloorToInt(p.x - land.xMin), y = Mathf.FloorToInt(p.z - land.yMin);
+                if (x >= 0 && y >= 0 && x < columns && y < rows) tops[y * columns + x] = Mathf.Max(tops[y * columns + x], p.y);
+            }
+        }
+        file.land = land;
+        file.columns = columns;
+        file.tops = tops;
     }
 
     // Piece -1 is all of them.
@@ -238,11 +277,12 @@ internal abstract class ArubaBuilder
         drawn.material = world;
         drawn.trees = trees;
         drawn.shrubs = small;
+        drawn.stiff = stiff;
         drawn.only = piece;
         drawn.Build();
     }
 
-    protected static void MakeSolid(Placed plant, Vector3 at, Quaternion turn, Transform parent)
+    protected void MakeSolid(Placed plant, Vector3 at, Quaternion turn, Transform parent)
     {
         float radius, height;
         switch (plant.kind)
@@ -267,6 +307,17 @@ internal abstract class ArubaBuilder
         capsule.radius = radius;
         capsule.height = height;
         capsule.center = Vector3.up * (height * 0.5f - 0.2f);
+        if (plant.kind == Kind.Boulder) body.AddComponent<SurfaceType>().surface = SurfaceType.Surface.Rock;
+        if (!woods.TryGetValue(plant.mesh, out Mesh wood)) return;
+        Choppable cut = body.AddComponent<Choppable>();
+        cut.isTree = true;
+        cut.woodModel = wood;
+        cut.stretch = 2.2f;
+        if (IsStiff(plant.kind)) return;
+        ArubaLayout look = Look();
+        cut.leafColor = look.colors[(int)(plant.kind == Kind.Divi ? Paint.Divi : plant.kind == Kind.Leafy || plant.kind == Kind.RoundBush ? Paint.Leaf : Paint.Kwihi)];
+        cut.crownHeight = 1.9f;
+        cut.crownRadius = 1.3f;
     }
 
     // ---- Grass ----

@@ -283,7 +283,7 @@ internal class ArubaGround
         float verge = Mathf.SmoothStep(1f, 0f, (road - plan.gravelWidth * 0.6f) / 1.2f);
         sand = Color.Lerp(sand, C(Paint.Gravel), Mathf.Max(verge * 0.8f, 0.55f * Mathf.SmoothStep(0f, 1f, (Patch(3.7f, 23f) - 0.6f) / 0.3f)));
         float track = FromTracks(p), pressed = Mathf.SmoothStep(1f, 0f, (track - 0.12f) / 0.1f);
-        corner.sand = sand * Mathf.Lerp(1f, 0.8f, pressed);
+        corner.sand = sand * Mathf.Lerp(1f, 0.87f, pressed);
         float packed = Mathf.SmoothStep(0f, 1f, -trailEdge / 0.6f);
         corner.loose = Mathf.Clamp01((Mathf.Lerp(0.34f, 0.2f, packed) + 0.42f * (Patch(2.7f, 31f) - 0.4f) + 0.42f * verge) * (1f - pressed));
         return corner;

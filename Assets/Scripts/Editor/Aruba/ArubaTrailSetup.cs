@@ -113,7 +113,7 @@ public static class ArubaTrailSetup
             BuildWalls(ground.land, ground.Limit);
             MakePassage(EntranceName, ground.path[0] + ground.Inward * 0.5f, ground.Inward, "ArubaStartScene", "Bushes To The Trail");
             MakeWalkable(ground.land, ground.Limit);
-            MakeMood();
+            PlaceAnimals(MakeMood());
             SortIntoSections();
 
             Transform player = Object.FindAnyObjectByType<PlayerMovement>().transform;
@@ -176,6 +176,29 @@ public static class ArubaTrailSetup
             Vector2 burrow = ground.BurrowPlace(out int near);
             keepFree.Add((burrow, 2.6f));
             foreach (float t in new[] { 0.25f, 0.4f, 0.55f, 0.7f, 0.85f }) keepFree.Add((Vector2.Lerp(ground.path[near], burrow, t), 1.5f));
+            Vector2 cactus = LonelyCactus();
+            Place(Kind.Column, cactus, 1.02f, 0f, 1, true);
+            keepFree.Add((cactus, 3.1f));
+            foreach (float t in new[] { 0.3f, 0.6f }) keepFree.Add((Vector2.Lerp(ground.path[ground.IndexAt(ground.FromPlan(plan.treeShocoAt))], cactus, t), 1.3f));
+        }
+
+        // The tall cactus with the lonely shoco on top, and the view to it.
+        private Vector2 LonelyCactus()
+        {
+            int i = ground.IndexAt(ground.FromPlan(plan.treeShocoAt));
+            return ground.Beside(i, plan.treeShocoSide * (ground.Half(i) + ground.RoomAt(i, plan.treeShocoSide) - 0.6f));
+        }
+
+        private void PlaceAnimals(ArubaDay day)
+        {
+            MakeAnimals(day);
+            Vector2 burrow = ground.BurrowPlace(out int near);
+            MakeBurrow(burrow, ground.path[near], look);
+            MakeTreeShoco(LonelyCactus(), ground.path[ground.IndexAt(ground.FromPlan(plan.treeShocoAt))]);
+            FindLandings(p => ground.Limit(p) < -0.9f && (p - burrow).magnitude > 5f && ground.FromPassage(p) > 5f);
+            Vector2 On(float s) => ground.path[ground.IndexAt(ground.FromPlan(s))];
+            foreach ((float at, int count) in new[] { (41f, 3), (163f, 4), (219f, 2) }) MakeFlock(On(at), count);
+            MakeLizards(new[] { 17f, 53f, 66f, 98f, 156f, 186f, 207f }.Select(On), p => ground.Limit(p) < -0.25f && ground.FromPassage(p) > 1f);
         }
 
         // Things that stand by themselves between the path and the thick plants: what there is depends on the stretch.
@@ -372,7 +395,7 @@ public static class ArubaTrailSetup
         private float GrassChance(Vector2 p)
         {
             float away = ground.FromBare(p);
-            if (away < -0.25f || away > 11f || ground.FromPassage(p) < 0.4f || ground.Limit(p) > 3f) return 0f;
+            if (away < -0.25f || away > 11f || ground.FromPassage(p) < 0.4f || ground.Limit(p) > 3f || (ground.BurrowPlace(out _) - p).sqrMagnitude < 4f) return 0f;
             ground.FromPath(p, out int i);
             if (away < 0f && ground.SoilAt(ground.along[i]) != Soil.Overgrown || !Physics.Raycast(new Vector3(p.x, 60f, p.y), Vector3.down, 120f, LayerMask.GetMask("Ground"))) return 0f;
             float green = ground.Along(ground.along[i], e => e.green);
@@ -461,7 +484,7 @@ public static class ArubaTrailSetup
 
         // ---- Light, haze and sounds ----
 
-        private void MakeMood()
+        private ArubaDay MakeMood()
         {
             TrailMood mood = new GameObject("Trail Mood").AddComponent<TrailMood>();
             mood.transform.SetParent(root, false);
@@ -471,7 +494,7 @@ public static class ArubaTrailSetup
             float[] every = Enumerable.Range(0, Mathf.CeilToInt(ground.Length / mood.placeDistance)).Select(k => k * mood.placeDistance).ToArray();
             mood.places = every.Select(s => Drop(ground.path[ground.IndexAt(s)], 1f)).ToArray();
             mood.shades = every.Select(s => ground.Along(s, e => e.shade)).ToArray();
-            MakeDay(mood);
+            return MakeDay(mood);
         }
     }
 }

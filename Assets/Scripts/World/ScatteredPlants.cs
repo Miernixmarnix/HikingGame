@@ -2,13 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Draws hundreds of still plants as a few big models, which is much faster than one by one. The big models are
+// Draws hundreds of plants as a few big models, which is much faster than one by one. The big models are
 // made when the scene opens, from the small list in the field, so they are never saved.
 [ExecuteAlways]
 public class ScatteredPlants : MonoBehaviour
 {
     public PlantField field;
-    public Material material;
+    [Tooltip("For what stands still, for trees and for shrubs in the wind.")]
+    public Material material, trees, shrubs;
+    [Tooltip("Draws one square of the field. Below 0 = all of them.")]
+    public int only = -1;
 
     private readonly List<Object> made = new List<Object>();
 
@@ -20,8 +23,10 @@ public class ScatteredPlants : MonoBehaviour
         Clear();
         if (field == null || field.pieces == null) return;
 
-        foreach (PlantField.Piece piece in field.pieces)
+        for (int index = 0; index < field.pieces.Length; index++)
         {
+            if (only >= 0 && index != only) continue;
+            PlantField.Piece piece = field.pieces[index];
             CombineInstance[] parts = new CombineInstance[piece.plants.Length];
             for (int i = 0; i < parts.Length; i++)
             {
@@ -30,13 +35,26 @@ public class ScatteredPlants : MonoBehaviour
             }
             Mesh mesh = new Mesh { name = "Plants (generated)", hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
             mesh.CombineMeshes(parts, true, true, false);
+            if (piece.look != PlantField.Look.Still)
+            {
+                // Every corner knows where its own plant stands, so each still sways by itself.
+                List<Vector3> feet = new List<Vector3>(mesh.vertexCount);
+                foreach (PlantField.Plant plant in piece.plants)
+                {
+                    for (int i = field.meshes[plant.mesh].vertexCount; i > 0; i--) feet.Add(plant.position);
+                }
+                mesh.SetUVs(3, feet);
+                Bounds bounds = mesh.bounds;
+                bounds.Expand(1f);
+                mesh.bounds = bounds;
+            }
             mesh.UploadMeshData(true);
 
             GameObject shown = new GameObject("Plants (generated)") { hideFlags = HideFlags.HideAndDontSave, layer = gameObject.layer };
             shown.transform.SetParent(transform, false);
             shown.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = shown.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            renderer.sharedMaterial = piece.look == PlantField.Look.Tree ? trees : piece.look == PlantField.Look.Shrub ? shrubs : material;
             made.Add(shown);
             made.Add(mesh);
         }

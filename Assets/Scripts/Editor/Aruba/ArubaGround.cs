@@ -154,7 +154,7 @@ internal class ArubaGround
     {
         System.Random random = new System.Random(plan.seed);
         float R(float min, float max) => min + (max - min) * (float)random.NextDouble();
-        Points points = new Points();
+        Points points = new Points(Land);
 
         void Edges(Vector2[] line, Func<int, float> half, float uneven, float gap)
         {
@@ -223,6 +223,7 @@ internal class ArubaGround
             case Kind.Gravel: return chance < 0.3f ? Paint.GravelDark : Paint.Gravel;
             case Kind.Trail: return FromTrail(p) > -0.35f && chance < 0.6f ? Paint.TrailEdge : chance < 0.3f ? Paint.TrailLight : Paint.Trail;
             default:
+                if (FromPassage(p) < 0f) return chance < 0.5f ? Paint.TrailEdge : Paint.Trail;
                 if (FromOpen(p) > plan.plantDepth + 0.2f) return chance < 0.5f ? Paint.LeafDark : chance < 0.8f ? Paint.KwihiDark : Paint.ShrubDark;
                 if (FromTrail(p) < 1.4f && chance < 0.5f) return Paint.TrailEdge;
                 if (DistanceToArea(plan.lot, p) < 1.6f && chance < 0.45f) return Paint.SandDark;
@@ -233,15 +234,17 @@ internal class ArubaGround
     }
 
     // A set of points that never come too close to each other.
-    private class Points
+    internal class Points
     {
         internal readonly List<Vector2> All = new List<Vector2>();
         private readonly Dictionary<Vector2Int, List<Vector2>> squares = new Dictionary<Vector2Int, List<Vector2>>();
         private const float Square = 2f;
+        private readonly Rect land;
+
+        internal Points(Rect land) => this.land = land;
 
         internal void Add(Vector2 p, float gap)
         {
-            Rect land = Land;
             if (p.x < land.xMin || p.x > land.xMax || p.y < land.yMin || p.y > land.yMax) return;
             int reach = Mathf.CeilToInt(gap / Square);
             Vector2Int at = Vector2Int.FloorToInt(p / Square);
@@ -260,7 +263,7 @@ internal class ArubaGround
 
     // Delaunay: connects the points with the fattest triangles possible. From left to right, so a triangle whose
     // circle lies completely to the left is finished and never looked at again.
-    private static List<(int, int, int)> Triangulate(Vector2[] corners)
+    internal static List<(int, int, int)> Triangulate(Vector2[] corners)
     {
         int n = corners.Length;
         double[] x = new double[n + 3], y = new double[n + 3];
@@ -306,15 +309,25 @@ internal class ArubaGround
     // ---- The edge of where the player can go ----
 
     // Negative where the player can go: a step or two onto the road, and a little into the plants.
-    internal float Limit(Vector2 p) => FromWalking(p) - Mathf.Lerp(plan.ontoRoad, plan.intoPlants, FromRoads(p) / 1.5f);
+    internal float Limit(Vector2 p) => Mathf.Min(FromWalking(p) - Mathf.Lerp(plan.ontoRoad, plan.intoPlants, FromRoads(p) / 1.5f), FromPassage(p) - 0.5f);
 
-    internal List<(Vector2 a, Vector2 b)> Border()
+    // The gap in the bushes at the end of the trail: from its middle line, minus half a narrow path.
+    internal float FromPassage(Vector2 p)
+    {
+        Vector2 end = trail[trail.Length - 1];
+        return DistanceTo(new[] { end, end + Inward * 3.2f }, p) - 0.4f;
+    }
+
+    internal Vector2 Inward => Direction(trail, trail.Length - 1);
+
+    // The line where 'limit' is zero, in straight pieces.
+    internal static List<(Vector2 a, Vector2 b)> Border(Rect land, Func<Vector2, float> limit)
     {
         const float step = 0.5f;
-        int columns = Mathf.CeilToInt(Land.width / step), rows = Mathf.CeilToInt(Land.height / step);
-        Vector2 Corner(int cx, int cy) => new Vector2(Land.xMin + cx * step, Land.yMin + cy * step);
+        int columns = Mathf.CeilToInt(land.width / step), rows = Mathf.CeilToInt(land.height / step);
+        Vector2 Corner(int cx, int cy) => new Vector2(land.xMin + cx * step, land.yMin + cy * step);
         float[,] value = new float[columns + 1, rows + 1];
-        for (int cx = 0; cx <= columns; cx++) for (int cy = 0; cy <= rows; cy++) value[cx, cy] = Limit(Corner(cx, cy));
+        for (int cx = 0; cx <= columns; cx++) for (int cy = 0; cy <= rows; cy++) value[cx, cy] = limit(Corner(cx, cy));
 
         // Walk around every square of the grid: where the sign changes, the edge goes through. The inside is left of a to b.
         Dictionary<(int, int, bool), (int, int, bool)> next = new Dictionary<(int, int, bool), (int, int, bool)>();

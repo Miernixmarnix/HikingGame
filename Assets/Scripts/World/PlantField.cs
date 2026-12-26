@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
 
-// Where the still plants and stones of a scene are: cacti, rocks.
-// Written by Trailhead > Aruba > Build Parking Lot and read by ScatteredPlants.
+// Where the plants and stones of a scene are.
+// Written by Trailhead > Aruba > Build Parking Lot and Build Spooky Trail, and read by ScatteredPlants.
 [PreferBinarySerialization]
 public class PlantField : ScriptableObject
 {
@@ -18,10 +18,13 @@ public class PlantField : ScriptableObject
         public float size;
     }
 
+    public enum Look { Still, Tree, Shrub }
+
     // All plants in one square of land. They are drawn together.
     [Serializable]
     public struct Piece
     {
+        public Look look;
         public Plant[] plants;
     }
 }

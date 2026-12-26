@@ -7,13 +7,18 @@ using Paint = ArubaLayout.Paint;
 // turned to where the trade wind blows. The other plants may be turned any way.
 internal class ArubaPlants
 {
-    internal enum Kind { Kwihi, Divi, Leafy, Bare, Shrub, DryShrub, RoundBush, Column, PricklyPear, SmallPear, Melon, Aloe, Branch, Boulder, Stone }
+    internal enum Kind { Kwihi, Divi, Leafy, Bare, Shrub, DryShrub, RoundBush, Column, PricklyPear, SmallPear, Melon, Aloe, Branch, Boulder, Stone, Arch, Snag, Root, Step, Fallen, Gap }
 
     internal static readonly (Kind kind, int variants)[] Kinds =
     {
         (Kind.Kwihi, 5), (Kind.Divi, 4), (Kind.Leafy, 3), (Kind.Bare, 2), (Kind.Shrub, 4), (Kind.DryShrub, 3), (Kind.RoundBush, 1), (Kind.Column, 5),
         (Kind.PricklyPear, 6), (Kind.SmallPear, 4), (Kind.Melon, 2), (Kind.Aloe, 2), (Kind.Branch, 3), (Kind.Boulder, 4), (Kind.Stone, 3),
     };
+
+    internal static readonly (Kind kind, int variants)[] GapKinds = { (Kind.Gap, 1) };
+
+    // Only on the spooky trail.
+    internal static readonly (Kind kind, int variants)[] SpookyKinds = { (Kind.Arch, 5), (Kind.Snag, 4), (Kind.Root, 3), (Kind.Step, 3), (Kind.Fallen, 2) };
 
     private readonly System.Random random;
     private LowPoly shape;
@@ -39,6 +44,12 @@ internal class ArubaPlants
             case Kind.Aloe: Aloe(0.55f + variant * 0.3f, variant == 1); break;
             case Kind.Branch: Branch(); break;
             case Kind.Boulder: Boulder(0.9f + variant * 0.35f); break;
+            case Kind.Arch: Arch(3.3f + variant * 0.2f, variant == 4); break;
+            case Kind.Snag: Snag(2.6f + variant * 0.55f); break;
+            case Kind.Root: Root(); break;
+            case Kind.Step: Step(); break;
+            case Kind.Gap: Gap(); break;
+            case Kind.Fallen: Fallen(3.2f + variant * 0.8f); break;
             case Kind.Stone: shape.Blob(Vector3.up * 0.05f, new Vector3(R(0.25f, 0.45f), R(0.18f, 0.3f), R(0.22f, 0.4f)), 0, 0.16f, random, Paint.RockLight, Paint.Rock, Paint.RockDark); break;
         }
         return shape;
@@ -292,6 +303,160 @@ internal class ArubaPlants
     {
         List<Vector3> main = Limb(new Vector3(-0.8f, 0.04f, 0f), new Vector3(1f, 0.05f, R(-0.2f, 0.2f)), R(1.5f, 2.3f), 0.05f, 0.014f, 5, 0.18f, 0f, Paint.BarkPale, 4);
         for (int i = 1; i < 5; i++) Limb(main[i], new Vector3(0.7f, R(0.1f, 0.7f), i % 2 == 0 ? 0.9f : -0.9f), R(0.35f, 0.75f), 0.022f, 0.006f, 3, 0.25f, 0f, Paint.BarkPale, 3);
+    }
+
+    // ---- The spooky trail ----
+
+    // An old twisted kwihi that leans over the path, to its own +Z. Its crown hangs above the middle of the path, and
+    // the one from the other side meets it there. Dead ones only have claws.
+    private void Arch(float height, bool dead)
+    {
+        const float reach = 2.9f;
+        int parts = 8;
+        float twist = R(0f, 6f), wobble = R(0.16f, 0.26f);
+        Paint bark = dead ? Paint.BarkPale : Pick(Paint.BarkGrey, Paint.Bark, Paint.BarkDark);
+        for (int trunkIndex = 0; trunkIndex < 2; trunkIndex++)
+        {
+            bool main = trunkIndex == 0;
+            float tall = main ? height : height * 0.86f, aside = main ? 0f : R(0.7f, 1.1f) * (random.Next(2) * 2 - 1);
+            List<Vector3> trunk = new List<Vector3>();
+            List<float> radii = new List<float>();
+            for (int i = 0; i <= parts; i++)
+            {
+                float t = i / (float)parts, bent = Mathf.Pow(t, 1.5f);
+                trunk.Add(new Vector3(Mathf.Sin(t * 7f + twist + trunkIndex) * wobble * Mathf.Min(1f, t * 3f) + aside * t, tall * Mathf.Sin(t * 1.5f) - 0.35f * (1f - t), reach * bent * (main ? 1f : 0.75f) + Mathf.Cos(t * 8f + twist) * 0.1f * Mathf.Min(1f, t * 3f)));
+                radii.Add(Mathf.Lerp(main ? 0.19f : 0.12f, 0.05f, Mathf.Sqrt(t)));
+            }
+            shape.Tube(trunk, radii, 6, s => s % 3 == 0 && !dead ? Paint.BarkGrey : bark);
+
+            for (int b = 0; b < (main ? 6 : 4); b++)
+            {
+                Vector3 from = trunk[Mathf.Min(parts, 4 + b % 5)], way = new Vector3((b % 2 == 0 ? 1f : -1f) * R(0.5f, 1.1f), R(0.05f, 0.5f), R(0.1f, 1f));
+                List<Vector3> branch = Limb(from, way, R(0.9f, 1.5f), 0.045f, 0.014f, 4, 0.34f, 0.02f, bark, 4);
+                Vector3 end = branch[branch.Count - 1];
+                if (dead)
+                {
+                    for (int k = 0; k < 3; k++) Limb(branch[2 + k % 3], new Vector3(R(-1f, 1f), R(-0.5f, 0.5f), R(-0.4f, 1f)), R(0.35f, 0.7f), 0.016f, 0.004f, 3, 0.4f, -0.04f, bark, 3);
+                    continue;
+                }
+                for (int k = 0; k < 2; k++)
+                {
+                    Vector3 middle = Vector3.Lerp(end, branch[1], k * 0.6f) + new Vector3(R(-0.2f, 0.2f), R(0.05f, 0.25f), R(-0.2f, 0.2f));
+                    middle.y = Mathf.Max(middle.y, 2.65f);
+                    float wide = R(0.85f, 1.35f);
+                    shape.Blob(middle, new Vector3(wide, R(0.32f, 0.5f), wide * R(0.8f, 1.1f)), 0, 0.26f, random, Paint.GloomLight, Paint.Gloom, Paint.GloomDark, R(0f, 360f));
+                }
+                // Thin dry twigs that hang down.
+                if (end.y > 2.5f && b % 2 == 0) Limb(end, new Vector3(R(-0.3f, 0.3f), -1f, R(-0.3f, 0.3f)), R(0.35f, 0.6f), 0.014f, 0.004f, 3, 0.3f, 0f, Paint.BarkGrey, 3);
+            }
+        }
+    }
+
+    // Two bushes that grew together, with a dark narrow gap between them. Its own +Z leads inside.
+    private void Gap()
+    {
+        void Leaves(float x, float y, float z, float size, bool deep) => shape.Blob(new Vector3(x + R(-0.06f, 0.06f), y, z + R(-0.12f, 0.12f)), new Vector3(size, size * 0.86f, size * 1.05f), 0, 0.14f, random,
+            deep ? Paint.Gloom : Pick(Paint.LeafLight, Paint.Leaf, Paint.ShrubLight), deep ? Paint.GloomDark : Pick(Paint.Leaf, Paint.Kwihi), deep ? Paint.GloomDark : Paint.LeafDark, R(0f, 360f));
+        for (int row = 0; row < 5; row++)
+        {
+            float z = 0.55f + row * 0.75f, open = 0.52f - row * 0.03f;
+            bool deep = row > 0;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Leaves(side * (open + 0.58f), 0.42f, z, R(1.1f, 1.2f), deep);
+                Leaves(side * (open + 0.5f), 1.12f, z + 0.15f, R(1f, 1.12f), deep);
+                Leaves(side * (open + 0.44f), 1.8f, z, R(0.98f, 1.1f), deep);
+                if (row % 2 == 0) Leaves(side * (open + 1.25f), R(0.7f, 1.3f), z + 0.2f, R(1.3f, 1.5f), false);
+                Limb(new Vector3(side * (open + 0.7f), -0.2f, z), new Vector3(-side * 0.12f, 1f, R(-0.2f, 0.2f)), 2.2f, 0.05f, 0.02f, 4, 0.2f, 0f, Paint.BarkDark, 4);
+            }
+            Leaves(R(-0.15f, 0.15f), 2.5f + row * 0.05f, z, R(1.25f, 1.4f), deep);
+            Leaves(-0.75f, 2.45f, z + 0.3f, R(1.1f, 1.3f), false);
+            Leaves(0.75f, 2.4f, z + 0.3f, R(1.1f, 1.3f), false);
+        }
+        // Nothing but darkness at the end of it.
+        shape.Box(new Vector3(0f, 1.3f, 4f), new Vector3(2.2f, 3.2f, 0.2f), Paint.GloomDark);
+        // Twigs that hang into the gap.
+        for (int i = 0; i < 5; i++)
+        {
+            float side = i % 2 == 0 ? 1f : -1f;
+            List<Vector3> twig = Limb(new Vector3(side * 0.55f, R(1.3f, 2.1f), 0.35f + i * 0.2f), new Vector3(-side, R(-0.5f, 0.1f), R(-0.4f, 0.2f)), R(0.35f, 0.55f), 0.014f, 0.005f, 3, 0.3f, -0.05f, Paint.BarkGrey, 3);
+            shape.Blob(twig[3], new Vector3(0.2f, 0.13f, 0.2f), 0, 0.25f, random, Paint.LeafLight, Paint.Leaf, Paint.LeafDark);
+        }
+    }
+
+    // What is left of a big tree: a grey twisted trunk with a few bent claws.
+    private void Snag(float height)
+    {
+        float lean = R(0f, 360f);
+        List<Vector3> trunk = Limb(Vector3.down * 0.35f, Around(lean) * R(0.1f, 0.35f) + Vector3.up, height, 0.2f, 0.05f, 7, 0.24f, 0.05f, Paint.BarkPale, 6);
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 way = Around(lean + i * 137f) * 1.1f + Vector3.up * R(-0.05f, 0.7f);
+            List<Vector3> claw = Limb(trunk[3 + i % 5], way, height * R(0.22f, 0.4f), 0.055f, 0.012f, 4, 0.42f, 0.07f, i % 2 == 0 ? Paint.BarkGrey : Paint.BarkPale, 4);
+            for (int k = 0; k < 2; k++) Limb(claw[2 + k], way + Around(R(0f, 360f)) * 1.2f, height * R(0.08f, 0.16f), 0.016f, 0.004f, 2, 0.4f, 0f, Paint.BarkPale, 3);
+        }
+        for (int i = 0; i < 4; i++) Limb(Vector3.up * 0.12f, Around(lean + i * 90f + R(-20f, 20f)) + Vector3.down * 0.3f, R(0.4f, 0.7f), 0.09f, 0.03f, 3, 0.2f, 0f, Paint.BarkGrey, 4);
+    }
+
+    // Roots across the path, along their own X.
+    private void Root()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            List<Vector3> line = new List<Vector3>();
+            List<float> radii = new List<float>();
+            float at = (i - 1) * 0.28f + R(-0.08f, 0.08f), bend = R(0f, 6f);
+            for (int k = 0; k <= 7; k++)
+            {
+                float t = k / 7f;
+                line.Add(new Vector3((t - 0.5f) * R(2.1f, 2.3f), 0.035f - 0.1f * Mathf.Pow(Mathf.Abs(t - 0.5f) * 2f, 3f), at + Mathf.Sin(t * 5f + bend) * 0.13f));
+                radii.Add(Mathf.Lerp(0.065f, 0.025f, t) * R(0.85f, 1.15f));
+            }
+            shape.Tube(line, radii, 5, s => i == 1 ? Paint.BarkGrey : Paint.Bark);
+        }
+    }
+
+    // Flat rocks that lie across the path like a stair.
+    private void Step()
+    {
+        float x = -0.75f;
+        for (int i = 0; i < 3; i++)
+        {
+            float wide = R(0.5f, 0.75f);
+            shape.Blob(new Vector3(x + wide * 0.4f, -0.02f, R(-0.1f, 0.1f)), new Vector3(wide, 0.17f, R(0.4f, 0.55f)), 1, 0.12f, random, Paint.RockLight, Paint.Rock, Paint.RockDark, R(-15f, 15f));
+            x += wide * 0.85f;
+        }
+    }
+
+    // A dead tree that fell across, along its own X.
+    private void Fallen(float length)
+    {
+        List<Vector3> trunk = Limb(new Vector3(-length * 0.5f, 0.22f, 0f), new Vector3(1f, 0.06f, 0f), length, 0.2f, 0.09f, 6, 0.07f, 0f, Paint.BarkGrey, 6);
+        for (int i = 1; i < 7; i++)
+        {
+            List<Vector3> branch = Limb(trunk[i], new Vector3(R(0.2f, 0.9f), R(0.5f, 1.3f), i % 2 == 0 ? 0.8f : -0.8f), R(0.9f, 1.5f), 0.06f, 0.012f, 4, 0.32f, 0.02f, i % 3 == 0 ? Paint.BarkGrey : Paint.BarkPale, 4);
+            for (int k = 1; k < 4; k++) Limb(branch[k], new Vector3(R(-0.5f, 1f), R(0f, 1f), R(-1f, 1f)), R(0.3f, 0.6f), 0.02f, 0.005f, 3, 0.35f, 0f, Paint.BarkPale, 3);
+        }
+    }
+
+    // What brushes past the eyes in the bushes, along its own X.
+    internal static LowPoly Twig(System.Random random)
+    {
+        float R(float min, float max) => min + (max - min) * (float)random.NextDouble();
+        LowPoly twig = new LowPoly();
+        Vector3[] line = { new Vector3(-0.32f, 0f, 0f), new Vector3(-0.1f, 0.03f, 0.01f), new Vector3(0.12f, 0.01f, -0.01f), new Vector3(0.34f, 0.05f, 0f) };
+        twig.Tube(line, new[] { 0.009f, 0.007f, 0.005f, 0.003f }, 3, s => Paint.Bark);
+        for (int i = 0; i < 13; i++)
+        {
+            float along = i / 12f;
+            Vector3 foot = Vector3.Lerp(line[0], line[3], 0.1f + along * 0.9f), way = new Vector3(R(0.3f, 0.9f), i % 2 == 0 ? 1f : -1f, R(-0.6f, 0.6f)).normalized;
+            Vector3 side = Vector3.Cross(way, new Vector3(R(-0.3f, 0.3f), 0f, 1f)).normalized * R(0.028f, 0.042f);
+            float size = R(0.11f, 0.17f);
+            Vector3 middle = foot + way * size * 0.5f, tip = foot + way * size;
+            twig.BothSides(foot, middle + side, tip, i % 3 == 0 ? Paint.LeafLight : Paint.Leaf);
+            twig.BothSides(foot, tip, middle - side, i % 3 == 1 ? Paint.LeafDark : Paint.Leaf);
+        }
+        return twig;
     }
 
     private void Boulder(float size)

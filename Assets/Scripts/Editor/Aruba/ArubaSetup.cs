@@ -22,25 +22,30 @@ using Paint = ArubaLayout.Paint;
 public static class ArubaSetup
 {
     private const string ScenePath = "Assets/Scenes/ArubaStartScene.unity", DayScenePath = "Assets/Scenes/MainHikingScene.unity";
-    private const string LayoutPath = "Assets/Settings/ArubaLayout.asset", ModelPath = "Assets/Models/Aruba/ParkingLot.asset", GrassPath = "Assets/Models/Aruba/ParkingLotGrass.asset";
-    private const string RootName = "Parking Lot", InLot = "Trailhead/New Hikes Start In/Parking Lot", InForest = "Trailhead/New Hikes Start In/Forest";
+    private const string ModelPath = "Assets/Models/Aruba/ParkingLot.asset", GrassPath = "Assets/Models/Aruba/ParkingLotGrass.asset";
+    private const string RootName = "Parking Lot", InLot = "Trailhead/New Hikes Start In/Parking Lot", InTrail = "Trailhead/New Hikes Start In/Spooky Trail", InForest = "Trailhead/New Hikes Start In/Forest";
 
     // What the new scene takes over from the day scene.
     private static readonly string[] Kept = { "Directional Light", "Global Volume", "EventSystem", "Canvas", "Player", "AmbienceSystem", "SaveSystem", "InventoryUI", "PauseMenu", "Wind" };
 
-    [MenuItem(InLot)] private static void StartInLot() => EditorPrefs.SetBool(StartMenu.ForestKey, false);
-    [MenuItem(InForest)] private static void StartInForest() => EditorPrefs.SetBool(StartMenu.ForestKey, true);
+    [MenuItem(InLot)] private static void StartInLot() => EditorPrefs.DeleteKey(StartMenu.StartKey);
+    [MenuItem(InTrail)] private static void StartInTrail() => EditorPrefs.SetString(StartMenu.StartKey, ArubaTrailSetup.SceneName);
+    [MenuItem(InForest)] private static void StartInForest() => EditorPrefs.SetString(StartMenu.StartKey, StartMenu.Here);
 
-    [MenuItem(InLot, true)]
-    private static bool ShowLot() { Menu.SetChecked(InLot, !EditorPrefs.GetBool(StartMenu.ForestKey)); return true; }
+    [MenuItem(InLot, true)] private static bool ShowLot() => Tick(InLot, "");
+    [MenuItem(InTrail, true)] private static bool ShowTrail() => Tick(InTrail, ArubaTrailSetup.SceneName);
+    [MenuItem(InForest, true)] private static bool ShowForest() => Tick(InForest, StartMenu.Here);
 
-    [MenuItem(InForest, true)]
-    private static bool ShowForest() { Menu.SetChecked(InForest, EditorPrefs.GetBool(StartMenu.ForestKey)); return true; }
+    private static bool Tick(string item, string value)
+    {
+        Menu.SetChecked(item, EditorPrefs.GetString(StartMenu.StartKey) == value);
+        return true;
+    }
 
     [MenuItem("Trailhead/Aruba/Open Settings")]
     public static void OpenSettings()
     {
-        Selection.activeObject = Layout();
+        Selection.activeObject = ArubaBuilder.Look();
         EditorGUIUtility.PingObject(Selection.activeObject);
     }
 
@@ -57,48 +62,16 @@ public static class ArubaSetup
         if (isNew && !AssetDatabase.CopyAsset(DayScenePath, ScenePath)) return;
         if (SceneManager.GetActiveScene().path != ScenePath) EditorSceneManager.OpenScene(ScenePath);
 
-        new Builder(Layout()).Run(isNew);
+        new Builder(ArubaBuilder.Look()).Run(isNew);
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveOpenScenes();
-        // By its id, because a scene that was made anew under the same name has another one.
-        GUID id = AssetDatabase.GUIDFromAssetPath(ScenePath);
-        if (!EditorBuildSettings.scenes.Any(s => s.guid == id))
-        {
-            // First without it: Unity keeps the old id when a scene of the same name is replaced in one go.
-            EditorBuildSettings.scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToArray();
-            EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(id, true)).ToArray();
-        }
+        ArubaBuilder.AddToBuild(ScenePath);
     }
 
-    private static ArubaLayout Layout()
-    {
-        ArubaLayout layout = AssetDatabase.LoadAssetAtPath<ArubaLayout>(LayoutPath);
-        if (layout != null) return layout;
-        layout = ScriptableObject.CreateInstance<ArubaLayout>();
-        AssetDatabase.CreateAsset(layout, LayoutPath);
-        return layout;
-    }
-
-    private struct Placed
-    {
-        public Kind kind;
-        public int mesh;
-        public Vector2 at;
-        public float turn, size, fromWalking;
-    }
-
-    private class Builder
+    private class Builder : ArubaBuilder
     {
         private readonly ArubaLayout plan;
         private readonly ArubaGround ground;
-        private readonly System.Random random;
-        private readonly List<Mesh> meshes = new List<Mesh>();
-        private readonly List<Placed> plants = new List<Placed>();
-        private readonly Dictionary<Vector2Int, List<(Vector2 at, float room)>> squares = new Dictionary<Vector2Int, List<(Vector2, float)>>();
-        private readonly Dictionary<Kind, (int first, int count)> kinds = new Dictionary<Kind, (int, int)>();
-        private Material world, trees, small;
-        private PlantField file;
-        private Transform root;
 
         internal Builder(ArubaLayout plan)
         {
@@ -107,16 +80,15 @@ public static class ArubaSetup
             random = new System.Random(plan.seed + 1);
         }
 
-        private float R(float min, float max) => min + (max - min) * (float)random.NextDouble();
+        protected override float WindTo => plan.windTo;
+        protected override float FromWalking(Vector2 p) => ground.FromWalking(p);
+        protected override float HeightAt(Vector2 p) => ground.Height(p);
 
         internal void Run(bool isNew)
         {
             if (isNew) MakeScene();
-            Texture2D picture = LowPoly.SavePicture(plan.colors);
-            world = MakeMaterial("M_ArubaWorld", "M_TrailheadWorld", picture);
-            trees = MakeMaterial("M_ArubaTrees", "M_TrailheadTrees", picture);
-            small = MakeMaterial("M_ArubaPlants", "M_TrailheadPlants", picture);
-            StartFile();
+            MakeMaterials(plan);
+            StartFile(ModelPath);
 
             GameObject old = SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(o => o.name == RootName);
             if (old != null) Object.DestroyImmediate(old);
@@ -125,21 +97,25 @@ public static class ArubaSetup
             BuildGround();
             BuildStripes();
             BuildCars();
-            MakePlantMeshes();
+            MakePlantMeshes(plan.seed, ArubaPlants.Kinds.Concat(ArubaPlants.GapKinds));
             PlacePlants();
+            OpenTheBushes();
             ShowPlants();
-            GrowGrass();
-            BuildBorder();
+            // At the edges and between the plants. The asphalt, the path and where the cars drive stay bare.
+            GrowGrass(plan, ArubaGround.Land, GrassPath, GrassChance, p => 0.36f + 0.25f * Mathf.InverseLerp(2f, 5f, ground.FromOpen(p)));
+            BuildWalls(ArubaGround.Land, ground.Limit);
+            MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
             BuildClouds();
 
             Transform player = Object.FindAnyObjectByType<PlayerMovement>().transform;
             Vector2 look = plan.spawnLooksAt - plan.spawn;
             player.SetPositionAndRotation(Drop(plan.spawn) + Vector3.up * 1.03f, Quaternion.Euler(0f, Mathf.Atan2(look.x, look.y) * Mathf.Rad2Deg, 0f));
             Object.FindAnyObjectByType<Wind>().direction = plan.windTo;
+            Object.FindAnyObjectByType<Wind>().strength = 1f; // the same breeze as in the forest
 
             EditorUtility.SetDirty(file);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Aruba] Built the parking lot: {plants.Count} plants and stones, {file.pieces.Length} pieces, {root.Find("Plants").childCount} that sway.");
+            Debug.Log($"[Aruba] Built the parking lot: {plants.Count} plants and stones, in {file.pieces.Length} pieces.");
         }
 
         // ---- The scene, only the first time ----
@@ -186,7 +162,6 @@ public static class ArubaSetup
             new GameObject("DayMood").AddComponent<DayMood>().shadowDistance = 60f;
 
             Object.FindAnyObjectByType<CameraRenderDistance>().renderDistance = 900f;
-            Object.FindAnyObjectByType<Wind>().strength = 1.15f;
             Object.FindAnyObjectByType<SaveSystem>().onlyItsOwnSaves = true;
             Objectives objectives = Object.FindAnyObjectByType<Objectives>(FindObjectsInactive.Include);
             objectives.list.Clear();
@@ -202,60 +177,6 @@ public static class ArubaSetup
             arrival.black.raycastTarget = false;
             UIBuilder.Stretch(arrival.black.rectTransform);
         }
-
-        private static Material MakeMaterial(string name, string like, Texture2D picture)
-        {
-            string path = $"Assets/Materials/{name}.mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
-            material = new Material(AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/{like}.mat"));
-            material.SetTexture("_BaseMap", picture);
-            material.SetTexture("_MainTex", picture);
-            AssetDatabase.CreateAsset(material, path);
-            return material;
-        }
-
-        // ---- Models ----
-
-        private void StartFile()
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(ModelPath));
-            AssetDatabase.Refresh();
-            file = AssetDatabase.LoadAssetAtPath<PlantField>(ModelPath);
-            if (file == null)
-            {
-                file = ScriptableObject.CreateInstance<PlantField>();
-                AssetDatabase.CreateAsset(file, ModelPath);
-            }
-            foreach (Object part in AssetDatabase.LoadAllAssetsAtPath(ModelPath)) if (part is Mesh) Object.DestroyImmediate(part, true);
-        }
-
-        private Mesh Keep(LowPoly shape, string name)
-        {
-            Mesh mesh = shape.ToMesh(name);
-            AssetDatabase.AddObjectToAsset(mesh, file);
-            return mesh;
-        }
-
-        private GameObject Show(LowPoly shape, string name, Transform parent, bool solid = false)
-        {
-            GameObject shown = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-            shown.transform.SetParent(parent, false);
-            shown.GetComponent<MeshFilter>().sharedMesh = Keep(shape, name);
-            shown.GetComponent<MeshRenderer>().sharedMaterial = world;
-            if (solid) shown.AddComponent<MeshCollider>().sharedMesh = shown.GetComponent<MeshFilter>().sharedMesh;
-            return shown;
-        }
-
-        // Onto the ground model itself, which is a little different from the smooth height because it has flat faces.
-        private Vector3 Drop(Vector2 p, float above = 0f)
-        {
-            Vector3 from = new Vector3(p.x, 60f, p.y);
-            foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, 120f).OrderBy(h => h.distance)) if (hit.transform.parent == groundParts) return hit.point + Vector3.up * above;
-            return ground.At(p, above);
-        }
-
-        private Transform groundParts;
 
         private void BuildGround()
         {
@@ -363,59 +284,6 @@ public static class ArubaSetup
             }
         }
 
-        // ---- Plants ----
-
-        private void MakePlantMeshes()
-        {
-            ArubaPlants maker = new ArubaPlants(plan.seed);
-            foreach ((Kind kind, int variants) in ArubaPlants.Kinds)
-            {
-                kinds[kind] = (meshes.Count, variants);
-                for (int i = 0; i < variants; i++) meshes.Add(Keep(maker.Make(kind, i), $"{kind} {i + 1}"));
-            }
-        }
-
-        private static float Room(Kind kind)
-        {
-            switch (kind)
-            {
-                case Kind.Kwihi: return 3.3f;
-                case Kind.Divi: return 4.2f;
-                case Kind.Leafy: return 3.2f;
-                case Kind.Bare: return 2.4f;
-                case Kind.Shrub: case Kind.DryShrub: return 1.5f;
-                case Kind.RoundBush: return 3f;
-                case Kind.Column: return 1.5f;
-                case Kind.PricklyPear: return 1.35f;
-                case Kind.SmallPear: return 0.75f;
-                case Kind.Boulder: return 1.5f;
-                default: return 0.7f;
-            }
-        }
-
-        private bool Place(Kind kind, Vector2 at, float size = 0f, float turn = -1f, int variant = -1, bool force = false)
-        {
-            if (size <= 0f) size = R(0.82f, 1.22f);
-            float room = Room(kind) * size;
-            Vector2Int square = Vector2Int.FloorToInt(at / 5f);
-            if (!force)
-            {
-                for (int x = -1; x <= 1; x++)
-                {
-                    for (int y = -1; y <= 1; y++)
-                    {
-                        if (squares.TryGetValue(square + new Vector2Int(x, y), out var near) && near.Any(n => (n.at - at).sqrMagnitude < (n.room + room) * (n.room + room) * 0.25f)) return false;
-                    }
-                }
-            }
-            if (!squares.TryGetValue(square, out var own)) squares[square] = own = new List<(Vector2, float)>();
-            own.Add((at, room));
-            (int first, int count) = kinds[kind];
-            if (turn < 0f) turn = kind == Kind.Divi ? plan.windTo + R(-12f, 12f) : R(0f, 360f);
-            plants.Add(new Placed { kind = kind, mesh = first + (variant < 0 ? random.Next(count) : variant), at = at, size = size, turn = turn, fromWalking = ground.FromWalking(at) });
-            return true;
-        }
-
         // Tries per square meter. The chance gets the place and how far it is from the lot, the trail and the roads.
         private void Scatter(float tries, Kind kind, Func<Vector2, float, float> chance)
         {
@@ -494,145 +362,34 @@ public static class ArubaSetup
             Place(Kind.Branch, At(0.9f, -0.9f), 1.1f, 140f, -1, true);
         }
 
-        private static bool Sways(Kind kind) => kind <= Kind.RoundBush && kind != Kind.Bare;
-
-        private void ShowPlants()
+        private float GrassChance(Vector2 p)
         {
-            Transform swaying = new GameObject("Plants").transform, solid = new GameObject("Solid Plants").transform;
-            swaying.SetParent(root, false);
-            solid.SetParent(root, false);
-
-            Dictionary<Vector2Int, List<PlantField.Plant>> pieces = new Dictionary<Vector2Int, List<PlantField.Plant>>();
-            foreach (Placed plant in plants)
-            {
-                Vector3 at = Drop(plant.at);
-                bool isTree = plant.kind == Kind.Kwihi || plant.kind == Kind.Divi || plant.kind == Kind.Leafy || plant.kind == Kind.RoundBush;
-                Quaternion turn = Quaternion.Euler(0f, plant.turn, 0f);
-                if (Sways(plant.kind) && plant.fromWalking < (isTree ? 13f : 6f))
-                {
-                    GameObject shown = new GameObject(plant.kind.ToString(), typeof(MeshFilter), typeof(MeshRenderer));
-                    shown.transform.SetParent(swaying, false);
-                    shown.transform.SetPositionAndRotation(at, turn);
-                    shown.transform.localScale = Vector3.one * plant.size;
-                    shown.GetComponent<MeshFilter>().sharedMesh = meshes[plant.mesh];
-                    shown.GetComponent<MeshRenderer>().sharedMaterial = isTree ? trees : small;
-                }
-                else
-                {
-                    Vector2Int key = new Vector2Int(Mathf.FloorToInt(plant.at.x / 20f), Mathf.FloorToInt(plant.at.y / 20f));
-                    if (!pieces.TryGetValue(key, out var piece)) pieces[key] = piece = new List<PlantField.Plant>();
-                    piece.Add(new PlantField.Plant { mesh = plant.mesh, position = at, rotation = turn, size = plant.size });
-                }
-                if (plant.fromWalking < 4f) MakeSolid(plant, at, turn, solid);
-            }
-
-            file.meshes = meshes.ToArray();
-            file.pieces = pieces.OrderBy(p => p.Key.x).ThenBy(p => p.Key.y).Select(p => new PlantField.Piece { plants = p.Value.ToArray() }).ToArray();
-            ScatteredPlants still = new GameObject("Still Plants").AddComponent<ScatteredPlants>();
-            still.transform.SetParent(root, false);
-            still.field = file;
-            still.material = world;
-            still.Build();
+            float away = ground.FromOpen(p);
+            if (away < -1.6f || away > 6.5f || ground.FromPassage(p) < 0.4f) return 0f;
+            ArubaGround.Kind kind = ground.KindAt(p);
+            if (kind == ArubaGround.Kind.Road || kind == ArubaGround.Kind.Trail) return 0f;
+            if (kind == ArubaGround.Kind.Gravel) return ground.FromRoads(p) < 0.25f ? 0f : 0.22f;
+            return away < 0f ? 0.4f * Mathf.InverseLerp(-1.6f, 0f, away) : Mathf.Lerp(0.75f, 1f, away / 1.5f);
         }
 
-        private static void MakeSolid(Placed plant, Vector3 at, Quaternion turn, Transform parent)
+        // A dark gap in the thorns at the end of the trail. Behind it the spooky trail begins (see BushPassage).
+        // With luck of its own, so nothing else in the lot changes place.
+        private void OpenTheBushes()
         {
-            float radius, height;
-            switch (plant.kind)
-            {
-                case Kind.Kwihi: radius = 0.4f; height = 2.6f; break;
-                case Kind.Leafy: radius = 0.55f; height = 2.6f; break;
-                case Kind.Divi: radius = 0.32f; height = 2.4f; break;
-                case Kind.Bare: radius = 0.3f; height = 2.4f; break;
-                case Kind.Column: radius = 0.5f; height = 3f; break;
-                case Kind.PricklyPear: radius = 0.45f; height = 1.3f; break;
-                case Kind.RoundBush: radius = 1.7f; height = 4f; break;
-                case Kind.Boulder: radius = 0.6f; height = 1.2f; break;
-                default: return;
-            }
-            GameObject body = new GameObject(plant.kind.ToString());
-            body.transform.SetParent(parent, false);
-            body.transform.SetPositionAndRotation(at, turn);
-            body.transform.localScale = Vector3.one * plant.size;
-            CapsuleCollider capsule = body.AddComponent<CapsuleCollider>();
-            capsule.radius = radius;
-            capsule.height = height;
-            capsule.center = Vector3.up * (height * 0.5f - 0.2f);
-        }
+            System.Random usual = random;
+            random = new System.Random(plan.seed + 11);
+            Vector2 end = ground.trail[ground.trail.Length - 1], along = ground.Inward, across = new Vector2(-along.y, along.x);
 
-        // Dry yellow grass, in patches along the edges.
-        private void GrowGrass()
-        {
-            SortedDictionary<(int, int), List<(Vector3 p, Color32 c)>> cells = new SortedDictionary<(int, int), List<(Vector3, Color32)>>();
-            Color dry = plan.colors[(int)Paint.DryGrass], olive = plan.colors[(int)Paint.Shrub];
-            int count = Mathf.RoundToInt(26000 * plan.dryGrass);
-            for (int i = 0; i < count; i++)
+            bool InTheWay(Placed plant)
             {
-                Vector2 p = new Vector2(R(ArubaGround.Land.xMin, ArubaGround.Land.xMax), R(ArubaGround.Land.yMin, ArubaGround.Land.yMax));
-                float away = ground.FromOpen(p);
-                if (away < -1.3f || away > 9f) continue;
-                ArubaGround.Kind kind = ground.KindAt(p);
-                if (kind == ArubaGround.Kind.Road || kind == ArubaGround.Kind.Trail) continue;
-                float patch = Mathf.PerlinNoise((p.x + 900f) / 4.5f, (p.y + 900f) / 4.5f);
-                float chance = away < 0f ? (patch - 0.5f) * 0.9f : (patch - 0.33f) * 1.8f;
-                if (random.NextDouble() > chance) continue;
-                float height = Mathf.Clamp01(R(0.35f, 0.75f) + (patch - 0.5f) + (away > 0.5f ? 0.2f : -0.22f));
-                Color color = Color.Lerp(dry, olive, R(0f, 0.55f)) * R(0.88f, 1.06f);
-                color.a = height;
-                (int, int) key = (Mathf.FloorToInt(p.x / 12f), Mathf.FloorToInt(p.y / 12f));
-                if (!cells.TryGetValue(key, out var cell)) cells[key] = cell = new List<(Vector3, Color32)>();
-                cell.Add((Drop(p), color));
+                Vector2 from = plant.at - end;
+                float forward = Vector2.Dot(from, along), aside = Mathf.Abs(Vector2.Dot(from, across));
+                return forward > -1.4f && forward < 6f && aside < (forward < 0.4f ? 1.05f : 2f);
             }
+            plants.RemoveAll(InTheWay);
 
-            GrassField field = AssetDatabase.LoadAssetAtPath<GrassField>(GrassPath);
-            if (field == null)
-            {
-                field = ScriptableObject.CreateInstance<GrassField>();
-                AssetDatabase.CreateAsset(field, GrassPath);
-            }
-            field.positions = cells.Values.SelectMany(c => c.Select(t => t.p)).ToArray();
-            field.normals = Enumerable.Repeat(Vector3.up, field.positions.Length).ToArray();
-            field.colors = cells.Values.SelectMany(c => c.Select(t => t.c)).ToArray();
-            field.cells = new GrassField.Cell[cells.Count];
-            int index = 0, first = 0;
-            foreach (var cell in cells.Values)
-            {
-                Bounds bounds = new Bounds(cell[0].p, Vector3.zero);
-                foreach (var tuft in cell) bounds.Encapsulate(tuft.p);
-                field.cells[index++] = new GrassField.Cell { first = first, count = cell.Count, bounds = bounds };
-                first += cell.Count;
-            }
-            EditorUtility.SetDirty(field);
-
-            GameObject shown = new GameObject("Dry Grass");
-            shown.SetActive(false);
-            shown.transform.SetParent(root, false);
-            Grass grass = shown.AddComponent<Grass>();
-            grass.field = field;
-            grass.material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Grass.mat");
-            shown.SetActive(true);
-        }
-
-        // ---- The rest ----
-
-        // Invisible walls just inside the plants, and one step onto the roads.
-        private void BuildBorder()
-        {
-            Transform border = new GameObject("Invisible Walls").transform;
-            border.SetParent(root, false);
-            PhysicsMaterial smooth = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>("Assets/Materials/PM_SlipperyProp.physicMaterial");
-            const float thick = 1f, high = 16f;
-            foreach ((Vector2 a, Vector2 b) in ground.Border())
-            {
-                Vector2 along = b - a, outward = new Vector2(along.y, -along.x).normalized, middle = (a + b) * 0.5f + outward * thick * 0.5f;
-                if (ground.Limit((a + b) * 0.5f + outward * 0.3f) < ground.Limit((a + b) * 0.5f - outward * 0.3f)) middle -= outward * thick;
-                GameObject part = new GameObject("Wall") { layer = 2 }; // Ignore Raycast
-                part.transform.SetParent(border, false);
-                part.transform.SetPositionAndRotation(new Vector3(middle.x, 5f, middle.y), Quaternion.Euler(0f, Mathf.Atan2(along.x, along.y) * Mathf.Rad2Deg, 0f));
-                BoxCollider box = part.AddComponent<BoxCollider>();
-                box.size = new Vector3(thick, high, along.magnitude + 0.04f);
-                box.sharedMaterial = smooth;
-            }
+            PlantTheGap(end, along);
+            random = usual;
         }
 
         private void BuildClouds()

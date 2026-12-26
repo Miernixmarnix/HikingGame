@@ -80,7 +80,15 @@ public class ArubaLayout : ScriptableObject
 
     [Header("Plants")]
     [Range(0.2f, 2f)] public float trees = 1f;
-    [Range(0.2f, 2f)] public float shrubs = 1f, pricklyPears = 1f, dryGrass = 1f;
+    [Range(0.2f, 2f)] public float shrubs = 1f, pricklyPears = 1f;
+
+    [Header("Grass (here and on the spooky trail)")]
+    [Tooltip("How much grass.")]
+    [Range(0f, 2f)] public float dryGrass = 1f;
+    [Tooltip("Dried by the sun, half dry, and fresh. Every tuft is one of these or something in between.")]
+    public Color grassStraw = new Color(0.78f, 0.69f, 0.4f), grassOlive = new Color(0.55f, 0.56f, 0.29f), grassGreen = new Color(0.39f, 0.53f, 0.25f);
+
+    [Header("Wind")]
     [Tooltip("Where the trade wind blows to, in degrees: 0 = north, 90 = east. The divi-divi trees lean that way.")]
     public float windTo = 235f;
 
@@ -102,6 +110,19 @@ public class ArubaLayout : ScriptableObject
         CactusLight, Cactus, CactusDark, PadLight, Pad, PadDark, PadYellow, Fruit, Flower, MelonCap, AloeLight, Aloe, AloeTip,
         DryGrass, RockLight, Rock, RockDark,
         CarGreen, CarGreenDust, CarLight, CarLightDust, CarRed, CarRedDust, Glass, Tire, Hub, Bumper, Headlight, Taillight, Plate,
+        PathPale, PathPaleLight, Dirt, DirtLight, DirtDark, Litter, LitterDark, Moss, GloomLight, Gloom, GloomDark,
+    }
+
+    // A paint that was added later gets its usual color.
+    public Color[] CompleteColors()
+    {
+        Color[] all = DefaultColors();
+        if (colors.Length < all.Length)
+        {
+            Array.Copy(colors, all, colors.Length);
+            colors = all;
+        }
+        return colors;
     }
 
     public static Color[] DefaultColors()
@@ -119,6 +140,8 @@ public class ArubaLayout : ScriptableObject
         Set(Paint.DryGrass, "CDB56B"); Set(Paint.RockLight, "B9A58D"); Set(Paint.Rock, "9C8973"); Set(Paint.RockDark, "7D6D5C");
         Set(Paint.CarGreen, "26332D"); Set(Paint.CarGreenDust, "57564A"); Set(Paint.CarLight, "CFD2C6"); Set(Paint.CarLightDust, "BDB297"); Set(Paint.CarRed, "7C2427"); Set(Paint.CarRedDust, "845243");
         Set(Paint.Glass, "1F262C"); Set(Paint.Tire, "24221F"); Set(Paint.Hub, "8F8E8A"); Set(Paint.Bumper, "34332F"); Set(Paint.Headlight, "E9E4CF"); Set(Paint.Taillight, "9C2320"); Set(Paint.Plate, "D9C77A");
+        Set(Paint.PathPale, "C3AE8E"); Set(Paint.PathPaleLight, "D0BD9F"); Set(Paint.Dirt, "BE8D61"); Set(Paint.DirtLight, "CC9F73"); Set(Paint.DirtDark, "A77850");
+        Set(Paint.Litter, "6F5C40"); Set(Paint.LitterDark, "57492F"); Set(Paint.Moss, "5E6A38"); Set(Paint.GloomLight, "5D7340"); Set(Paint.Gloom, "42582F"); Set(Paint.GloomDark, "2D4026");
         return c;
     }
 }

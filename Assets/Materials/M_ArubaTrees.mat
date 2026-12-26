@@ -11,7 +11,9 @@ Material:
   m_Shader: {fileID: 4800000, guid: 8b07d50d33e51d54aa36b53cb38f99d4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _LOW_TREE
+  - _MERGED
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -100,6 +102,8 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _LowTree: 1
+    - _Merged: 1
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005

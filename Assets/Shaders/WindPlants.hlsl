@@ -8,13 +8,23 @@
 float4 _TrailheadShakes[4];
 float _TrailheadShakeCount;
 
-float3 SwayInWind(float3 positionOS, float2 uv)
+// foot: where the plant stands in the world, for models that are many plants in one.
+float3 SwayInWind(float3 positionOS, float2 uv, float3 foot)
 {
+#ifdef _MERGED
+    float3 origin = foot;
+#else
     float3 origin = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
 #if defined(SHADEROPTIONS_CAMERA_RELATIVE_RENDERING) && SHADEROPTIONS_CAMERA_RELATIVE_RENDERING
     origin += _WorldSpaceCameraPos;
 #endif
+#endif
     float3 p = TransformObjectToWorld(positionOS);
+#ifdef _MERGED
+    float2 fromTrunk = p.xz - origin.xz;
+#else
+    float2 fromTrunk = positionOS.xz;
+#endif
     float height = p.y - origin.y;
     float phase = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453) * TWO_PI;
 
@@ -23,11 +33,14 @@ float3 SwayInWind(float3 positionOS, float2 uv)
     float3 move = WindOffset(origin.xz, phase, bend, 1.3);
     float flutter = 0.018 * saturate(height * 1.5);
 #else
+#ifdef _LOW_TREE
+    height *= 2.2; // a tree of four meters bends like one of nine in the forest
+#endif
     // The trunk stands still up to five meters, and so do the ants on it. It is told apart from the
     // crown by its color in the palette texture (bark, birch bark and its dark bands).
     float2 swatch = floor(uv * 4);
     bool trunk = (all(swatch == float2(3, 2)) || all(swatch == float2(2, 1)) || all(swatch == float2(3, 1)))
-        && (length(positionOS.xz) < 0.65 || frac(uv.x * 4) > 0.65); // the thick trunk of the big oaks is marked in its uv
+        && (length(fromTrunk) < 0.65 || frac(uv.x * 4) > 0.65); // the thick trunk of the big oaks is marked in its uv
     float bend = 0.0105 * pow(max(height - (trunk ? 5 : 1.8), 0), 1.6);
     float3 move = WindOffset(origin.xz, phase, bend, 0.75);
     float flutter = trunk ? 0 : 0.035 * saturate((height - 2.5) / 3);

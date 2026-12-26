@@ -78,6 +78,8 @@ Shader "Trailhead/Wind Lit"
 
         [Header(Wind)]
         [Toggle(_SMALL_PLANT)] _SmallPlant("Small Plant (bush or fern)", Float) = 0
+        [Toggle(_MERGED)] _Merged("Many Plants In One Model (see ScatteredPlants)", Float) = 0
+        [Toggle(_LOW_TREE)] _LowTree("Low Tree (3 to 5 meters)", Float) = 0
     }
 
     SubShader
@@ -117,7 +119,8 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _SMALL_PLANT
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _MERGED
             #pragma fragment LitPassFragment
 
             // -------------------------------------
@@ -181,10 +184,10 @@ Shader "Trailhead/Wind Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "WindPlants.hlsl"
 
-            Varyings WindVertex(Attributes input)
+            Varyings WindVertex(Attributes input, float3 foot : TEXCOORD3)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord);
+                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord, foot);
                 return LitPassVertex(input);
             }
             ENDHLSL
@@ -211,7 +214,8 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _SMALL_PLANT
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _MERGED
             #pragma fragment ShadowPassFragment
 
             // -------------------------------------
@@ -240,10 +244,10 @@ Shader "Trailhead/Wind Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             #include "WindPlants.hlsl"
 
-            Varyings WindVertex(Attributes input)
+            Varyings WindVertex(Attributes input, float3 foot : TEXCOORD3)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord);
+                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord, foot);
                 return ShadowPassVertex(input);
             }
             ENDHLSL
@@ -269,7 +273,8 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _SMALL_PLANT
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _MERGED
             #pragma fragment DepthOnlyFragment
 
             // -------------------------------------
@@ -292,10 +297,10 @@ Shader "Trailhead/Wind Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             #include "WindPlants.hlsl"
 
-            Varyings WindVertex(Attributes input)
+            Varyings WindVertex(Attributes input, float3 foot : TEXCOORD3)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.position.xyz = SwayInWind(input.position.xyz, input.texcoord);
+                input.position.xyz = SwayInWind(input.position.xyz, input.texcoord, foot);
                 return DepthOnlyVertex(input);
             }
             ENDHLSL
@@ -320,7 +325,8 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _SMALL_PLANT
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _MERGED
             #pragma fragment DepthNormalsFragment
 
             // -------------------------------------
@@ -350,10 +356,10 @@ Shader "Trailhead/Wind Lit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
             #include "WindPlants.hlsl"
 
-            Varyings WindVertex(Attributes input)
+            Varyings WindVertex(Attributes input, float3 foot : TEXCOORD3)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord);
+                input.positionOS.xyz = SwayInWind(input.positionOS.xyz, input.texcoord, foot);
                 return DepthNormalsVertex(input);
             }
             ENDHLSL

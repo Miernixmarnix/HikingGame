@@ -614,7 +614,7 @@ public class PlayerBody : MonoBehaviour
         for (int i = 0; i < 2; i++)
         {
             // Never in the way: of what he holds, of the hand above the eyes, or of the view ahead.
-            bool show = !bagOpen && pose < 0.02f && (view == null || view.Pitch > 30f) && (i == 0 || holding < 0.5f);
+            bool show = !bagOpen && pose < 0.02f && (view == null || view.Pitch > 42f) && (i == 0 || holding < 0.5f);
             foreach (Renderer part in seenArms[i]) if (part.enabled != show) part.enabled = show;
         }
     }

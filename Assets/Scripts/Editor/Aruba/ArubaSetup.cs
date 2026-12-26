@@ -84,6 +84,15 @@ public static class ArubaSetup
         protected override float FromWalking(Vector2 p) => ground.FromWalking(p);
         protected override float HeightAt(Vector2 p) => ground.Height(p);
 
+        // From where a hike begins, the sun comes up above low shrubs.
+        protected override bool InTheView(Vector2 at)
+        {
+            float to = Load<ArubaDayLooks>(DayPath).sunriseFrom * Mathf.Deg2Rad;
+            Vector2 way = new Vector2(Mathf.Sin(to), Mathf.Cos(to)), from = at - plan.start;
+            float forward = Vector2.Dot(from, way);
+            return forward > 9f && Mathf.Abs(from.x * way.y - from.y * way.x) < 2.5f + forward * 0.13f;
+        }
+
         internal void Run(bool isNew)
         {
             if (isNew) MakeScene();
@@ -96,20 +105,21 @@ public static class ArubaSetup
 
             BuildGround();
             BuildStripes();
-            BuildCars();
+            BuildJeep();
             MakePlantMeshes(plan.seed, ArubaPlants.Kinds.Concat(ArubaPlants.GapKinds));
             PlacePlants();
             OpenTheBushes();
             ShowPlants();
-            // At the edges and between the plants. The asphalt, the path and where the cars drive stay bare.
+            // At the edges and between the plants. The asphalt, the path and where people drive stay bare.
             GrowGrass(plan, ArubaGround.Land, GrassPath, GrassChance, p => 0.36f + 0.25f * Mathf.InverseLerp(2f, 5f, ground.FromOpen(p)));
             BuildWalls(ArubaGround.Land, ground.Limit);
             MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
-            BuildClouds();
+            MakeWalkable(ArubaGround.Land, ground.Limit);
+            MakeDay(null);
 
             Transform player = Object.FindAnyObjectByType<PlayerMovement>().transform;
-            Vector2 look = plan.spawnLooksAt - plan.spawn;
-            player.SetPositionAndRotation(Drop(plan.spawn) + Vector3.up * 1.03f, Quaternion.Euler(0f, Mathf.Atan2(look.x, look.y) * Mathf.Rad2Deg, 0f));
+            Vector2 look = plan.startLooksAt - plan.start;
+            player.SetPositionAndRotation(Drop(plan.start) + Vector3.up * 1.03f, Quaternion.Euler(0f, Mathf.Atan2(look.x, look.y) * Mathf.Rad2Deg, 0f));
             Object.FindAnyObjectByType<Wind>().direction = plan.windTo;
             Object.FindAnyObjectByType<Wind>().strength = 1f; // the same breeze as in the forest
 
@@ -125,36 +135,12 @@ public static class ArubaSetup
             foreach (GameObject one in SceneManager.GetActiveScene().GetRootGameObjects()) if (!Kept.Contains(one.name)) Object.DestroyImmediate(one);
 
             Light sun = Object.FindObjectsByType<Light>().First(l => l.type == LightType.Directional);
-            sun.transform.rotation = Quaternion.Euler(50f, 38f, 0f);
             sun.useColorTemperature = false;
-            sun.color = new Color(1f, 0.94f, 0.82f);
-            sun.intensity = 1.7f;
             RenderSettings.sun = sun;
             // The ribs of the cacti are thin: with the normal bias their shadows get holes.
             sun.GetUniversalAdditionalLightData().usePipelineSettings = false;
             sun.shadowBias = 0.6f;
             sun.shadowNormalBias = 0.25f;
-
-            Material sky = new Material(Shader.Find("Trailhead/Mountain Sky"));
-            sky.SetColor("_SkyTop", new Color(0.09f, 0.4f, 0.78f));
-            sky.SetColor("_SkyHorizon", new Color(0.66f, 0.86f, 0.95f));
-            sky.SetFloat("_SkyBlend", 0.3f);
-            sky.SetColor("_SunColor", new Color(1f, 0.93f, 0.78f));
-            sky.SetColor("_FogColor", new Color(0.68f, 0.78f, 0.8f));
-            sky.SetColor("_MountainColor", new Color(0.45f, 0.54f, 0.5f));
-            sky.SetFloat("_MountainHeight", 0.05f);
-            sky.SetFloat("_Seed", 12f);
-            sky.SetFloat("_Stars", 0f);
-            AssetDatabase.CreateAsset(sky, "Assets/Materials/SkyAruba.mat");
-            RenderSettings.skybox = sky;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.72f, 0.84f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.63f, 0.57f);
-            RenderSettings.ambientGroundColor = new Color(0.56f, 0.48f, 0.38f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogColor = new Color(0.68f, 0.78f, 0.8f);
-            RenderSettings.fogDensity = 0.0035f;
 
             const string look = "Assets/Settings/ArubaProfile.asset";
             AssetDatabase.CopyAsset("Assets/Settings/DayCycleMiddayProfile.asset", look);
@@ -182,16 +168,16 @@ public static class ArubaSetup
         {
             groundParts = new GameObject("Ground").transform;
             groundParts.SetParent(root, false);
-            foreach (var part in ground.Build().OrderBy(p => p.Key))
+            LandMesh land = ground.Build();
+            foreach (ArubaGround.Kind kind in Enum.GetValues(typeof(ArubaGround.Kind)))
             {
-                GameObject shown = Show(part.Value, part.Key.ToString(), groundParts, true);
-                shown.layer = LayerMask.NameToLayer("Ground");
-                shown.AddComponent<SurfaceType>().surface = part.Key == ArubaGround.Kind.Road ? SurfaceType.Surface.Rock : SurfaceType.Surface.Soil;
+                GameObject shown = ShowLand(land, (int)kind, kind.ToString(), kind == ArubaGround.Kind.Road ? SurfaceType.Surface.Rock : SurfaceType.Surface.Soil, true);
+                shown.GetComponent<MeshRenderer>().shadowCastingMode = kind == ArubaGround.Kind.Scrub ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }
             Physics.SyncTransforms();
         }
 
-        // Paint on the road and wheel tracks in the sand: thin strips just above the ground.
+        // Paint on the road: thin strips just above the ground.
         private void BuildStripes()
         {
             LowPoly paint = new LowPoly();
@@ -216,17 +202,6 @@ public static class ArubaSetup
                 Strip(line, 0.1f, Paint.AsphaltLight, 0.012f, i => ArubaGround.DistanceToArea(plan.junction, line[i]) < 0.3f || random.Next(6) == 0);
             }
 
-            Vector2[][] tracks =
-            {
-                new[] { new Vector2(-15.5f, -6.8f), new Vector2(-12f, -4.6f), new Vector2(-7.5f, -4.4f), new Vector2(-2.6f, -4.9f), new Vector2(0.4f, -3.6f), new Vector2(0.1f, -0.5f) },
-                new[] { new Vector2(-23.5f, 4.5f), new Vector2(-18f, 5.6f), new Vector2(-11f, 4.4f), new Vector2(-6f, 0.4f), new Vector2(-4.6f, -4f), new Vector2(-6.4f, -7f) },
-                new[] { new Vector2(-17.5f, -5.4f), new Vector2(-16f, 0f), new Vector2(-14.5f, 5f), new Vector2(-10f, 8.4f), new Vector2(-5.5f, 7.6f), new Vector2(-3f, 3.4f), new Vector2(-2.3f, 0f) },
-            };
-            foreach (Vector2[] track in tracks)
-            {
-                Vector2[] line = ArubaGround.Smooth(track, 0.6f);
-                foreach (int side in new[] { -1, 1 }) Strip(Aside(line, side * 0.72f), 0.19f, Paint.Track, 0.01f, i => ground.KindAt(line[i]) != ArubaGround.Kind.Sand);
-            }
             Show(paint, "Stripes", root).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             LowPoly curbs = new LowPoly();
@@ -259,29 +234,14 @@ public static class ArubaSetup
             painted.AddComponent<SurfaceType>().surface = SurfaceType.Surface.Rock;
         }
 
-        private void BuildCars()
+        private void BuildJeep()
         {
-            foreach (ArubaLayout.Car parked in plan.cars)
-            {
-                GameObject car = Show(ArubaCars.Make(parked.model), $"Car {parked.model}", root);
-                Quaternion turn = Quaternion.Euler(0f, parked.turn, 0f);
-                Vector2 nose = new Vector2(Mathf.Sin(parked.turn * Mathf.Deg2Rad), Mathf.Cos(parked.turn * Mathf.Deg2Rad)) * 1.35f;
-                Vector3 front = Drop(parked.place + nose), back = Drop(parked.place - nose);
-                car.transform.SetPositionAndRotation((front + back) * 0.5f + Vector3.down * 0.015f, Quaternion.LookRotation(front - back));
-
-                Bounds size = car.GetComponent<MeshFilter>().sharedMesh.bounds;
-                bool pickup = parked.model == ArubaLayout.CarModel.PickupRed;
-                float hood = parked.model == ArubaLayout.CarModel.HatchbackLight ? 0.92f : 1.05f;
-                void Solid(float low, float high, float from, float to, float half)
-                {
-                    BoxCollider box = car.AddComponent<BoxCollider>();
-                    box.center = new Vector3(0f, (low + high) * 0.5f, (from + to) * 0.5f);
-                    box.size = new Vector3(half * 2f, high - low, to - from);
-                }
-                Solid(0.15f, hood, size.min.z, size.max.z, 0.88f);
-                if (pickup) Solid(hood, 1.7f, -0.55f, 0.85f, 0.76f);
-                else Solid(hood, size.max.y - 0.04f, size.min.z + 0.3f, 0.65f, 0.74f);
-            }
+            Vector2 nose = new Vector2(Mathf.Sin(plan.jeepTurn * Mathf.Deg2Rad), Mathf.Cos(plan.jeepTurn * Mathf.Deg2Rad)), right = new Vector2(nose.y, -nose.x);
+            Vector3 Wheel(float forward, float aside) => Drop(plan.jeep + nose * forward + right * aside);
+            Vector3 front = (Wheel(ArubaJeep.FrontAxle, ArubaJeep.HalfTrack) + Wheel(ArubaJeep.FrontAxle, -ArubaJeep.HalfTrack)) * 0.5f, back = (Wheel(ArubaJeep.RearAxle, ArubaJeep.HalfTrack) + Wheel(ArubaJeep.RearAxle, -ArubaJeep.HalfTrack)) * 0.5f;
+            GameObject jeep = ArubaJeep.Make(file, root, world);
+            jeep.transform.SetPositionAndRotation(Vector3.LerpUnclamped(back, front, -ArubaJeep.RearAxle / (ArubaJeep.FrontAxle - ArubaJeep.RearAxle)) + Vector3.down * 0.02f, Quaternion.LookRotation(front - back));
+            Physics.SyncTransforms();
         }
 
         // Tries per square meter. The chance gets the place and how far it is from the lot, the trail and the roads.
@@ -331,6 +291,13 @@ public static class ArubaSetup
             Scatter(0.15f, Kind.Melon, (p, away) => away < 0.2f || away > 6f ? 0f : 0.45f * plan.shrubs);
             Scatter(0.12f, Kind.Branch, (p, away) => away < 0.5f || away > 9f ? 0f : 0.7f);
             Scatter(0.08f, Kind.Boulder, (p, away) => away < 0.8f ? 0f : 0.35f);
+            for (int i = 0; i < 1500; i++)
+            {
+                Vector2 p = new Vector2(R(-26f, 35f), R(-12f, 15f));
+                ArubaGround.Kind kind = ground.KindAt(p);
+                float edge = Mathf.Abs(ground.FromTrail(p)), often = kind == ArubaGround.Kind.Gravel ? 0.7f : edge < 0.5f ? 0.9f : kind == ArubaGround.Kind.Sand ? 0.22f : 0f;
+                if (random.NextDouble() < often * Mathf.InverseLerp(0.25f, 0.6f, Patch(p, 4f, 17f)) && ground.FromRoads(p) > 0.45f) Place(Kind.Pebbles, p, R(0.7f, 1.35f));
+            }
             Scatter(0.6f, Kind.Stone, (p, away) => away > 7f || ground.KindAt(p) == ArubaGround.Kind.Trail && random.Next(5) > 0 ? 0f : away > -0.7f ? 0.3f : 0.02f);
         }
 
@@ -390,37 +357,6 @@ public static class ArubaSetup
 
             PlantTheGap(end, along);
             random = usual;
-        }
-
-        private void BuildClouds()
-        {
-            const string path = "Assets/Materials/M_ArubaCloud.mat";
-            Material white = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (white == null)
-            {
-                white = new Material(Shader.Find("Trailhead/Aruba Cloud"));
-                AssetDatabase.CreateAsset(white, path);
-            }
-            Transform clouds = new GameObject("Clouds").AddComponent<CloudDrift>().transform;
-            clouds.SetParent(root, false);
-            for (int i = 0; i < 9; i++)
-            {
-                LowPoly shape = new LowPoly();
-                int puffs = random.Next(4, 8);
-                float size = R(26f, 48f);
-                for (int k = 0; k < puffs; k++)
-                {
-                    float along = (k - (puffs - 1) * 0.5f) * size * 0.42f, big = size * Mathf.Lerp(1f, 0.55f, Mathf.Abs(k - (puffs - 1) * 0.5f) / (puffs * 0.5f)) * R(0.85f, 1.15f);
-                    shape.Blob(new Vector3(along, big * 0.16f, R(-0.2f, 0.2f) * size), new Vector3(big, big * 0.52f, big * 0.8f), 1, 0.08f, random, Paint.RoadLine, Paint.RoadLine, Paint.RoadLine, 0f, -0.3f);
-                }
-                float around = i * 40f + R(-13f, 13f), away = R(330f, 560f);
-                GameObject cloud = Show(shape, $"Cloud {i + 1}", clouds);
-                cloud.GetComponent<MeshRenderer>().sharedMaterial = white;
-                cloud.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-                Vector3 way = new Vector3(Mathf.Sin(around * Mathf.Deg2Rad), 0f, Mathf.Cos(around * Mathf.Deg2Rad));
-                cloud.transform.SetPositionAndRotation(way * away + Vector3.up * R(105f, 190f), Quaternion.Euler(0f, around + R(-25f, 25f), 0f));
-                cloud.transform.localScale = Vector3.one * (away / 330f);
-            }
         }
     }
 }

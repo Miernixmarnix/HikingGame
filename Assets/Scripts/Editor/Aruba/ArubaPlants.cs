@@ -7,12 +7,12 @@ using Paint = ArubaLayout.Paint;
 // turned to where the trade wind blows. The other plants may be turned any way.
 internal class ArubaPlants
 {
-    internal enum Kind { Kwihi, Divi, Leafy, Bare, Shrub, DryShrub, RoundBush, Column, PricklyPear, SmallPear, Melon, Aloe, Branch, Boulder, Stone, Arch, Snag, Root, Step, Fallen, Gap }
+    internal enum Kind { Kwihi, Divi, Leafy, Bare, Shrub, DryShrub, RoundBush, Column, PricklyPear, SmallPear, Melon, Aloe, Branch, Boulder, Stone, Arch, Snag, Root, Step, Fallen, Gap, Pebbles }
 
     internal static readonly (Kind kind, int variants)[] Kinds =
     {
         (Kind.Kwihi, 5), (Kind.Divi, 4), (Kind.Leafy, 3), (Kind.Bare, 2), (Kind.Shrub, 4), (Kind.DryShrub, 3), (Kind.RoundBush, 1), (Kind.Column, 5),
-        (Kind.PricklyPear, 6), (Kind.SmallPear, 4), (Kind.Melon, 2), (Kind.Aloe, 2), (Kind.Branch, 3), (Kind.Boulder, 4), (Kind.Stone, 3),
+        (Kind.PricklyPear, 6), (Kind.SmallPear, 4), (Kind.Melon, 2), (Kind.Aloe, 2), (Kind.Branch, 3), (Kind.Boulder, 4), (Kind.Stone, 3), (Kind.Pebbles, 6),
     };
 
     internal static readonly (Kind kind, int variants)[] GapKinds = { (Kind.Gap, 1) };
@@ -49,6 +49,7 @@ internal class ArubaPlants
             case Kind.Root: Root(); break;
             case Kind.Step: Step(); break;
             case Kind.Gap: Gap(); break;
+            case Kind.Pebbles: Pebbles(); break;
             case Kind.Fallen: Fallen(3.2f + variant * 0.8f); break;
             case Kind.Stone: shape.Blob(Vector3.up * 0.05f, new Vector3(R(0.25f, 0.45f), R(0.18f, 0.3f), R(0.22f, 0.4f)), 0, 0.16f, random, Paint.RockLight, Paint.Rock, Paint.RockDark); break;
         }
@@ -138,12 +139,27 @@ internal class ArubaPlants
             Vector3 outward = Around(turn + i * 90f + R(-20f, 20f));
             Limb(outward * 0.12f + Vector3.down * 0.35f, outward * R(0.3f, 0.6f) + Vector3.up, height * 0.7f, height * R(0.028f, 0.04f), height * 0.014f, 4, 0.2f, 0.03f, Pick(Paint.BarkDark, Paint.Bark));
         }
-        shape.Blob(Vector3.up * height * 0.66f, new Vector3(height * 0.82f, height * 0.62f, height * 0.8f), 1, 0.13f, random, Paint.LeafLight, Paint.Leaf, Paint.LeafDark);
-        for (int i = 0; i < 5; i++)
+        Crown(Vector3.up * height * 0.6f, new Vector3(height * 0.98f, height * 0.78f, height * 0.94f), 24, height * 0.3f, Paint.LeafLight, Paint.Leaf, Paint.LeafDark);
+    }
+
+    // Many small clumps of leaves around a dark middle, with loose leaves that stick out.
+    private void Crown(Vector3 middle, Vector3 size, int clumps, float clump, Paint light, Paint normal, Paint dark)
+    {
+        shape.Blob(middle, size * 0.72f, 0, 0.12f, random, normal, dark, dark, R(0f, 360f));
+        float turn = R(0f, 360f);
+        for (int i = 0; i < clumps; i++)
         {
-            Vector3 outward = Around(turn + 40f + i * 72f + R(-15f, 15f));
-            float size = height * R(0.42f, 0.56f);
-            shape.Blob(outward * height * R(0.3f, 0.4f) + Vector3.up * height * R(0.38f, 0.62f), new Vector3(size, size * 0.75f, size), 0, 0.15f, random, Paint.LeafLight, Pick(Paint.Leaf, Paint.LeafLight), Paint.LeafDark);
+            float up = Mathf.Lerp(0.95f, -0.72f, (i + 0.5f) / clumps);
+            Vector3 way = Around(turn + i * 137.5f) * Mathf.Sqrt(1f - up * up) + Vector3.up * up;
+            Vector3 at = middle + Vector3.Scale(way, size * 0.5f) * R(0.68f, 0.92f);
+            float wide = clump * R(0.7f, 1.25f);
+            shape.Blob(at, new Vector3(wide, wide * R(0.6f, 0.8f), wide), 0, 0.27f, random, random.Next(3) == 0 ? normal : light, random.Next(4) == 0 ? light : normal, dark, R(0f, 360f));
+            for (int k = 0; k < 3; k++)
+            {
+                Vector3 leaf = (way + new Vector3(R(-0.9f, 0.9f), R(-0.5f, 0.7f), R(-0.9f, 0.9f))).normalized, side = Vector3.Cross(leaf, Around(R(0f, 360f)) + Vector3.up * 0.3f).normalized * wide * 0.13f;
+                Vector3 foot = at + leaf * wide * 0.36f;
+                shape.BothSides(foot - side, foot + side, foot + leaf * wide * R(0.3f, 0.5f), k == 0 ? light : normal);
+            }
         }
     }
 
@@ -174,15 +190,14 @@ internal class ArubaPlants
             Paint light = dry ? Paint.ShrubLight : Pick(Paint.ShrubLight, Paint.KwihiLight), normal = dry ? Paint.Shrub : Pick(Paint.Shrub, Paint.Kwihi);
             shape.Blob(stick[3] * R(0.78f, 0.95f), new Vector3(size, size * R(0.5f, 0.75f), size), 0, 0.22f, random, light, normal, Paint.ShrubDark);
         }
-        if (!dry) shape.Blob(Vector3.up * height * 0.42f, new Vector3(height * 0.95f, height * 0.62f, height * 0.9f), 0, 0.18f, random, Paint.Kwihi, Paint.Shrub, Paint.ShrubDark);
+        if (!dry) Crown(Vector3.up * height * 0.42f, new Vector3(height * 1.05f, height * 0.75f, height), 9, height * 0.36f, Paint.Kwihi, Paint.Shrub, Paint.ShrubDark);
     }
 
     // The one round bush beside the start of the trail.
     private void RoundBush()
     {
         for (int i = 0; i < 4; i++) Limb(Around(i * 90f) * 0.15f + Vector3.down * 0.3f, Around(i * 90f + 20f) * 0.5f + Vector3.up, 1.7f, 0.09f, 0.05f, 3, 0.15f, 0f, Paint.BarkDark);
-        shape.Blob(Vector3.up * 1.55f, new Vector3(4.3f, 3f, 4.2f), 1, 0.09f, random, Paint.Leaf, Paint.Leaf, Paint.LeafDark, 0f, -0.86f);
-        for (int i = 0; i < 9; i++) shape.Blob(Around(i * 40f + R(-12f, 12f)) * R(1.45f, 1.75f) + Vector3.up * R(0.9f, 2.2f), Vector3.one * R(1.5f, 2.1f), 0, 0.14f, random, Paint.LeafLight, Paint.Leaf, Paint.LeafDark);
+        Crown(Vector3.up * 1.4f, new Vector3(4.4f, 3.1f, 4.3f), 46, 0.95f, Paint.LeafLight, Paint.Leaf, Paint.LeafDark);
     }
 
     // Kadushi: straight ribbed columns next to each other, all from one short trunk.
@@ -457,6 +472,33 @@ internal class ArubaPlants
             twig.BothSides(foot, tip, middle - side, i % 3 == 1 ? Paint.LeafDark : Paint.Leaf);
         }
         return twig;
+    }
+
+    // Loose stones on the path, half in the sand.
+    private void Pebbles()
+    {
+        int count = random.Next(8, 14);
+        for (int i = 0; i < count; i++)
+        {
+            float size = Mathf.Lerp(0.022f, 0.085f, Mathf.Pow(R(0f, 1f), 2.2f)), high = size * R(0.28f, 0.6f), turn = R(0f, 360f), stretch = R(0.65f, 1f);
+            Vector3 at = Around(R(0f, 360f)) * Mathf.Sqrt(R(0f, 1f)) * 0.42f, lean = new Vector3(R(-0.3f, 0.3f), 0f, R(-0.3f, 0.3f)) * size;
+            Paint light = Pick(Paint.RockLight, Paint.Gravel, Paint.PathPaleLight), side = Pick(Paint.Rock, Paint.GravelDark, Paint.RockLight);
+            int corners = random.Next(5, 7);
+            Vector3[] low = new Vector3[corners], top = new Vector3[corners];
+            for (int k = 0; k < corners; k++)
+            {
+                Vector3 way = Quaternion.Euler(0f, turn, 0f) * Vector3.Scale(Around((k + R(-0.25f, 0.25f)) * 360f / corners), new Vector3(1f, 1f, stretch));
+                low[k] = at + way * size * 1.12f + Vector3.down * 0.03f;
+                top[k] = at + lean * 0.5f + way * size * R(0.45f, 0.72f) + Vector3.up * high * R(0.6f, 1.1f);
+            }
+            Vector3 middle = at + Vector3.up * high * 0.3f;
+            for (int k = 0; k < corners; k++)
+            {
+                int next = (k + 1) % corners;
+                shape.Quad(low[k], low[next], top[next], top[k], middle, side);
+                shape.Facing(top[k], top[next], at + lean * 0.5f + Vector3.up * high * 1.15f, middle, light);
+            }
+        }
     }
 
     private void Boulder(float size)

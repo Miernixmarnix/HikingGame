@@ -17,7 +17,7 @@ using Soil = ArubaTrailLayout.Soil;
 //                     also makes the scene: the player and the menus come from the parking lot. Only the object
 //                     "Spooky Trail" is replaced; your own objects stay.
 //   Trailhead > Aruba > Open Trail Settings  - where it goes, how wide and high, and what grows there.
-//   Trailhead > Aruba > Trail Look           - daytime or night. Everything in between is in ArubaTrailMood.asset.
+//   Trailhead > Aruba > Open Trail Darkness  - how dark and scary the shady part gets: the slider Darkness.
 //
 // Whatever the player can never see from the path is left out: see SeenFromPath.
 public static class ArubaTrailSetup
@@ -26,7 +26,7 @@ public static class ArubaTrailSetup
     private const string ScenePath = "Assets/Scenes/" + SceneName + ".unity", LotPath = "Assets/Scenes/ArubaStartScene.unity";
     private const string LayoutPath = "Assets/Settings/ArubaTrailLayout.asset", MoodPath = "Assets/Settings/ArubaTrailMood.asset", ProfilePath = "Assets/Settings/ArubaTrailProfile.asset";
     private const string ModelPath = "Assets/Models/Aruba/SpookyTrail.asset", GrassPath = "Assets/Models/Aruba/SpookyTrailGrass.asset";
-    private const string RootName = "Spooky Trail", LotRoot = "Parking Lot", Day = "Trailhead/Aruba/Trail Look/Daytime", Night = "Trailhead/Aruba/Trail Look/Night";
+    private const string RootName = "Spooky Trail", LotRoot = "Parking Lot";
 
     [MenuItem("Trailhead/Aruba/Open Trail Settings")]
     public static void OpenSettings()
@@ -35,20 +35,11 @@ public static class ArubaTrailSetup
         EditorGUIUtility.PingObject(Selection.activeObject);
     }
 
-    [MenuItem(Day)] public static void LookDay() => SetDarkness(0f);
-    [MenuItem(Night)] public static void LookNight() => SetDarkness(1f);
-    [MenuItem(Day, true)] private static bool ShowDay() { Menu.SetChecked(Day, Load<ArubaTrailMood>(MoodPath).darkness <= 0f); return true; }
-    [MenuItem(Night, true)] private static bool ShowNight() { Menu.SetChecked(Night, Load<ArubaTrailMood>(MoodPath).darkness >= 1f); return true; }
-
-    private static void SetDarkness(float darkness)
+    [MenuItem("Trailhead/Aruba/Open Trail Darkness")]
+    public static void OpenMood()
     {
-        ArubaTrailMood mood = Load<ArubaTrailMood>(MoodPath);
-        Undo.RecordObject(mood, "Trail Look");
-        mood.darkness = darkness;
-        EditorUtility.SetDirty(mood);
-        AssetDatabase.SaveAssetIfDirty(mood);
-        EditorApplication.QueuePlayerLoopUpdate();
-        SceneView.RepaintAll();
+        Selection.activeObject = Load<ArubaTrailMood>(MoodPath);
+        EditorGUIUtility.PingObject(Selection.activeObject);
     }
 
     [MenuItem("Trailhead/Aruba/Build Spooky Trail")]
@@ -64,20 +55,15 @@ public static class ArubaTrailSetup
         bool isNew = !File.Exists(ScenePath);
         if (isNew && !AssetDatabase.CopyAsset(LotPath, ScenePath)) return;
         if (open.path != ScenePath) EditorSceneManager.OpenScene(ScenePath);
-        new Builder(Load<ArubaTrailLayout>(LayoutPath), ArubaBuilder.Look()).Run(isNew);
+        ArubaLayout look = ArubaBuilder.Look();
+        look.CompleteColors();
+        new Builder(Load<ArubaTrailLayout>(LayoutPath), look).Run(isNew);
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveOpenScenes();
         ArubaBuilder.AddToBuild(ScenePath);
     }
 
-    private static T Load<T>(string path) where T : ScriptableObject
-    {
-        T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-        if (asset != null) return asset;
-        asset = ScriptableObject.CreateInstance<T>();
-        AssetDatabase.CreateAsset(asset, path);
-        return asset;
-    }
+    private static T Load<T>(string path) where T : ScriptableObject => ArubaBuilder.Load<T>(path);
 
     private class Builder : ArubaBuilder
     {
@@ -90,7 +76,7 @@ public static class ArubaTrailSetup
         {
             this.plan = plan;
             this.look = look;
-            ground = new ArubaTrailGround(plan);
+            ground = new ArubaTrailGround(plan, look);
             random = new System.Random(plan.seed + 1);
         }
 
@@ -113,12 +99,12 @@ public static class ArubaTrailSetup
             foreach (GameObject old in SceneManager.GetActiveScene().GetRootGameObjects().Where(o => o.name == RootName || o.name == LotRoot).ToArray()) Object.DestroyImmediate(old);
             root = new GameObject(RootName).transform;
 
-            List<ArubaTrailGround.Triangle> land = ground.Build();
+            LandMesh land = ground.Build();
             ShowGround(land, false);
             MakePlantMeshes(plan.seed, ArubaPlants.Kinds.Concat(ArubaPlants.GapKinds).Concat(ArubaPlants.SpookyKinds));
             PlacePlants();
-            int plantsBefore = plants.Count, landBefore = land.Count;
-            land = LeaveOutTheUnseen(land);
+            int plantsBefore = plants.Count, landBefore = land.triangles.Count;
+            LeaveOutTheUnseen(land);
             Object.DestroyImmediate(groundParts.gameObject);
             ShowGround(land, true);
 
@@ -126,6 +112,7 @@ public static class ArubaTrailSetup
             GrowGrass(look, ground.land, GrassPath, GrassChance, p => { ground.FromPath(p, out int i); float s = ground.along[i]; return ground.Along(s, e => e.green) * 0.75f + ground.Along(s, e => e.shade) * 0.2f; });
             BuildWalls(ground.land, ground.Limit);
             MakePassage(EntranceName, ground.path[0] + ground.Inward * 0.5f, ground.Inward, "ArubaStartScene", "Bushes To The Trail");
+            MakeWalkable(ground.land, ground.Limit);
             MakeMood();
             SortIntoSections();
 
@@ -138,7 +125,7 @@ public static class ArubaTrailSetup
 
             EditorUtility.SetDirty(file);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Aruba] Built the spooky trail: {ground.Length:F0} m long and {ground.Height(ground.path[ground.path.Length - 1]) - ground.Height(ground.path[0]):F1} m up. {plants.Count} plants and stones; {plantsBefore - plants.Count} that nobody could see were left out, and {landBefore - land.Count} of {landBefore} pieces of ground.");
+            Debug.Log($"[Aruba] Built the spooky trail: {ground.Length:F0} m long and {ground.Height(ground.path[ground.path.Length - 1]) - ground.Height(ground.path[0]):F1} m up. {plants.Count} plants and stones; {plantsBefore - plants.Count} that nobody could see were left out, and {landBefore - land.triangles.Count} of {landBefore} pieces of ground.");
         }
 
         // ---- The scene, only the first time ----
@@ -146,11 +133,8 @@ public static class ArubaTrailSetup
         private void MakeScene()
         {
             Object.FindAnyObjectByType<DayMood>().shadowDistance = 45f;
-            Object.FindAnyObjectByType<CameraRenderDistance>().renderDistance = 400f;
             AssetDatabase.CopyAsset("Assets/Settings/ArubaProfile.asset", ProfilePath);
             Object.FindObjectsByType<Volume>().First(v => v.isGlobal).sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
-            AssetDatabase.CopyAsset("Assets/Materials/SkyAruba.mat", "Assets/Materials/SkyArubaTrail.mat");
-            RenderSettings.skybox = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/SkyArubaTrail.mat");
             WindGustPlayer gusts = Object.FindAnyObjectByType<WindGustPlayer>();
             gusts.volumeAtCalm = 0.08f;
             gusts.volumeAtExposed = 0.28f;
@@ -158,25 +142,11 @@ public static class ArubaTrailSetup
 
         // ---- Ground ----
 
-        private void ShowGround(List<ArubaTrailGround.Triangle> land, bool keep)
+        private void ShowGround(LandMesh land, bool keep)
         {
             groundParts = new GameObject("Ground").transform;
             groundParts.SetParent(root, false);
-            foreach (var part in land.GroupBy(t => t.section).OrderBy(g => g.Key))
-            {
-                LowPoly shape = new LowPoly();
-                foreach (ArubaTrailGround.Triangle t in part) shape.Facing(t.a, t.b, t.c, t.Middle + Vector3.down * 500f, t.paint);
-                GameObject shown;
-                if (keep) shown = Show(shape, $"Ground {part.Key + 1}", groundParts, true);
-                else
-                {
-                    shown = new GameObject("Ground");
-                    shown.transform.SetParent(groundParts, false);
-                    shown.AddComponent<MeshCollider>().sharedMesh = shape.ToMesh("Ground");
-                }
-                shown.layer = LayerMask.NameToLayer("Ground");
-                shown.AddComponent<SurfaceType>().surface = SurfaceType.Surface.Soil;
-            }
+            for (int k = 0; k < ground.Sections; k++) ShowLand(land, k, $"Ground {k + 1}", SurfaceType.Surface.Soil, keep);
             Physics.SyncTransforms();
         }
 
@@ -186,16 +156,64 @@ public static class ArubaTrailSetup
         {
             PlantTheGap(ground.path[0], ground.Inward);
             TheEnd();
+            KeepFree();
             LeaningTrees();
-            Every(9.5f / plan.deadTrees, 0.75f, (s, side) => 1f, (s, side) => Place(Kind.Snag, Outside(s, side, R(0.45f, 1.3f)), R(0.85f, 1.15f)));
-            Every(17f / plan.trees, 0.6f, (s, side) => 1f - ground.Along(s, e => e.trees), (s, side) => Place(Kind.Divi, Outside(s, side, R(0.8f, 1.6f)), R(0.85f, 1.05f)));
-            Every(6f / plan.cacti, 0.6f, (s, side) => 1.1f - ground.Along(s, e => e.green), (s, side) => Place(Kind.Column, Outside(s, side, R(0.5f, 1.2f)), R(0.85f, 1.15f)));
-            Every(11f, 0.5f, (s, side) => 1f, (s, side) => Place(Kind.Boulder, Outside(s, side, R(0.4f, 0.7f)), R(0.7f, 1f)));
+            Every(10f / plan.deadTrees, 0.75f, (s, side) => 0.3f + ground.Along(s, e => e.shade), (s, side) => Place(Kind.Snag, Outside(s, side, R(0.45f, 1.3f)), R(0.7f, 1.25f)));
+            Every(9f / plan.trees, 0.6f, (s, side) => 1.6f * ground.Along(s, e => e.trees) * (1f - ground.Along(s, e => e.shade)), (s, side) => Place(random.Next(2) == 0 ? Kind.Divi : Kind.Kwihi, Outside(s, side, R(-0.4f, 1.8f)), R(0.75f, 1.25f)));
+            Every(26f / plan.trees, 0.6f, (s, side) => 1f - ground.Along(s, e => e.cacti) - ground.Along(s, e => e.shade), (s, side) => Place(Kind.Divi, Outside(s, side, R(0.8f, 1.8f)), R(0.8f, 1.15f)));
+            InTheOpen();
             for (int k = 0; k < ground.steps.Count; k++) Across(k % 3 == 1 ? Kind.Step : Kind.Root, ground.steps[k]);
-            Every(8f, 0.5f, (s, side) => side > 0f ? 0f : ground.Along(s, e => e.shade), (s, side) => Across(Kind.Root, s));
+            Every(9f, 0.6f, (s, side) => side > 0f ? 0f : Mathf.Max(ground.Along(s, e => e.trees), ground.Along(s, e => e.shade)), (s, side) => Across(Kind.Root, s));
             Hedge();
             SmallThings();
+            Gravel();
             OutOfTheEyes();
+        }
+
+        // Where the shocos live, and the view from the path to it.
+        private void KeepFree()
+        {
+            Vector2 burrow = ground.BurrowPlace(out int near);
+            keepFree.Add((burrow, 2.6f));
+            foreach (float t in new[] { 0.25f, 0.4f, 0.55f, 0.7f, 0.85f }) keepFree.Add((Vector2.Lerp(ground.path[near], burrow, t), 1.5f));
+        }
+
+        // Things that stand by themselves between the path and the thick plants: what there is depends on the stretch.
+        private void InTheOpen()
+        {
+            for (int k = 0; k < ground.Length * 5f; k++)
+            {
+                int i = random.Next(ground.path.Length);
+                float side = random.Next(2) * 2 - 1, room = ground.RoomAt(i, side), s = ground.along[i];
+                if (room < 1.7f || s < 4f || s > ground.Length - 5f) continue;
+                Vector2 p = ground.Beside(i, side * (ground.Half(i) + R(0.95f, room + 0.4f)));
+                float away = ground.FromBare(p), cacti = ground.Along(s, e => e.cacti) * plan.cacti, rocks = ground.Along(s, e => e.rocks), shrubs = ground.Along(s, e => e.shrubs) * plan.shrubs, trees = ground.Along(s, e => e.trees);
+                if (away < 0.9f || ground.FromPassage(p) < 1.2f) continue;
+                float pick = R(0f, 2.6f);
+                if ((pick -= cacti) < 0f)
+                {
+                    float which = R(0f, 1f);
+                    if (which < 0.34f) Place(Kind.Column, p, R(0.45f, 1.35f));
+                    else if (which < 0.7f) Place(Kind.PricklyPear, p, R(0.6f, 1.45f));
+                    else Place(Kind.Melon, p, R(0.9f, 1.5f));
+                }
+                else if ((pick -= rocks * 0.7f) < 0f) Place(Kind.Boulder, p, R(0.3f, 0.85f));
+                else if ((pick -= shrubs * 0.6f) < 0f) Place(random.NextDouble() < ground.Along(s, e => e.green) ? Kind.Shrub : Kind.DryShrub, p, R(0.45f, 1.15f));
+                else if ((pick -= trees * 0.35f) < 0f && away > 1.6f) Place(random.Next(3) == 0 ? Kind.Bare : Kind.Kwihi, p, R(0.7f, 1f));
+            }
+        }
+
+        // Loose stones: most of them along the edges of the path, and in heaps where the rain left them.
+        private void Gravel()
+        {
+            for (int k = 0; k < ground.Length * 5f; k++)
+            {
+                int i = random.Next(ground.path.Length);
+                float s = ground.along[i], half = ground.Half(i), aside = R(0f, 1f) < 0.72f ? half + R(-0.35f, 0.35f) : R(-half, half);
+                Vector2 p = ground.Beside(i, (random.Next(2) * 2 - 1) * aside);
+                if (s < 1f || random.NextDouble() > Mathf.InverseLerp(0.25f, 0.62f, Mathf.PerlinNoise(p.x / 3f + 90f, p.y / 3f + 60f)) * (1f - 0.6f * ground.Along(s, e => e.shade))) continue;
+                Place(Kind.Pebbles, p, R(0.6f, 1.4f), -1f, -1, true);
+            }
         }
 
         // Leaves may hang close to the path, but not so close that the player looks out from inside them.
@@ -206,7 +224,7 @@ public static class ArubaTrailSetup
             for (int k = 0; k < plants.Count; k++)
             {
                 Placed plant = plants[k];
-                if (plant.kind == Kind.Gap || plant.kind == Kind.Arch || plant.kind == Kind.Root || plant.kind == Kind.Step || plant.kind == Kind.Fallen) continue;
+                if (plant.kind == Kind.Gap || plant.kind == Kind.Arch || plant.kind == Kind.Root || plant.kind == Kind.Step || plant.kind == Kind.Fallen || plant.kind == Kind.Pebbles) continue;
                 if (ground.FromPath(plant.at, out int near) > 4f) continue;
                 Matrix4x4 stands = Matrix4x4.TRS(Drop(plant.at), Quaternion.Euler(0f, plant.turn, 0f), Vector3.one * plant.size);
                 float feet = Drop(ground.path[near]).y, closest = room;
@@ -237,7 +255,7 @@ public static class ArubaTrailSetup
         private Vector2 Outside(float s, float side, float behind)
         {
             int i = ground.IndexAt(s);
-            float away = ground.Half(i) + plan.border + behind;
+            float away = ground.Half(i) + ground.RoomAt(i, side) + behind;
             Vector2 p = ground.Beside(i, side * away);
             for (int k = 0; k < 40 && ground.Limit(p) < behind; k++) p = ground.Beside(i, side * (away += 0.25f));
             return p;
@@ -253,15 +271,17 @@ public static class ArubaTrailSetup
         private void LeaningTrees()
         {
             float side = 1f;
-            for (float s = 5f; s < ground.Length - 4f; s += R(0.8f, 1.2f) * Mathf.Lerp(19f, 2.7f, Mathf.Pow(ground.Along(s, e => e.trees), 0.6f)) / plan.trees)
+            for (float s = 5f; s < ground.Length - 4f; s += R(0.7f, 1.3f) * Mathf.Lerp(12f, 2.6f, Mathf.Pow(ground.Along(s, e => e.trees), 0.6f)) / plan.trees)
             {
                 side = -side;
                 int i = ground.IndexAt(s);
-                if (ArubaGround.DistanceToArea(ground.open, ground.path[i]) < 1.5f) continue;
-                Vector2 foot = Outside(s, side, R(0.2f, 0.5f)), to = ground.path[i] - foot;
+                if (ground.Along(s, e => e.trees) < 0.2f || ArubaGround.DistanceToArea(ground.open, ground.path[i]) < 1.5f) continue;
+                // Never further away than its crown reaches.
+                Vector2 foot = ground.Beside(i, side * Mathf.Min(ground.Half(i) + ground.RoomAt(i, side) + R(0.2f, 0.5f), R(2.1f, 2.7f))), to = ground.path[i] - foot;
+                if (ground.FromBare(foot) < 0.45f) continue;
                 float turn = Mathf.Repeat(Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg + R(-24f, 24f), 360f);
                 bool dead = random.NextDouble() < 0.27f * plan.deadTrees;
-                Place(Kind.Arch, foot, Mathf.Clamp(to.magnitude / 2.5f, 0.95f, 1.2f) * R(0.96f, 1.08f), turn, dead ? 4 : random.Next(4), true);
+                Place(Kind.Arch, foot, Mathf.Clamp(to.magnitude / 2.5f, 0.9f, 1.15f) * R(0.94f, 1.12f), turn, dead ? 4 : random.Next(4), true);
             }
         }
 
@@ -280,16 +300,22 @@ public static class ArubaTrailSetup
                         Vector2 p = Vector2.Lerp(a, b, left / length) + new Vector2(R(-0.25f, 0.25f), R(-0.25f, 0.25f)) * (1f + row);
                         if (ground.FromPassage(p) < 0.5f || ground.Limit(p) < behind * 0.55f) continue;
                         ground.FromPath(p, out int i);
-                        float green = ground.Along(ground.along[i], e => e.green), chance = (float)random.NextDouble();
-                        // To the north-west of the first part it is drier.
-                        if (ground.along[i] < 45f && Vector2.Dot(p - ground.path[i], new Vector2(-1f, 0.4f)) < 0f == false) green *= 0.35f;
-                        if (row == 0) Thorns(p, green, chance);
+                        float s = ground.along[i], green = ground.Along(s, e => e.green), cacti = ground.Along(s, e => e.cacti), rocks = ground.Along(s, e => e.rocks), chance = R(0f, 1f), which = R(0f, 1f);
+                        // Here and there a gap, so the row is never a wall.
+                        if (chance > 1f - (row == 0 ? 0.12f : 0.25f) * Mathf.Max(cacti, rocks)) continue;
+                        if (which < cacti * 0.85f)
+                        {
+                            Kind kind = chance < (row == 0 ? 0.36f : 0.6f) ? Kind.Column : chance < 0.8f ? Kind.PricklyPear : row == 2 ? Kind.Kwihi : Kind.DryShrub;
+                            Place(kind, p, R(0.75f, 1.45f), -1f, kind == Kind.PricklyPear ? random.Next(2, 6) : kind == Kind.DryShrub ? 2 : -1, true);
+                        }
+                        else if (which < cacti * 0.85f + rocks * 0.5f) Place(Kind.Boulder, p, R(0.5f, 1.05f) + 0.25f * row, -1f, -1, true);
+                        else if (row == 0) Thorns(p, green, chance);
                         else if (row == 1)
                         {
                             Kind kind = chance < 0.25f + 0.5f * green ? Kind.Leafy : chance < 0.9f ? Kind.Kwihi : Kind.DryShrub;
-                            Place(kind, p, R(0.75f, 1f), -1f, kind == Kind.DryShrub ? 2 : -1, true);
+                            Place(kind, p, R(0.62f, 1.15f), -1f, kind == Kind.DryShrub ? 2 : -1, true);
                         }
-                        else Place(chance < 0.45f ? Kind.RoundBush : Kind.Leafy, p, chance < 0.45f ? R(0.75f, 0.95f) : R(0.95f, 1.25f), -1f, -1, true);
+                        else Place(chance < 0.3f ? Kind.Kwihi : Kind.Leafy, p, R(0.85f, 1.4f), -1f, -1, true);
                     }
                     left -= length;
                 }
@@ -300,26 +326,29 @@ public static class ArubaTrailSetup
         {
             float pears = 0.24f * plan.cacti * (1.3f - green), leaves = 0.2f * green;
             if (chance < pears) Place(Kind.PricklyPear, p, R(1f, 1.35f), -1f, random.Next(2, 6), true);
-            else if (chance < pears + leaves) Place(Kind.Leafy, p, R(0.5f, 0.68f), -1f, -1, true);
-            else if (random.NextDouble() < green + 0.15f) Place(Kind.Shrub, p, R(0.95f, 1.3f) * plan.shrubs, -1f, random.Next(1, 4), true);
-            else Place(Kind.DryShrub, p, R(1f, 1.4f) * plan.shrubs, -1f, random.Next(1, 3), true);
+            else if (chance < pears + leaves) Place(Kind.Leafy, p, R(0.45f, 0.8f), -1f, -1, true);
+            else if (random.NextDouble() < green + 0.15f) Place(Kind.Shrub, p, R(0.75f, 1.45f) * plan.shrubs, -1f, random.Next(1, 4), true);
+            else Place(Kind.DryShrub, p, R(0.75f, 1.5f) * plan.shrubs, -1f, random.Next(1, 3), true);
         }
 
         // Between the path and the wall: low enough to look over, and nothing to walk into.
         private void SmallThings()
         {
-            for (int k = 0; k < ground.Length * 3.4f; k++)
+            for (int k = 0; k < ground.Length * 7f; k++)
             {
                 int i = random.Next(ground.path.Length);
-                Vector2 p = ground.Beside(i, (random.Next(2) * 2 - 1) * (ground.Half(i) + R(0.05f, plan.border + 0.2f)));
-                float away = ground.FromBare(p), green = ground.Along(ground.along[i], e => e.green), chance = (float)random.NextDouble();
-                if (away < 0.12f || ground.FromPassage(p) < 0.3f || ground.along[i] < 1.5f) continue;
-                if (chance < 0.2f) Place(Kind.Stone, p);
-                else if (chance < 0.27f) Place(Kind.Branch, p, R(0.6f, 1f));
+                float side = random.Next(2) * 2 - 1, room = ground.RoomAt(i, side), s = ground.along[i];
+                if (R(0f, 4.5f) > room + 0.8f) continue; // as many per square meter
+                Vector2 p = ground.Beside(i, side * (ground.Half(i) + R(0.05f, room + 0.2f)));
+                float away = ground.FromBare(p), green = ground.Along(s, e => e.green), cacti = ground.Along(s, e => e.cacti) * plan.cacti, rocks = ground.Along(s, e => e.rocks), shrubs = ground.Along(s, e => e.shrubs) * plan.shrubs;
+                if (away < 0.12f || ground.FromPassage(p) < 0.3f || s < 1.5f) continue;
+                float pick = R(0f, 1f + 0.8f * (cacti + rocks + shrubs));
+                if ((pick -= 0.18f + rocks * 0.8f) < 0f) Place(Kind.Stone, p, R(0.5f, 1f + rocks * 1.2f));
+                else if ((pick -= 0.08f) < 0f) Place(Kind.Branch, p, R(0.6f, 1f));
                 else if (away < 0.35f) continue;
-                else if (chance < 0.27f + 0.3f * (1f - green) * plan.cacti) Place(random.Next(5) == 0 ? Kind.Melon : Kind.SmallPear, p, R(0.7f, 1.05f));
-                else if (chance < 0.6f) Place(Kind.Aloe, p, R(0.7f, 1.1f));
-                else Place(random.NextDouble() < green ? Kind.Shrub : Kind.DryShrub, p, R(0.38f, 0.55f) * plan.shrubs, -1f, 0);
+                else if ((pick -= cacti * 0.8f) < 0f) Place(random.Next(3) == 0 ? Kind.Melon : Kind.SmallPear, p, R(0.6f, 1.25f));
+                else if ((pick -= 0.2f) < 0f) Place(Kind.Aloe, p, R(0.6f, 1.25f));
+                else if ((pick -= shrubs * 0.8f) < 0f) Place(random.NextDouble() < green ? Kind.Shrub : Kind.DryShrub, p, R(0.32f, 0.62f), -1f, 0);
             }
         }
 
@@ -343,24 +372,24 @@ public static class ArubaTrailSetup
         private float GrassChance(Vector2 p)
         {
             float away = ground.FromBare(p);
-            if (away < -0.25f || away > 4.5f || ground.FromPassage(p) < 0.4f) return 0f;
+            if (away < -0.25f || away > 11f || ground.FromPassage(p) < 0.4f || ground.Limit(p) > 3f) return 0f;
             ground.FromPath(p, out int i);
             if (away < 0f && ground.SoilAt(ground.along[i]) != Soil.Overgrown || !Physics.Raycast(new Vector3(p.x, 60f, p.y), Vector3.down, 120f, LayerMask.GetMask("Ground"))) return 0f;
             float green = ground.Along(ground.along[i], e => e.green);
-            return (away < 0f ? 0.35f : Mathf.Lerp(0.6f, 1f, away / 0.8f)) * Mathf.Lerp(0.75f, 1.1f, green) * plan.grass;
+            return (away < 0f ? 0.35f : Mathf.Lerp(0.6f, 1f, away / 0.8f)) * Mathf.Lerp(0.75f, 1.1f, green) * ground.Along(ground.along[i], e => e.grass) * plan.grass;
         }
 
         // ---- Only what can be seen ----
 
-        private List<ArubaTrailGround.Triangle> LeaveOutTheUnseen(List<ArubaTrailGround.Triangle> land)
+        private void LeaveOutTheUnseen(LandMesh land)
         {
             using SeenFromPath view = new SeenFromPath();
             int[] three = { 0, 1, 2 };
             List<int> section = new List<int> { 0 };
-            foreach (ArubaTrailGround.Triangle t in land)
+            foreach (LandMesh.Triangle t in land.triangles)
             {
-                view.Add(new[] { t.a, t.b, t.c }, three, Matrix4x4.identity);
-                section.Add(t.section);
+                view.Add(new[] { land.corners[t.a].at, land.corners[t.b].at, land.corners[t.c].at }, three, Matrix4x4.identity);
+                section.Add(t.part);
             }
             var shapes = meshes.Select(m => (m.vertices, m.triangles)).ToArray();
             foreach (Placed plant in plants)
@@ -381,7 +410,13 @@ public static class ArubaTrailSetup
             for (float s = 0f; s < ground.Length; s += 1.4f)
             {
                 int i = ground.IndexAt(s);
-                foreach (float side in new[] { -1f, 0f, 1f }) Eye(ground.Beside(i, side * (ground.Half(i) + plan.border - 0.5f)));
+                Eye(ground.path[i]);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float edge = ground.Half(i) + ground.RoomAt(i, side) - 0.45f;
+                    Eye(ground.Beside(i, side * edge));
+                    if (edge > 3f) Eye(ground.Beside(i, side * edge * 0.55f));
+                }
             }
             Rect more = Rect.MinMaxRect(ground.open.Concat(ground.side).Min(p => p.x) - 2f, ground.open.Concat(ground.side).Min(p => p.y) - 2f, ground.open.Max(p => p.x) + 5f, ground.open.Max(p => p.y) + 2f);
             for (float x = more.xMin; x < more.xMax; x += 1.3f) for (float y = more.yMin; y < more.yMax; y += 1.3f) Eye(new Vector2(x, y));
@@ -392,13 +427,13 @@ public static class ArubaTrailSetup
             int[] most = view.Look(eyes, (eye, thing) => seenFrom[eyeSection[eye], section[thing]] = true);
 
             // The ground also keeps the pieces next to one that is seen, so there is never a gap.
-            HashSet<Vector3> corners = new HashSet<Vector3>();
-            for (int k = 0; k < land.Count; k++) if (most[k + 1] > 0) corners.UnionWith(new[] { land[k].a, land[k].b, land[k].c });
-            int first = land.Count + 1;
+            HashSet<int> corners = new HashSet<int>();
+            for (int k = 0; k < land.triangles.Count; k++) if (most[k + 1] > 0) corners.UnionWith(new[] { land.triangles[k].a, land.triangles[k].b, land.triangles[k].c });
+            int first = land.triangles.Count + 1;
             List<Placed> kept = plants.Where((p, k) => most[first + k] >= 3).ToList();
             plants.Clear();
             plants.AddRange(kept);
-            return land.Where(t => t.away < plan.borderAtOpenPlace + 0.5f || corners.Contains(t.a) || corners.Contains(t.b) || corners.Contains(t.c)).ToList();
+            land.triangles = land.triangles.Where(t => t.away < 1f || corners.Contains(t.a) || corners.Contains(t.b) || corners.Contains(t.c)).ToList();
         }
 
         // Every section of the trail in one object, so TrailMood can hide those that can't be seen.
@@ -428,51 +463,15 @@ public static class ArubaTrailSetup
 
         private void MakeMood()
         {
-            const string hazePath = "Assets/Materials/M_TrailHaze.mat";
-            Material haze = AssetDatabase.LoadAssetAtPath<Material>(hazePath);
-            if (haze == null)
-            {
-                haze = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_NightFog.mat"));
-                haze.SetFloat("_Ceiling", 1.6f);
-                haze.SetFloat("_PatchSize", 17f);
-                haze.SetFloat("_Reach", 45f);
-                haze.SetFloat("_Bands", 0f);
-                AssetDatabase.CreateAsset(haze, hazePath);
-            }
-            haze.SetFloat("_Steps", 8f); // it is so thin that this looks the same as the 18 of the night
-
-            GameObject made = new GameObject("Trail Mood", typeof(MeshFilter), typeof(MeshRenderer));
-            made.SetActive(false);
-            made.transform.SetParent(root, false);
-            made.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/ScreenTriangle.asset");
-            MeshRenderer renderer = made.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = haze;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.lightProbeUsage = LightProbeUsage.Off;
-            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-
-            TrailMood mood = made.AddComponent<TrailMood>();
+            TrailMood mood = new GameObject("Trail Mood").AddComponent<TrailMood>();
+            mood.transform.SetParent(root, false);
             mood.mood = Load<ArubaTrailMood>(MoodPath);
             mood.player = Object.FindAnyObjectByType<PlayerMovement>().transform;
-            mood.sun = RenderSettings.sun;
-            mood.volume = Object.FindObjectsByType<Volume>().First(v => v.isGlobal);
-            DayMoodSetup.Effect<ColorAdjustments>(mood.volume.sharedProfile);
-            DayMoodSetup.Effect<Vignette>(mood.volume.sharedProfile);
-            mood.sky = RenderSettings.skybox;
-            mood.haze = haze;
             mood.placeDistance = 2f;
             float[] every = Enumerable.Range(0, Mathf.CeilToInt(ground.Length / mood.placeDistance)).Select(k => k * mood.placeDistance).ToArray();
             mood.places = every.Select(s => Drop(ground.path[ground.IndexAt(s)], 1f)).ToArray();
             mood.shades = every.Select(s => ground.Along(s, e => e.shade)).ToArray();
-
-            TrailSounds sounds = made.AddComponent<TrailSounds>();
-            sounds.mood = mood;
-            sounds.player = mood.player;
-            sounds.ambience = Object.FindAnyObjectByType<AmbienceDirector>();
-            sounds.birds.clips = LoadSounds("Bird");
-            sounds.creaks.clips = LoadSounds("Creak");
-            sounds.rustles.clips = LoadSounds("Rustle");
-            made.SetActive(true);
+            MakeDay(mood);
         }
     }
 }

@@ -12,7 +12,7 @@ internal class ArubaGround
 
     internal static readonly Rect Land = new Rect(-68f, -50f, 122f, 98f);
 
-    internal readonly Vector2[] mainRoad, sideRoad, trail;
+    internal readonly Vector2[] mainRoad, sideRoad, trail, leftTrack, rightTrack;
     private readonly ArubaLayout plan;
     private readonly float shift; // of the bumps
     private readonly float[] trailAlong;
@@ -23,7 +23,20 @@ internal class ArubaGround
         shift = plan.seed % 97 * 3.7f;
         mainRoad = Smooth(plan.mainRoad, 1.5f);
         sideRoad = Smooth(plan.sideRoad, 1.5f);
-        trail = Shorten(Smooth(plan.trail, 1f), plan.trailLength);
+        trail = Shorten(Smooth(plan.trail, 0.5f), plan.trailLength);
+        // It swings to both sides. Its two ends stay.
+        trail = trail.Select((p, i) =>
+        {
+            Vector2 d = Direction(trail, i);
+            float t = i / (trail.Length - 1f);
+            return p + new Vector2(-d.y, d.x) * (plan.trailCurves * Mathf.Sin(t * Mathf.PI * 3f) * Mathf.SmoothStep(0f, 1f, Mathf.Min(t, 1f - t) * 5f));
+        }).ToArray();
+        // The wheels of the jeep, up to where it stands.
+        Vector2 nose = new Vector2(Mathf.Sin(plan.jeepTurn * Mathf.Deg2Rad), Mathf.Cos(plan.jeepTurn * Mathf.Deg2Rad));
+        Vector2[] drove = Smooth(plan.jeepTracks.Append(plan.jeep - nose * 2.6f).Append(plan.jeep + nose * 1.2f).ToArray(), 0.2f);
+        Vector2[] Wheel(float aside) => drove.Select((p, i) => { Vector2 d = Direction(drove, i); return p + new Vector2(-d.y, d.x) * aside; }).ToArray();
+        leftTrack = Wheel(ArubaJeep.HalfTrack);
+        rightTrack = Wheel(-ArubaJeep.HalfTrack);
         trailAlong = new float[trail.Length];
         for (int i = 1; i < trail.Length; i++) trailAlong[i] = trailAlong[i - 1] + Vector2.Distance(trail[i], trail[i - 1]);
     }
@@ -101,7 +114,7 @@ internal class ArubaGround
     internal float TrailWidth(int i)
     {
         float left = trailAlong[trail.Length - 1] - trailAlong[i], start = Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(trailAlong[i] / 7f));
-        return plan.trailWidth * start * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(left / 7f)) * (1f + 0.16f * Mathf.Sin(i * 0.9f) * Mathf.Sin(i * 0.37f));
+        return plan.trailWidth * start * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(left / 7f)) * (1f + 0.2f * Mathf.Sin(trailAlong[i] * 0.9f) * Mathf.Sin(trailAlong[i] * 0.37f) + 0.08f * Mathf.Sin(trailAlong[i] * 2.3f));
     }
 
     internal float FromTrail(Vector2 p)
@@ -115,6 +128,16 @@ internal class ArubaGround
 
     // From everything that has no plants on it.
     internal float FromOpen(Vector2 p) => Mathf.Min(FromWalking(p), FromRoads(p));
+
+    // From the middle of the nearest track of the jeep.
+    private float FromTracks(Vector2 p) => Mathf.Min(DistanceTo(leftTrack, p), DistanceTo(rightTrack, p));
+
+    // How far inside sand, gravel or the trail. Negative on the asphalt and among the plants.
+    private float OnBare(Vector2 p)
+    {
+        float road = FromRoads(p), verge = DistanceTo(mainRoad, p) - plan.mainRoadWidth * 0.5f < 3f ? 1.5f : 1.1f;
+        return Mathf.Min(road, Mathf.Max(-FromWalking(p), verge - road));
+    }
 
     internal Kind KindAt(Vector2 p)
     {
@@ -140,9 +163,24 @@ internal class ArubaGround
         // The very edge is a bank in the colors of leaves, so between the trunks there is never empty air.
         height += Mathf.SmoothStep(0f, 1f, (FromOpen(p) - plan.plantDepth) / 2f) * 2.4f;
 
-        // Worn a little deeper than the land around it.
+        // Worn a little deeper than the land around it, and it leans to one side and then to the other.
         float trailEdge = FromTrail(p);
-        if (trailEdge < 0.8f && roads > 0f) height -= 0.09f * Mathf.SmoothStep(1f, 0f, (trailEdge + 0.5f) / 1.3f);
+        if (trailEdge < 0.8f && roads > 0f)
+        {
+            float on = Mathf.SmoothStep(1f, 0f, (trailEdge + 0.5f) / 1.3f);
+            DistanceTo(trail, p, out int i);
+            Vector2 d = Direction(trail, i), to = p - trail[i];
+            height += on * ((d.x * to.y - d.y * to.x) * 0.13f * Mathf.Sin(trailAlong[i] * 0.75f - 1f) * Mathf.Clamp01(trailAlong[i] / 3f) - 0.1f);
+        }
+        // Small dents and humps in the sand, loose sand along the asphalt, and the wheels of the jeep pressed into it.
+        float sand = Mathf.SmoothStep(0f, 1f, (OnBare(p) + 0.2f) / 0.6f);
+        if (sand > 0f)
+        {
+            height += sand * (0.045f * Wave(0.45f, 3f) + 0.05f * Wave(1.1f, 13f) + 0.09f * Wave(2.7f, 21f));
+            if (roads > 0f) height += 0.03f * Mathf.Exp(-(roads - 0.5f) * (roads - 0.5f) / 0.08f) * (1f + 2f * Wave(1.7f, 5f));
+            float track = FromTracks(p);
+            height += sand * (track < 0.16f ? -0.035f : 0.02f * Mathf.SmoothStep(1f, 0f, (track - 0.16f) / 0.2f));
+        }
         return height;
     }
 
@@ -150,7 +188,7 @@ internal class ArubaGround
 
     // ---- The ground model ----
 
-    internal Dictionary<Kind, LowPoly> Build()
+    internal LandMesh Build()
     {
         System.Random random = new System.Random(plan.seed);
         float R(float min, float max) => min + (max - min) * (float)random.NextDouble();
@@ -188,6 +226,27 @@ internal class ArubaGround
         Outline(plan.lot, 1.2f, 0.15f);
         Edges(mainRoad, i => plan.mainRoadWidth * 0.5f + 1.5f, 0.2f, 0.9f);
         Edges(sideRoad, i => plan.sideRoadWidth * 0.5f + 1.1f, 0.2f, 0.9f);
+        // Sand and gravel are soft, so their points are close together.
+        for (float s = 0f; s < trailAlong[trail.Length - 1]; s += 0.27f)
+        {
+            int i = Mathf.Clamp(System.Array.FindIndex(trailAlong, a => a >= s), 0, trail.Length - 1);
+            Vector2 d = Direction(trail, i);
+            float edge = TrailWidth(i) * 0.5f + 0.4f;
+            for (float a = -edge; a <= edge; a += 0.27f) points.Add(trail[i] + new Vector2(-d.y, d.x) * (a + R(-0.07f, 0.07f)) + d * R(-0.07f, 0.07f), 0.2f);
+        }
+        foreach (Vector2[] track in new[] { leftTrack, rightTrack })
+        {
+            for (int i = 0; i < track.Length; i++)
+            {
+                Vector2 d = Direction(track, i), across = new Vector2(-d.y, d.x);
+                foreach (float a in new[] { -0.2f, -0.1f, 0f, 0.1f, 0.2f }) if (OnBare(track[i]) > 0f) points.Add(track[i] + across * a, 0.085f);
+            }
+        }
+        for (int i = 0; i < 90000; i++)
+        {
+            Vector2 p = new Vector2(R(plan.lot.Min(q => q.x) - 8f, plan.lot.Max(q => q.x) + 2f), R(plan.lot.Min(q => q.y) - 3f, plan.lot.Max(q => q.y) + 1f));
+            if (OnBare(p) > -0.35f && FromRoads(p) > 0.25f) points.Add(p, 0.33f);
+        }
         for (int i = 0; i < 60000; i++)
         {
             Vector2 p = new Vector2(R(Land.xMin, Land.xMax), R(Land.yMin, Land.yMax));
@@ -195,20 +254,39 @@ internal class ArubaGround
             if (away < plan.plantDepth + 5f) points.Add(p, away < 0f ? 1.25f : Mathf.Lerp(1.5f, 4f, away / plan.plantDepth));
         }
 
-        Vector2[] corners = points.All.ToArray();
-        float[] heights = corners.Select(Height).ToArray();
-        Dictionary<Kind, LowPoly> ground = new Dictionary<Kind, LowPoly>();
-        foreach ((int a, int b, int c) in Triangulate(corners))
+        Vector2[] places = points.All.ToArray();
+        LandMesh ground = new LandMesh(places.Select(CornerAt).ToArray());
+        foreach ((int a, int b, int c) in Triangulate(places))
         {
-            Vector2 middle = (corners[a] + corners[b] + corners[c]) / 3f;
+            Vector2 middle = (places[a] + places[b] + places[c]) / 3f;
             // Everything that touches the plants stays, so there are no holes in the edge.
-            if (Mathf.Min(FromOpen(corners[a]), FromOpen(corners[b]), FromOpen(corners[c])) > plan.plantDepth + 1.2f) continue;
+            float away = Mathf.Min(FromOpen(places[a]), FromOpen(places[b]), FromOpen(places[c]));
+            if (away > plan.plantDepth + 1.2f) continue;
             Kind kind = KindAt(middle);
-            if (!ground.TryGetValue(kind, out LowPoly part)) ground[kind] = part = new LowPoly();
-            Vector3 P(int i) => new Vector3(corners[i].x, heights[i], corners[i].y);
-            part.Facing(P(a), P(b), P(c), new Vector3(middle.x, -500f, middle.y), PaintAt(kind, middle, random));
+            ground.Add(a, b, c, (int)kind, away, PaintAt(kind, middle, random));
         }
+        ground.MakeNormals();
         return ground;
+    }
+
+    private LandMesh.Corner CornerAt(Vector2 p)
+    {
+        float inside = OnBare(p), trailEdge = FromTrail(p), road = FromRoads(p);
+        LandMesh.Corner corner = new LandMesh.Corner { at = At(p) };
+        corner.path = FromPassage(p) < 0.2f ? 0.6f : Mathf.Clamp01(inside > 0f || road < 0.6f ? 0.5f + inside / 0.8f : 0.5f + inside / 2f);
+        // Between the plants it is stony here and there.
+        float Patch(float size, float offset) => Mathf.Clamp01(0.5f + (Mathf.PerlinNoise((p.x + 700f + shift) / size + offset, (p.y + 700f) / size - offset) - 0.5f) * 1.9f);
+        Color C(Paint paint) => plan.colors[(int)paint];
+        Color sand = Color.Lerp(Color.Lerp(C(Paint.Sand), C(Paint.SandLight), Patch(3.1f, 1f)), C(Paint.Dirt), 0.45f * Patch(6f, 11f) * Patch(2.2f, 5f));
+        Color path = Color.Lerp(Color.Lerp(C(Paint.Trail), C(Paint.TrailLight), Patch(2f, 2f)), C(Paint.PathPale), 0.5f * Patch(4f, 13f));
+        sand = Color.Lerp(path, sand, Mathf.SmoothStep(0f, 1f, (trailEdge + 0.3f) / 1.4f));
+        float verge = Mathf.SmoothStep(1f, 0f, (road - plan.gravelWidth * 0.6f) / 1.2f);
+        sand = Color.Lerp(sand, C(Paint.Gravel), Mathf.Max(verge * 0.8f, 0.55f * Mathf.SmoothStep(0f, 1f, (Patch(3.7f, 23f) - 0.6f) / 0.3f)));
+        float track = FromTracks(p), pressed = Mathf.SmoothStep(1f, 0f, (track - 0.12f) / 0.1f);
+        corner.sand = sand * Mathf.Lerp(1f, 0.8f, pressed);
+        float packed = Mathf.SmoothStep(0f, 1f, -trailEdge / 0.6f);
+        corner.loose = Mathf.Clamp01((Mathf.Lerp(0.34f, 0.2f, packed) + 0.42f * (Patch(2.7f, 31f) - 0.4f) + 0.42f * verge) * (1f - pressed));
+        return corner;
     }
 
     private float TrailWidth2(int i) => TrailWidth(i) * 0.5f;

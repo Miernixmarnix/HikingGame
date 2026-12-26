@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // Everything about the parking lot in Aruba that can be changed: where things are, how big and how high.
-// All places are in meters from the middle of the three parked cars: x = east, y = north. They were measured
+// All places are in meters from the middle of the lot: x = east, y = north. They were measured
 // from the satellite picture of the real place. Heights are a guess, because a picture from above doesn't show them.
 //
 // After a change: open ArubaStartScene and run Trailhead > Aruba > Build Parking Lot.
@@ -48,19 +48,20 @@ public class ArubaLayout : ScriptableObject
     };
     [Tooltip("Pale gravel along the main road, in meters from the edge of the asphalt.")]
     public float gravelWidth = 2.2f;
-    public Car[] cars =
-    {
-        new Car { model = CarModel.SuvGreen, place = new Vector2(-2.3f, 0f), turn = 1.5f },
-        new Car { model = CarModel.HatchbackLight, place = new Vector2(0.1f, 0.15f), turn = 178f },
-        new Car { model = CarModel.PickupRed, place = new Vector2(2.65f, -0.1f), turn = -2f },
-    };
+    [Tooltip("The blue jeep, and where its nose points: 0 = north, 90 = east. The backpack, the stick and the lighter lean on it.")]
+    public Vector2 jeep = new Vector2(3.6f, -0.9f);
+    public float jeepTurn = 66f;
+    [Tooltip("Where the jeep drove in from the road. Its tracks end at its wheels.")]
+    public Vector2[] jeepTracks = { new Vector2(-16.5f, -7.6f), new Vector2(-11.5f, -5.6f), new Vector2(-6f, -4.1f), new Vector2(-1.5f, -2.9f) };
     [Tooltip("Where a new hike begins, and the point that the player looks at.")]
-    public Vector2 spawn = new Vector2(5.4f, -3.2f), spawnLooksAt = new Vector2(20f, -5.8f);
+    public Vector2 start = new Vector2(-1.4f, -4.2f), startLooksAt = new Vector2(20f, -4.9f);
 
     [Header("The trail")]
     [Tooltip("The path stops after Trail Length. Add points here to continue it later.")]
     public Vector2[] trail = { new Vector2(16.5f, -6f), new Vector2(21.5f, -5.7f), new Vector2(26f, -4.7f), new Vector2(29.6f, -2f), new Vector2(31.8f, 2f), new Vector2(33f, 7f) };
     public float trailWidth = 2.1f;
+    [Tooltip("Meters. The path swings this far to both sides.")]
+    [Range(0f, 2f)] public float trailCurves = 0.9f;
     [Tooltip("Meters. The dead end is here. Make it longer to continue the trail.")]
     public float trailLength = 18f;
 
@@ -96,10 +97,7 @@ public class ArubaLayout : ScriptableObject
     [Tooltip("In the order of the Paint list in ArubaLayout.cs.")]
     public Color[] colors = DefaultColors();
 
-    public enum CarModel { SuvGreen, HatchbackLight, PickupRed }
-
     [Serializable] public class Line { public Vector2[] points; public float width; }
-    [Serializable] public class Car { public CarModel model; public Vector2 place; [Tooltip("0 = the nose to the north.")] public float turn; }
 
     public enum Paint
     {
@@ -111,6 +109,7 @@ public class ArubaLayout : ScriptableObject
         DryGrass, RockLight, Rock, RockDark,
         CarGreen, CarGreenDust, CarLight, CarLightDust, CarRed, CarRedDust, Glass, Tire, Hub, Bumper, Headlight, Taillight, Plate,
         PathPale, PathPaleLight, Dirt, DirtLight, DirtDark, Litter, LitterDark, Moss, GloomLight, Gloom, GloomDark,
+        ShocoBack, ShocoSpot, ShocoFace, ShocoEye, ShocoPupil, Beak, ShocoLeg, LizardBlue, LizardBack, LizardSpot, LizardBrown, DoveBack, DoveBreast, DoveHead, DoveSpot, DoveBeak, DoveLeg, Burrow,
     }
 
     // A paint that was added later gets its usual color.
@@ -142,6 +141,9 @@ public class ArubaLayout : ScriptableObject
         Set(Paint.Glass, "1F262C"); Set(Paint.Tire, "24221F"); Set(Paint.Hub, "8F8E8A"); Set(Paint.Bumper, "34332F"); Set(Paint.Headlight, "E9E4CF"); Set(Paint.Taillight, "9C2320"); Set(Paint.Plate, "D9C77A");
         Set(Paint.PathPale, "C3AE8E"); Set(Paint.PathPaleLight, "D0BD9F"); Set(Paint.Dirt, "BE8D61"); Set(Paint.DirtLight, "CC9F73"); Set(Paint.DirtDark, "A77850");
         Set(Paint.Litter, "6F5C40"); Set(Paint.LitterDark, "57492F"); Set(Paint.Moss, "5E6A38"); Set(Paint.GloomLight, "5D7340"); Set(Paint.Gloom, "42582F"); Set(Paint.GloomDark, "2D4026");
+        Set(Paint.ShocoBack, "86694A"); Set(Paint.ShocoSpot, "E3D7BD"); Set(Paint.ShocoFace, "F1EADB"); Set(Paint.ShocoEye, "FFC815"); Set(Paint.ShocoPupil, "15120F"); Set(Paint.Beak, "B9A860"); Set(Paint.ShocoLeg, "CDBB95");
+        Set(Paint.LizardBlue, "2FA7A0"); Set(Paint.LizardBack, "6F7A54"); Set(Paint.LizardSpot, "A7E3EC"); Set(Paint.LizardBrown, "8A6E4C");
+        Set(Paint.DoveBack, "9C8B7C"); Set(Paint.DoveBreast, "C59C92"); Set(Paint.DoveHead, "A9B4C1"); Set(Paint.DoveSpot, "3E3340"); Set(Paint.DoveBeak, "CF5B48"); Set(Paint.DoveLeg, "DB8E8A"); Set(Paint.Burrow, "1D130C");
         return c;
     }
 }

@@ -4,8 +4,12 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 using Kind = ArubaPlants.Kind;
 using Object = UnityEngine.Object;
+using Paint = ArubaLayout.Paint;
 
 // What the parking lot and the trail behind it are built with: the models, the plants, the moving grass and the
 // invisible walls. ArubaSetup and ArubaTrailSetup decide what stands where.
@@ -23,7 +27,8 @@ internal abstract class ArubaBuilder
     protected readonly List<Mesh> meshes = new List<Mesh>();
     protected readonly List<Placed> plants = new List<Placed>();
     protected readonly Dictionary<Kind, (int first, int count)> kinds = new Dictionary<Kind, (int, int)>();
-    protected Material world, trees, small;
+    protected Material world, trees, small, soil;
+    protected readonly List<(Vector2 at, float room)> keepFree = new List<(Vector2, float)>(); // nothing grows here
     protected PlantField file;
     protected Transform root, groundParts;
     private readonly Dictionary<Vector2Int, List<(Vector2 at, float room)>> squares = new Dictionary<Vector2Int, List<(Vector2, float)>>();
@@ -37,6 +42,8 @@ internal abstract class ArubaBuilder
     protected abstract float HeightAt(Vector2 p);
     // Plants of one piece are drawn together.
     protected virtual (int, int) PieceOf(Placed plant) => (Mathf.FloorToInt(plant.at.x / 20f), Mathf.FloorToInt(plant.at.y / 20f));
+    // Where nothing tall may grow.
+    protected virtual bool InTheView(Vector2 at) => false;
     // Up to here from where the player walks they move in the wind.
     protected virtual float TreesSwayWithin => 13f;
     protected virtual float ShrubsSwayWithin => 6f;
@@ -50,6 +57,7 @@ internal abstract class ArubaBuilder
         world = MakeMaterial("M_ArubaWorld", "M_TrailheadWorld", picture);
         trees = MakeMaterial("M_ArubaTrees", "M_TrailheadTrees", picture);
         small = MakeMaterial("M_ArubaPlants", "M_TrailheadPlants", picture);
+        soil = ArubaGrain.GroundMaterial(picture);
         // The trees of Aruba are half as tall as those in the forest, and still move as far.
         trees.SetFloat("_LowTree", 1f);
         trees.EnableKeyword("_LOW_TREE");
@@ -102,6 +110,23 @@ internal abstract class ArubaBuilder
         return shown;
     }
 
+    // A piece of the ground. Without 'keep' it is only there to put things on, and not in the file.
+    protected GameObject ShowLand(LandMesh land, int part, string name, SurfaceType.Surface surface, bool keep)
+    {
+        Mesh mesh = land.Make(part, name);
+        GameObject shown = new GameObject(name) { layer = LayerMask.NameToLayer("Ground") };
+        shown.transform.SetParent(groundParts, false);
+        if (keep)
+        {
+            AssetDatabase.AddObjectToAsset(mesh, file);
+            shown.AddComponent<MeshFilter>().sharedMesh = mesh;
+            shown.AddComponent<MeshRenderer>().sharedMaterial = soil;
+        }
+        shown.AddComponent<MeshCollider>().sharedMesh = mesh;
+        shown.AddComponent<SurfaceType>().surface = surface;
+        return shown;
+    }
+
     // Onto the ground model itself, which is a little different from the smooth height because it has flat faces.
     protected Vector3 Drop(Vector2 p, float above = 0f)
     {
@@ -145,6 +170,8 @@ internal abstract class ArubaBuilder
     protected bool Place(Kind kind, Vector2 at, float size = 0f, float turn = -1f, int variant = -1, bool force = false)
     {
         if (size <= 0f) size = R(0.82f, 1.22f);
+        if (InTheView(at) && (kind <= Kind.Bare || kind == Kind.RoundBush || kind == Kind.Column)) (kind, size, variant) = (Kind.Shrub, R(0.8f, 1.15f), random.Next(1, 3));
+        if (keepFree.Any(f => (f.at - at).sqrMagnitude < f.room * f.room)) return false;
         float room = Room(kind) * size;
         Vector2Int square = Vector2Int.FloorToInt(at / 5f);
         if (!force)
@@ -319,6 +346,140 @@ internal abstract class ArubaBuilder
             box.size = new Vector3(thick, high, along.magnitude + 0.04f);
             box.sharedMaterial = smooth;
         }
+    }
+
+    // ---- Day and night ----
+
+    [MenuItem("Trailhead/Aruba/Open Day And Night Colors")]
+    private static void OpenDay()
+    {
+        Selection.activeObject = Load<ArubaDayLooks>(DayPath);
+        EditorGUIUtility.PingObject(Selection.activeObject);
+    }
+
+    protected const string DayPath = "Assets/Settings/ArubaDayLooks.asset";
+
+    internal static T Load<T>(string path) where T : ScriptableObject
+    {
+        T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset != null) return asset;
+        asset = ScriptableObject.CreateInstance<T>();
+        AssetDatabase.CreateAsset(asset, path);
+        return asset;
+    }
+
+    private static Material GetMaterial(string name, Func<Material> make)
+    {
+        string path = $"Assets/Materials/{name}.mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null) AssetDatabase.CreateAsset(material = make(), path);
+        return material;
+    }
+
+    // The clock, the sun and the moon, the sky, the clouds, the low mist and the birds. The same in both places.
+    protected ArubaDay MakeDay(TrailMood trail)
+    {
+        Material haze = GetMaterial("M_ArubaMist", () =>
+        {
+            Material thin = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_NightFog.mat"));
+            thin.SetFloat("_Ceiling", 1.6f);
+            thin.SetFloat("_PatchSize", 17f);
+            thin.SetFloat("_Reach", 48f);
+            thin.SetFloat("_Bands", 0f);
+            thin.SetFloat("_Steps", 14f);
+            return thin;
+        });
+        RenderSettings.skybox = GetMaterial("M_ArubaSky", () => new Material(Shader.Find("Trailhead/Aruba Sky")));
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Exponential;
+        Object.FindAnyObjectByType<CameraRenderDistance>().renderDistance = 900f;
+
+        GameObject made = new GameObject("Aruba Day", typeof(MeshFilter), typeof(MeshRenderer));
+        made.SetActive(false);
+        made.transform.SetParent(root, false);
+        made.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/ScreenTriangle.asset");
+        MeshRenderer renderer = made.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = haze;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.lightProbeUsage = LightProbeUsage.Off;
+        renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+
+        ArubaDay day = made.AddComponent<ArubaDay>();
+        day.looks = Load<ArubaDayLooks>(DayPath);
+        day.sun = RenderSettings.sun;
+        day.volume = Object.FindObjectsByType<Volume>().First(v => v.isGlobal);
+        DayMoodSetup.Effect<ColorAdjustments>(day.volume.sharedProfile);
+        DayMoodSetup.Effect<Vignette>(day.volume.sharedProfile);
+        day.sky = RenderSettings.skybox;
+        day.haze = haze;
+        day.hazeShown = renderer;
+        day.trail = trail;
+
+        TrailSounds sounds = made.AddComponent<TrailSounds>();
+        sounds.mood = trail;
+        sounds.day = day;
+        sounds.player = Object.FindAnyObjectByType<PlayerMovement>().transform;
+        sounds.ambience = Object.FindAnyObjectByType<AmbienceDirector>();
+        sounds.birds.clips = LoadSounds("Bird");
+        sounds.creaks.clips = LoadSounds("Creak");
+        sounds.rustles.clips = LoadSounds("Rustle");
+        made.SetActive(true);
+        MakeClouds(made.transform);
+        return day;
+    }
+
+    private void MakeClouds(Transform parent)
+    {
+        Material white = GetMaterial("M_ArubaCloud", () => new Material(Shader.Find("Trailhead/Aruba Cloud")));
+        Transform clouds = new GameObject("Clouds").AddComponent<CloudDrift>().transform;
+        clouds.SetParent(parent, false);
+        System.Random usual = random;
+        random = new System.Random(41); // the same sky in both places
+        for (int i = 0; i < 11; i++)
+        {
+            LowPoly shape = new LowPoly();
+            int puffs = random.Next(4, 8);
+            float size = R(24f, 46f);
+            for (int k = 0; k < puffs; k++)
+            {
+                float along = (k - (puffs - 1) * 0.5f) * size * 0.42f, big = size * Mathf.Lerp(1f, 0.55f, Mathf.Abs(k - (puffs - 1) * 0.5f) / (puffs * 0.5f)) * R(0.85f, 1.15f);
+                shape.Blob(new Vector3(along, big * 0.16f, R(-0.2f, 0.2f) * size), new Vector3(big, big * 0.5f, big * 0.8f), 1, 0.08f, random, Paint.RoadLine, Paint.RoadLine, Paint.RoadLine, 0f, -0.3f);
+            }
+            float around = i * 360f / 11f + R(-11f, 11f), away = R(330f, 560f);
+            GameObject cloud = Show(shape, $"Cloud {i + 1}", clouds);
+            cloud.GetComponent<MeshRenderer>().sharedMaterial = white;
+            cloud.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Vector3 way = new Vector3(Mathf.Sin(around * Mathf.Deg2Rad), 0f, Mathf.Cos(around * Mathf.Deg2Rad));
+            cloud.transform.localPosition = way * away + Vector3.up * R(95f, 210f);
+            cloud.transform.localRotation = Quaternion.Euler(0f, around + R(-25f, 25f), 0f);
+            cloud.transform.localScale = Vector3.one * (away / 330f);
+        }
+        random = usual;
+    }
+
+    // ---- For saves from before a change ----
+
+    // Everywhere the player can stand, so SaveSystem can put them back on a free spot.
+    protected void MakeWalkable(Rect land, Func<Vector2, float> limit)
+    {
+        Physics.SyncTransforms();
+        int others = ~LayerMask.GetMask("Ground");
+        List<Vector3> places = new List<Vector3>();
+        for (float x = land.xMin; x < land.xMax; x += 1.1f)
+        {
+            for (float y = land.yMin; y < land.yMax; y += 1.1f)
+            {
+                Vector2 p = new Vector2(x, y);
+                if (limit(p) > -0.6f) continue;
+                Vector3 at = Drop(p);
+                if (!Physics.OverlapCapsule(at + Vector3.up * 0.65f, at + Vector3.up * 1.5f, 0.5f, others).Any(c => c.transform.IsChildOf(root))) places.Add(at);
+            }
+        }
+        WalkableArea area = new GameObject("Walkable Area").AddComponent<WalkableArea>();
+        area.transform.SetParent(root, false);
+        area.places = places.ToArray();
+        area.room = Enumerable.Repeat(0.85f, places.Count).ToArray();
     }
 
     // ---- Through the bushes to another scene ----

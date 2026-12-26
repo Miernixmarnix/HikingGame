@@ -87,8 +87,11 @@ public static class ArubaSetup
         protected override float HeightAt(Vector2 p) => ground.Height(p);
 
         // From where a hike begins, the sun comes up above low shrubs.
+        // Nor does anything tall grow into the crown of the big tree.
         protected override bool InTheView(Vector2 at)
         {
+            float lean = plan.bigTreeLeans * Mathf.Deg2Rad;
+            if ((at - plan.bigTree - new Vector2(Mathf.Sin(lean), Mathf.Cos(lean)) * 1.4f).magnitude < 5.6f * plan.bigTreeSize) return true;
             float to = Load<ArubaDayLooks>(DayPath).sunriseFrom * Mathf.Deg2Rad;
             Vector2 way = new Vector2(Mathf.Sin(to), Mathf.Cos(to)), from = at - plan.start;
             float forward = Vector2.Dot(from, way);
@@ -114,6 +117,7 @@ public static class ArubaSetup
             BuildGround();
             BuildStripes();
             BuildJeep();
+            PlaceEntrance();
             MakePlantMeshes(plan.seed, ArubaPlants.Kinds.Concat(ArubaPlants.GapKinds));
             PlacePlants();
             OpenTheBushes();
@@ -266,6 +270,24 @@ public static class ArubaSetup
             EditorUtility.SetDirty(objectives);
         }
 
+        // The big tree (the round green spot of the satellite picture) and the sign on the other side of the path.
+        private void PlaceEntrance()
+        {
+            Transform Stand(string path, Vector2 at, float turn, float size, float free)
+            {
+                GameObject one = (GameObject)PrefabUtility.InstantiatePrefab(ArubaEntrance.Prefab(path), root);
+                one.transform.SetPositionAndRotation(Drop(at), Quaternion.Euler(0f, turn, 0f));
+                one.transform.localScale = Vector3.one * size;
+                keepFree.Add((at, free));
+                return one.transform;
+            }
+            Stand(ArubaEntrance.TreePath, plan.bigTree, plan.bigTreeLeans, plan.bigTreeSize, 1.9f);
+            Stand(ArubaEntrance.SignPath, plan.trailSign, plan.trailSignTurn, 1f, 1.5f).rotation *= Quaternion.Euler(1f, 0f, -1.5f);
+            // Nothing grows between the sign and who reads it.
+            Vector2 toReader = -new Vector2(Mathf.Sin(plan.trailSignTurn * Mathf.Deg2Rad), Mathf.Cos(plan.trailSignTurn * Mathf.Deg2Rad));
+            for (int i = 1; i <= 3; i++) keepFree.Add((plan.trailSign + toReader * i * 1.2f, 1.2f));
+        }
+
         // Tries per square meter. The chance gets the place and how far it is from the lot, the trail and the roads.
         private void Scatter(float tries, Kind kind, Func<Vector2, float, float> chance)
         {
@@ -281,12 +303,11 @@ public static class ArubaSetup
 
         private void PlacePlants()
         {
-            // The round bush of the satellite picture, and the dense corner between the side road and the lot.
-            Place(Kind.RoundBush, new Vector2(22.6f, -9.2f), 0.85f, 0f);
+            // The dense corner between the side road and the lot.
             foreach (Vector2 p in new[] { new Vector2(-19f, 16.5f), new Vector2(-14.5f, 14.5f), new Vector2(-14f, 19.5f), new Vector2(-8.5f, 14.6f), new Vector2(-9f, 20f), new Vector2(-3f, 13.6f) }) Place(random.Next(3) == 0 ? Kind.Kwihi : Kind.Leafy, p, 1.1f);
             // Divi-divi trees where everybody sees them: beside the lot, over the start of the trail, and across the roads.
             Place(Kind.Divi, new Vector2(10.5f, 1.4f), 1.12f, plan.windTo, 2);
-            Place(Kind.Divi, new Vector2(22.8f, -1f), 1.05f, plan.windTo - 6f, 1);
+            Place(Kind.Divi, new Vector2(26.4f, 0.4f), 1.05f, plan.windTo - 6f, 1);
             Place(Kind.Divi, new Vector2(-40f, 1.5f), 1.1f, plan.windTo + 5f, 3);
             Place(Kind.Divi, new Vector2(-9f, -17.5f), 1.1f, plan.windTo + 4f, 3);
             Place(Kind.Column, new Vector2(15.5f, -1.5f), 1.05f, -1f, 3);

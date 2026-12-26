@@ -65,6 +65,14 @@ public class ArubaLayout : ScriptableObject
     [Tooltip("Meters. The dead end is here. Make it longer to continue the trail.")]
     public float trailLength = 18f;
 
+    [Header("Where the trail begins")]
+    [Tooltip("The big tree that leans over the path, and where it leans to: 0 = north, 90 = east. Its model is ArubaBigTree.prefab.")]
+    public Vector2 bigTree = new Vector2(20.9f, -8.35f);
+    public float bigTreeLeans = -8f, bigTreeSize = 1f;
+    [Tooltip("The sign with HIXZ Trail, and where someone reading it looks: 90 = east.")]
+    public Vector2 trailSign = new Vector2(18.2f, -3.75f);
+    public float trailSignTurn = 82f;
+
     [Header("Edges")]
     [Tooltip("Meters that the player can step onto the asphalt before the invisible wall.")]
     public float ontoRoad = 1.2f;
@@ -110,6 +118,7 @@ public class ArubaLayout : ScriptableObject
         CarGreen, CarGreenDust, CarLight, CarLightDust, CarRed, CarRedDust, Glass, Tire, Hub, Bumper, Headlight, Taillight, Plate,
         PathPale, PathPaleLight, Dirt, DirtLight, DirtDark, Litter, LitterDark, Moss, GloomLight, Gloom, GloomDark,
         ShocoBack, ShocoSpot, ShocoFace, ShocoEye, ShocoPupil, Beak, ShocoLeg, LizardBlue, LizardBack, LizardSpot, LizardBrown, DoveBack, DoveBreast, DoveHead, DoveSpot, DoveBeak, DoveLeg, Burrow,
+        TreeLight, TreeLeaf, TreeDark, SignWood, SignDark, SignText,
     }
 
     // A paint that was added later gets its usual color.
@@ -144,6 +153,7 @@ public class ArubaLayout : ScriptableObject
         Set(Paint.ShocoBack, "86694A"); Set(Paint.ShocoSpot, "E3D7BD"); Set(Paint.ShocoFace, "F1EADB"); Set(Paint.ShocoEye, "FFC815"); Set(Paint.ShocoPupil, "15120F"); Set(Paint.Beak, "B9A860"); Set(Paint.ShocoLeg, "CDBB95");
         Set(Paint.LizardBlue, "2FA7A0"); Set(Paint.LizardBack, "6F7A54"); Set(Paint.LizardSpot, "A7E3EC"); Set(Paint.LizardBrown, "8A6E4C");
         Set(Paint.DoveBack, "9C8B7C"); Set(Paint.DoveBreast, "C59C92"); Set(Paint.DoveHead, "A9B4C1"); Set(Paint.DoveSpot, "3E3340"); Set(Paint.DoveBeak, "CF5B48"); Set(Paint.DoveLeg, "DB8E8A"); Set(Paint.Burrow, "1D130C");
+        Set(Paint.TreeLight, "9AC552"); Set(Paint.TreeLeaf, "6FA43F"); Set(Paint.TreeDark, "44702F"); Set(Paint.SignWood, "9A7A57"); Set(Paint.SignDark, "5E4938"); Set(Paint.SignText, "F3E8CC");
         return c;
     }
 }

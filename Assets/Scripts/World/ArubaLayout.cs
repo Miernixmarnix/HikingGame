@@ -1,0 +1,124 @@
+using System;
+using UnityEngine;
+
+// Everything about the parking lot in Aruba that can be changed: where things are, how big and how high.
+// All places are in meters from the middle of the three parked cars: x = east, y = north. They were measured
+// from the satellite picture of the real place. Heights are a guess, because a picture from above doesn't show them.
+//
+// After a change: open ArubaStartScene and run Trailhead > Aruba > Build Parking Lot.
+public class ArubaLayout : ScriptableObject
+{
+    [Tooltip("Another number gives other plants and bumps. The roads, the lot and the trail stay.")]
+    public int seed = 2026;
+
+    [Header("Roads (only to look at: the player stays in the lot)")]
+    [Tooltip("The middle of the main road along the lot. Both ends bend away behind the plants.")]
+    public Vector2[] mainRoad =
+    {
+        new Vector2(-45.5f, -23f), new Vector2(-44f, -17.5f), new Vector2(-40.5f, -12.4f), new Vector2(-34f, -9.6f), new Vector2(-21.5f, -9.1f),
+        new Vector2(-3.3f, -10f), new Vector2(11.3f, -11.3f), new Vector2(20.5f, -13.4f), new Vector2(26.3f, -17.6f), new Vector2(27.6f, -22.5f), new Vector2(25.5f, -26.5f),
+    };
+    public float mainRoadWidth = 5.8f;
+    [Tooltip("The middle of the side road, from the main road to the north.")]
+    public Vector2[] sideRoad =
+    {
+        new Vector2(-35.5f, -8f), new Vector2(-34f, -3f), new Vector2(-31f, 2.5f), new Vector2(-26.5f, 10f), new Vector2(-25.4f, 16f), new Vector2(-28.5f, 21.5f), new Vector2(-33.5f, 24.5f),
+    };
+    public float sideRoadWidth = 4.8f;
+    [Tooltip("The wide mouth of the side road.")]
+    public Vector2[] junction =
+    {
+        new Vector2(-22.6f, 8f), new Vector2(-24.9f, 2.4f), new Vector2(-24.3f, -2.2f), new Vector2(-21.6f, -4.9f), new Vector2(-16.5f, -6.4f), new Vector2(-16.5f, -9f),
+        new Vector2(-40f, -11.6f), new Vector2(-39.4f, -7.4f), new Vector2(-37.6f, -3.2f), new Vector2(-34.8f, 1.9f), new Vector2(-29f, 9f),
+    };
+    [Tooltip("The painted orange curbs on the corners.")]
+    public Line[] orangeCurbs =
+    {
+        new Line { points = new[] { new Vector2(-22.3f, 7.6f), new Vector2(-24.7f, 4.4f), new Vector2(-25.4f, 1f), new Vector2(-24.6f, -2f), new Vector2(-22.2f, -4.5f), new Vector2(-17.2f, -6f) }, width = 1.7f },
+        new Line { points = new[] { new Vector2(-39.9f, -7f), new Vector2(-38f, -3.2f), new Vector2(-36.2f, -0.2f), new Vector2(-34.4f, 2.8f) }, width = 1.4f },
+    };
+    public float curbHeight = 0.09f;
+
+    [Header("The lot")]
+    public Vector2[] lot =
+    {
+        new Vector2(-20.6f, 13.6f), new Vector2(-15.5f, 11f), new Vector2(-10.6f, 11.8f), new Vector2(-5.2f, 11.4f), new Vector2(0.3f, 8.3f), new Vector2(5.2f, 4.6f),
+        new Vector2(7f, -1f), new Vector2(11f, -3f), new Vector2(17f, -3.9f), new Vector2(19.6f, -5f), new Vector2(18.8f, -7.6f), new Vector2(15.5f, -9.1f), new Vector2(11.5f, -8.6f),
+        new Vector2(-17f, -6.4f), new Vector2(-22.4f, -4.4f), new Vector2(-24.8f, -1.8f), new Vector2(-25.4f, 1.2f), new Vector2(-24.4f, 5f), new Vector2(-22f, 8.6f),
+    };
+    [Tooltip("Pale gravel along the main road, in meters from the edge of the asphalt.")]
+    public float gravelWidth = 2.2f;
+    public Car[] cars =
+    {
+        new Car { model = CarModel.SuvGreen, place = new Vector2(-2.3f, 0f), turn = 1.5f },
+        new Car { model = CarModel.HatchbackLight, place = new Vector2(0.1f, 0.15f), turn = 178f },
+        new Car { model = CarModel.PickupRed, place = new Vector2(2.65f, -0.1f), turn = -2f },
+    };
+    [Tooltip("Where a new hike begins, and the point that the player looks at.")]
+    public Vector2 spawn = new Vector2(5.4f, -3.2f), spawnLooksAt = new Vector2(20f, -5.8f);
+
+    [Header("The trail")]
+    [Tooltip("The path stops after Trail Length. Add points here to continue it later.")]
+    public Vector2[] trail = { new Vector2(16.5f, -6f), new Vector2(21.5f, -5.7f), new Vector2(26f, -4.7f), new Vector2(29.6f, -2f), new Vector2(31.8f, 2f), new Vector2(33f, 7f) };
+    public float trailWidth = 2.1f;
+    [Tooltip("Meters. The dead end is here. Make it longer to continue the trail.")]
+    public float trailLength = 18f;
+
+    [Header("Edges")]
+    [Tooltip("Meters that the player can step onto the asphalt before the invisible wall.")]
+    public float ontoRoad = 1.2f;
+    [Tooltip("Meters that the player can push into the plants.")]
+    public float intoPlants = 0.7f;
+    [Tooltip("Meters of plants around the lot, the trail and the roads. The land ends a little behind them.")]
+    public float plantDepth = 11f;
+
+    [Header("Ground")]
+    [Tooltip("Meters. Gentle bumps.")]
+    public float bumps = 0.32f;
+    [Tooltip("Meters that the land is higher at the end of the trail, and behind the plants.")]
+    public float riseAlongTrail = 0.9f, riseBehindPlants = 2.2f;
+
+    [Header("Plants")]
+    [Range(0.2f, 2f)] public float trees = 1f;
+    [Range(0.2f, 2f)] public float shrubs = 1f, pricklyPears = 1f, dryGrass = 1f;
+    [Tooltip("Where the trade wind blows to, in degrees: 0 = north, 90 = east. The divi-divi trees lean that way.")]
+    public float windTo = 235f;
+
+    [Header("Colors")]
+    [Tooltip("In the order of the Paint list in ArubaLayout.cs.")]
+    public Color[] colors = DefaultColors();
+
+    public enum CarModel { SuvGreen, HatchbackLight, PickupRed }
+
+    [Serializable] public class Line { public Vector2[] points; public float width; }
+    [Serializable] public class Car { public CarModel model; public Vector2 place; [Tooltip("0 = the nose to the north.")] public float turn; }
+
+    public enum Paint
+    {
+        Asphalt, AsphaltLight, AsphaltDark, RoadLine, Orange, OrangeWorn,
+        Sand, SandLight, SandDark, Track, Gravel, GravelDark, TrailLight, Trail, TrailEdge, Floor, FloorRed, FloorPale, FloorLitter,
+        Bark, BarkGrey, BarkDark, BarkPale,
+        KwihiLight, Kwihi, KwihiDark, DiviLight, Divi, DiviDark, LeafLight, Leaf, LeafDark, ShrubLight, Shrub, ShrubDark,
+        CactusLight, Cactus, CactusDark, PadLight, Pad, PadDark, PadYellow, Fruit, Flower, MelonCap, AloeLight, Aloe, AloeTip,
+        DryGrass, RockLight, Rock, RockDark,
+        CarGreen, CarGreenDust, CarLight, CarLightDust, CarRed, CarRedDust, Glass, Tire, Hub, Bumper, Headlight, Taillight, Plate,
+    }
+
+    public static Color[] DefaultColors()
+    {
+        Color[] c = new Color[Enum.GetValues(typeof(Paint)).Length];
+        void Set(Paint paint, string hex) { ColorUtility.TryParseHtmlString("#" + hex, out c[(int)paint]); }
+        Set(Paint.Asphalt, "77757A"); Set(Paint.AsphaltLight, "828085"); Set(Paint.AsphaltDark, "6C6A70"); Set(Paint.RoadLine, "CFCCC4"); Set(Paint.Orange, "DD6A45"); Set(Paint.OrangeWorn, "D58362");
+        Set(Paint.Sand, "C2AC82"); Set(Paint.SandLight, "CCB891"); Set(Paint.SandDark, "B59E74"); Set(Paint.Track, "B8A278"); Set(Paint.Gravel, "C4BBA9"); Set(Paint.GravelDark, "B4AA97");
+        Set(Paint.TrailLight, "C79F78"); Set(Paint.Trail, "B58C67"); Set(Paint.TrailEdge, "9A7253"); Set(Paint.Floor, "9A7C58"); Set(Paint.FloorRed, "91684A"); Set(Paint.FloorPale, "B79C73"); Set(Paint.FloorLitter, "7F6A4C");
+        Set(Paint.Bark, "6F5B4B"); Set(Paint.BarkGrey, "8D8072"); Set(Paint.BarkDark, "54443A"); Set(Paint.BarkPale, "A99C8B");
+        Set(Paint.KwihiLight, "929C54"); Set(Paint.Kwihi, "788547"); Set(Paint.KwihiDark, "5C6A3A"); Set(Paint.DiviLight, "8E9C54"); Set(Paint.Divi, "6D8044"); Set(Paint.DiviDark, "4E6036");
+        Set(Paint.LeafLight, "6C8A45"); Set(Paint.Leaf, "4B6B38"); Set(Paint.LeafDark, "344F2D"); Set(Paint.ShrubLight, "A5A06A"); Set(Paint.Shrub, "87854F"); Set(Paint.ShrubDark, "66673D");
+        Set(Paint.CactusLight, "7FA06A"); Set(Paint.Cactus, "5E8054"); Set(Paint.CactusDark, "416043"); Set(Paint.PadLight, "8FB05A"); Set(Paint.Pad, "6E9549"); Set(Paint.PadDark, "527A3F"); Set(Paint.PadYellow, "A9A654");
+        Set(Paint.Fruit, "A8324A"); Set(Paint.Flower, "F0D23C"); Set(Paint.MelonCap, "C2503C"); Set(Paint.AloeLight, "9DB37C"); Set(Paint.Aloe, "7B9866"); Set(Paint.AloeTip, "B58A5A");
+        Set(Paint.DryGrass, "CDB56B"); Set(Paint.RockLight, "B9A58D"); Set(Paint.Rock, "9C8973"); Set(Paint.RockDark, "7D6D5C");
+        Set(Paint.CarGreen, "26332D"); Set(Paint.CarGreenDust, "57564A"); Set(Paint.CarLight, "CFD2C6"); Set(Paint.CarLightDust, "BDB297"); Set(Paint.CarRed, "7C2427"); Set(Paint.CarRedDust, "845243");
+        Set(Paint.Glass, "1F262C"); Set(Paint.Tire, "24221F"); Set(Paint.Hub, "8F8E8A"); Set(Paint.Bumper, "34332F"); Set(Paint.Headlight, "E9E4CF"); Set(Paint.Taillight, "9C2320"); Set(Paint.Plate, "D9C77A");
+        return c;
+    }
+}

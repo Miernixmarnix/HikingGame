@@ -21,6 +21,9 @@ public class SaveSystem : MonoBehaviour
     [Tooltip("Seconds between automatic saves, so a crash never loses much progress.")]
     public float autosaveInterval = 30f;
 
+    [Tooltip("For a scene that hikes only begin in: pressing Play here in the Editor never replaces a save from another scene.")]
+    public bool onlyItsOwnSaves;
+
     public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
 
     // How far below a saved position there has to be ground for that position to be used.
@@ -230,6 +233,12 @@ public class SaveSystem : MonoBehaviour
         {
             SceneManager.LoadScene(savedScene);
             return false;
+        }
+
+        if (!isThisScene && onlyItsOwnSaves)
+        {
+            Suspended = true;
+            return true;
         }
 
         inventory.LoadSaveItems(data.items);

@@ -1,0 +1,377 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Paint = ArubaLayout.Paint;
+
+// The land of the parking lot: which place is road, sand, trail or scrub, how high it is there, and the
+// ground model itself. The triangles follow the edges of the roads and the trail exactly.
+internal class ArubaGround
+{
+    internal enum Kind { Road, Sand, Trail, Gravel, Scrub }
+
+    internal static readonly Rect Land = new Rect(-68f, -50f, 122f, 98f);
+
+    internal readonly Vector2[] mainRoad, sideRoad, trail;
+    private readonly ArubaLayout plan;
+    private readonly float shift; // of the bumps
+    private readonly float[] trailAlong;
+
+    internal ArubaGround(ArubaLayout plan)
+    {
+        this.plan = plan;
+        shift = plan.seed % 97 * 3.7f;
+        mainRoad = Smooth(plan.mainRoad, 1.5f);
+        sideRoad = Smooth(plan.sideRoad, 1.5f);
+        trail = Shorten(Smooth(plan.trail, 1f), plan.trailLength);
+        trailAlong = new float[trail.Length];
+        for (int i = 1; i < trail.Length; i++) trailAlong[i] = trailAlong[i - 1] + Vector2.Distance(trail[i], trail[i - 1]);
+    }
+
+    // ---- Lines ----
+
+    internal static Vector2[] Smooth(Vector2[] points, float step)
+    {
+        List<Vector2> smooth = new List<Vector2>();
+        for (int i = 0; i < points.Length - 1; i++)
+        {
+            Vector2 a = points[Mathf.Max(i - 1, 0)], b = points[i], c = points[i + 1], d = points[Mathf.Min(i + 2, points.Length - 1)];
+            int parts = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(b, c) / step));
+            for (int k = 0; k < parts; k++)
+            {
+                float t = k / (float)parts, t2 = t * t, t3 = t2 * t;
+                smooth.Add(0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * t2 + (3f * b - a - 3f * c + d) * t3));
+            }
+        }
+        smooth.Add(points[points.Length - 1]);
+        return smooth.ToArray();
+    }
+
+    private static Vector2[] Shorten(Vector2[] line, float length)
+    {
+        List<Vector2> part = new List<Vector2> { line[0] };
+        for (int i = 1; i < line.Length && length > 0f; i++)
+        {
+            float step = Vector2.Distance(line[i], line[i - 1]);
+            part.Add(Vector2.Lerp(line[i - 1], line[i], Mathf.Min(1f, length / step)));
+            length -= step;
+        }
+        return part.ToArray();
+    }
+
+    internal static Vector2 Direction(Vector2[] line, int i) => (line[Mathf.Min(i + 1, line.Length - 1)] - line[Mathf.Max(i - 1, 0)]).normalized;
+
+    internal static float DistanceTo(Vector2[] line, Vector2 p, out int nearest)
+    {
+        float best = float.MaxValue;
+        nearest = 0;
+        for (int i = 1; i < line.Length; i++)
+        {
+            Vector2 a = line[i - 1], ab = line[i] - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f)), away = (p - a - ab * t).sqrMagnitude;
+            if (away >= best) continue;
+            best = away;
+            nearest = t < 0.5f ? i - 1 : i;
+        }
+        return Mathf.Sqrt(best);
+    }
+
+    internal static float DistanceTo(Vector2[] line, Vector2 p) => DistanceTo(line, p, out _);
+
+    // Negative inside.
+    internal static float DistanceToArea(Vector2[] area, Vector2 p)
+    {
+        float best = float.MaxValue;
+        bool inside = false;
+        for (int i = 0, j = area.Length - 1; i < area.Length; j = i++)
+        {
+            Vector2 a = area[j], b = area[i], ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+            best = Mathf.Min(best, (p - a - ab * t).sqrMagnitude);
+            if (a.y > p.y != b.y > p.y && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+        }
+        return inside ? -Mathf.Sqrt(best) : Mathf.Sqrt(best);
+    }
+
+    // ---- What is where ----
+
+    // From the edge of the asphalt. Negative on it.
+    internal float FromRoads(Vector2 p) => Mathf.Min(DistanceTo(mainRoad, p) - plan.mainRoadWidth * 0.5f, DistanceTo(sideRoad, p) - plan.sideRoadWidth * 0.5f, DistanceToArea(plan.junction, p));
+
+    internal float TrailWidth(int i)
+    {
+        float left = trailAlong[trail.Length - 1] - trailAlong[i], start = Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(trailAlong[i] / 7f));
+        return plan.trailWidth * start * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(left / 7f)) * (1f + 0.16f * Mathf.Sin(i * 0.9f) * Mathf.Sin(i * 0.37f));
+    }
+
+    internal float FromTrail(Vector2 p)
+    {
+        float away = DistanceTo(trail, p, out int i);
+        return away - TrailWidth(i) * 0.5f;
+    }
+
+    // From the lot and the trail, where the player can walk. Negative inside, and positive among the plants.
+    internal float FromWalking(Vector2 p) => Mathf.Min(DistanceToArea(plan.lot, p), FromTrail(p));
+
+    // From everything that has no plants on it.
+    internal float FromOpen(Vector2 p) => Mathf.Min(FromWalking(p), FromRoads(p));
+
+    internal Kind KindAt(Vector2 p)
+    {
+        float road = FromRoads(p);
+        if (road < 0f) return Kind.Road;
+        if (FromTrail(p) < 0f) return Kind.Trail;
+        float main = DistanceTo(mainRoad, p) - plan.mainRoadWidth * 0.5f;
+        if (DistanceToArea(plan.lot, p) < 0f) return main < plan.gravelWidth && p.x > -17f ? Kind.Gravel : Kind.Sand;
+        return road < (main < 3f ? 1.5f : 1.1f) ? Kind.Gravel : Kind.Scrub;
+    }
+
+    internal float Height(Vector2 p)
+    {
+        float roads = Mathf.Max(FromRoads(p), 0f), lot = Mathf.Max(DistanceToArea(plan.lot, p), 0f);
+        float Wave(float size, float offset) => Mathf.PerlinNoise((p.x + 300f + shift) / size + offset, (p.y + 300f) / size + offset) - 0.5f;
+        float rough = Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(lot / 6f)) * Mathf.SmoothStep(0f, 1f, roads / 5f);
+        float height = (Wave(13f, 0f) * 1.7f + Wave(5f, 7f) * 0.55f) * plan.bumps * rough;
+
+        // The trail follows the land, which rises a little to the east.
+        float east = Mathf.Clamp01((p.x - plan.trail[0].x - 1f) / 14f);
+        height += (Mathf.SmoothStep(0f, 1f, east) + 0.18f * Mathf.Sin(east * 9f) * Mathf.Min(1f, east * 4f)) * plan.riseAlongTrail * Mathf.SmoothStep(0f, 1f, roads / 7f);
+        height += Mathf.SmoothStep(0f, 1f, (FromOpen(p) - 2.5f) / plan.plantDepth) * plan.riseBehindPlants * (0.8f + Wave(20f, 3f));
+        // The very edge is a bank in the colors of leaves, so between the trunks there is never empty air.
+        height += Mathf.SmoothStep(0f, 1f, (FromOpen(p) - plan.plantDepth) / 2f) * 2.4f;
+
+        // Worn a little deeper than the land around it.
+        float trailEdge = FromTrail(p);
+        if (trailEdge < 0.8f && roads > 0f) height -= 0.09f * Mathf.SmoothStep(1f, 0f, (trailEdge + 0.5f) / 1.3f);
+        return height;
+    }
+
+    internal Vector3 At(Vector2 p, float above = 0f) => new Vector3(p.x, Height(p) + above, p.y);
+
+    // ---- The ground model ----
+
+    internal Dictionary<Kind, LowPoly> Build()
+    {
+        System.Random random = new System.Random(plan.seed);
+        float R(float min, float max) => min + (max - min) * (float)random.NextDouble();
+        Points points = new Points();
+
+        void Edges(Vector2[] line, Func<int, float> half, float uneven, float gap)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                for (int i = 0; i < line.Length; i++)
+                {
+                    Vector2 along = Direction(line, i), across = new Vector2(-along.y, along.x);
+                    points.Add(line[i] + across * side * (half(i) + R(-uneven, uneven)), gap);
+                }
+            }
+        }
+        void Outline(Vector2[] area, float step, float uneven)
+        {
+            for (int i = 0, j = area.Length - 1; i < area.Length; j = i++)
+            {
+                int parts = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(area[j], area[i]) / step));
+                for (int k = 0; k < parts; k++) points.Add(Vector2.Lerp(area[j], area[i], k / (float)parts) + new Vector2(R(-uneven, uneven), R(-uneven, uneven)), 0.5f);
+            }
+        }
+
+        // The exact edges first, then everything between them. Points too close to an earlier one are left out.
+        Edges(mainRoad, i => plan.mainRoadWidth * 0.5f, 0f, 0.6f);
+        Edges(sideRoad, i => plan.sideRoadWidth * 0.5f, 0f, 0.6f);
+        Outline(plan.junction, 1f, 0f);
+        Edges(trail, TrailWidth2, 0f, 0.4f);
+        foreach (int i in new[] { 0, trail.Length - 1 })
+        {
+            for (int k = 0; k < 7; k++) points.Add(trail[i] + new Vector2(Mathf.Cos(k * 0.9f), Mathf.Sin(k * 0.9f)) * TrailWidth(i) * 0.5f, 0.4f);
+        }
+        Outline(plan.lot, 1.2f, 0.15f);
+        Edges(mainRoad, i => plan.mainRoadWidth * 0.5f + 1.5f, 0.2f, 0.9f);
+        Edges(sideRoad, i => plan.sideRoadWidth * 0.5f + 1.1f, 0.2f, 0.9f);
+        for (int i = 0; i < 60000; i++)
+        {
+            Vector2 p = new Vector2(R(Land.xMin, Land.xMax), R(Land.yMin, Land.yMax));
+            float away = FromOpen(p);
+            if (away < plan.plantDepth + 5f) points.Add(p, away < 0f ? 1.25f : Mathf.Lerp(1.5f, 4f, away / plan.plantDepth));
+        }
+
+        Vector2[] corners = points.All.ToArray();
+        float[] heights = corners.Select(Height).ToArray();
+        Dictionary<Kind, LowPoly> ground = new Dictionary<Kind, LowPoly>();
+        foreach ((int a, int b, int c) in Triangulate(corners))
+        {
+            Vector2 middle = (corners[a] + corners[b] + corners[c]) / 3f;
+            // Everything that touches the plants stays, so there are no holes in the edge.
+            if (Mathf.Min(FromOpen(corners[a]), FromOpen(corners[b]), FromOpen(corners[c])) > plan.plantDepth + 1.2f) continue;
+            Kind kind = KindAt(middle);
+            if (!ground.TryGetValue(kind, out LowPoly part)) ground[kind] = part = new LowPoly();
+            Vector3 P(int i) => new Vector3(corners[i].x, heights[i], corners[i].y);
+            part.Facing(P(a), P(b), P(c), new Vector3(middle.x, -500f, middle.y), PaintAt(kind, middle, random));
+        }
+        return ground;
+    }
+
+    private float TrailWidth2(int i) => TrailWidth(i) * 0.5f;
+
+    private Paint PaintAt(Kind kind, Vector2 p, System.Random random)
+    {
+        float chance = (float)random.NextDouble(), patch = Mathf.PerlinNoise((p.x + 400f + shift) / 9f, (p.y + 400f) / 9f), red = Mathf.PerlinNoise((p.x + 700f) / 22f, (p.y + 100f + shift) / 22f);
+        switch (kind)
+        {
+            case Kind.Road: return chance < 0.1f ? Paint.AsphaltLight : chance < 0.2f ? Paint.AsphaltDark : Paint.Asphalt;
+            case Kind.Sand: return patch + chance * 0.5f > 0.95f ? Paint.SandLight : patch + chance * 0.5f < 0.42f ? Paint.SandDark : Paint.Sand;
+            case Kind.Gravel: return chance < 0.3f ? Paint.GravelDark : Paint.Gravel;
+            case Kind.Trail: return FromTrail(p) > -0.35f && chance < 0.6f ? Paint.TrailEdge : chance < 0.3f ? Paint.TrailLight : Paint.Trail;
+            default:
+                if (FromOpen(p) > plan.plantDepth + 0.2f) return chance < 0.5f ? Paint.LeafDark : chance < 0.8f ? Paint.KwihiDark : Paint.ShrubDark;
+                if (FromTrail(p) < 1.4f && chance < 0.5f) return Paint.TrailEdge;
+                if (DistanceToArea(plan.lot, p) < 1.6f && chance < 0.45f) return Paint.SandDark;
+                if (patch > 0.6f) return chance < 0.6f ? Paint.FloorPale : Paint.Floor;
+                if (red > 0.52f) return chance < 0.7f ? Paint.FloorRed : Paint.Floor;
+                return chance < 0.2f ? Paint.FloorLitter : Paint.Floor;
+        }
+    }
+
+    // A set of points that never come too close to each other.
+    private class Points
+    {
+        internal readonly List<Vector2> All = new List<Vector2>();
+        private readonly Dictionary<Vector2Int, List<Vector2>> squares = new Dictionary<Vector2Int, List<Vector2>>();
+        private const float Square = 2f;
+
+        internal void Add(Vector2 p, float gap)
+        {
+            Rect land = Land;
+            if (p.x < land.xMin || p.x > land.xMax || p.y < land.yMin || p.y > land.yMax) return;
+            int reach = Mathf.CeilToInt(gap / Square);
+            Vector2Int at = Vector2Int.FloorToInt(p / Square);
+            for (int x = -reach; x <= reach; x++)
+            {
+                for (int y = -reach; y <= reach; y++)
+                {
+                    if (squares.TryGetValue(at + new Vector2Int(x, y), out List<Vector2> near) && near.Any(q => (q - p).sqrMagnitude < gap * gap)) return;
+                }
+            }
+            if (!squares.TryGetValue(at, out List<Vector2> own)) squares[at] = own = new List<Vector2>();
+            own.Add(p);
+            All.Add(p);
+        }
+    }
+
+    // Delaunay: connects the points with the fattest triangles possible. From left to right, so a triangle whose
+    // circle lies completely to the left is finished and never looked at again.
+    private static List<(int, int, int)> Triangulate(Vector2[] corners)
+    {
+        int n = corners.Length;
+        double[] x = new double[n + 3], y = new double[n + 3];
+        System.Random random = new System.Random(1);
+        for (int i = 0; i < n; i++) { x[i] = corners[i].x + random.NextDouble() * 1e-4; y[i] = corners[i].y + random.NextDouble() * 1e-4; }
+        x[n] = -1e5; y[n] = -1e5; x[n + 1] = 1e5; y[n + 1] = -1e5; x[n + 2] = 0; y[n + 2] = 1e5;
+
+        List<(int a, int b, int c, double cx, double cy, double r2)> open = new List<(int, int, int, double, double, double)>();
+        List<(int, int, int)> done = new List<(int, int, int)>();
+        void Open(int a, int b, int c)
+        {
+            double bx = x[b] - x[a], by = y[b] - y[a], ex = x[c] - x[a], ey = y[c] - y[a], d = 2 * (bx * ey - by * ex);
+            double ux = (ey * (bx * bx + by * by) - by * (ex * ex + ey * ey)) / d, uy = (bx * (ex * ex + ey * ey) - ex * (bx * bx + by * by)) / d;
+            open.Add((a, b, c, x[a] + ux, y[a] + uy, ux * ux + uy * uy));
+        }
+        void Finish(int a, int b, int c) { if (a < n && b < n && c < n) done.Add((a, b, c)); }
+
+        Open(n, n + 1, n + 2);
+        Dictionary<(int, int), int> edges = new Dictionary<(int, int), int>();
+        foreach (int p in Enumerable.Range(0, n).OrderBy(i => x[i]))
+        {
+            edges.Clear();
+            for (int t = open.Count - 1; t >= 0; t--)
+            {
+                (int a, int b, int c, double cx, double cy, double r2) = open[t];
+                double dx = x[p] - cx, dy = y[p] - cy;
+                if (dx > 0 && dx * dx > r2) Finish(a, b, c);
+                else if (dx * dx + dy * dy > r2) continue;
+                else foreach ((int, int) edge in new[] { (a, b), (b, c), (c, a) })
+                {
+                    (int, int) key = edge.Item1 < edge.Item2 ? edge : (edge.Item2, edge.Item1);
+                    edges[key] = edges.TryGetValue(key, out int count) ? count + 1 : 1;
+                }
+                open[t] = open[open.Count - 1];
+                open.RemoveAt(open.Count - 1);
+            }
+            foreach (KeyValuePair<(int, int), int> edge in edges) if (edge.Value == 1) Open(edge.Key.Item1, edge.Key.Item2, p);
+        }
+        foreach (var t in open) Finish(t.a, t.b, t.c);
+        return done;
+    }
+
+    // ---- The edge of where the player can go ----
+
+    // Negative where the player can go: a step or two onto the road, and a little into the plants.
+    internal float Limit(Vector2 p) => FromWalking(p) - Mathf.Lerp(plan.ontoRoad, plan.intoPlants, FromRoads(p) / 1.5f);
+
+    internal List<(Vector2 a, Vector2 b)> Border()
+    {
+        const float step = 0.5f;
+        int columns = Mathf.CeilToInt(Land.width / step), rows = Mathf.CeilToInt(Land.height / step);
+        Vector2 Corner(int cx, int cy) => new Vector2(Land.xMin + cx * step, Land.yMin + cy * step);
+        float[,] value = new float[columns + 1, rows + 1];
+        for (int cx = 0; cx <= columns; cx++) for (int cy = 0; cy <= rows; cy++) value[cx, cy] = Limit(Corner(cx, cy));
+
+        // Walk around every square of the grid: where the sign changes, the edge goes through. The inside is left of a to b.
+        Dictionary<(int, int, bool), (int, int, bool)> next = new Dictionary<(int, int, bool), (int, int, bool)>();
+        Vector2 Place((int cx, int cy, bool up) e)
+        {
+            float from = value[e.cx, e.cy], to = e.up ? value[e.cx, e.cy + 1] : value[e.cx + 1, e.cy];
+            return Corner(e.cx, e.cy) + (e.up ? Vector2.up : Vector2.right) * step * Mathf.Clamp01(from / (from - to));
+        }
+        for (int cx = 0; cx < columns; cx++)
+        {
+            for (int cy = 0; cy < rows; cy++)
+            {
+                (int, int)[] around = { (cx, cy), (cx + 1, cy), (cx + 1, cy + 1), (cx, cy + 1) };
+                (int, int, bool)[] sides = { (cx, cy, false), (cx + 1, cy, true), (cx, cy + 1, false), (cx, cy, true) };
+                List<(int, int, bool)> leaving = new List<(int, int, bool)>(), entering = new List<(int, int, bool)>();
+                for (int s = 0; s < 4; s++)
+                {
+                    bool a = value[around[s].Item1, around[s].Item2] < 0f, b = value[around[(s + 1) % 4].Item1, around[(s + 1) % 4].Item2] < 0f;
+                    if (a && !b) leaving.Add(sides[s]);
+                    if (!a && b) entering.Add(sides[s]);
+                }
+                for (int i = 0; i < leaving.Count; i++) next[leaving[i]] = entering[i];
+            }
+        }
+
+        List<(Vector2, Vector2)> border = new List<(Vector2, Vector2)>();
+        while (next.Count > 0)
+        {
+            var first = next.Keys.First();
+            List<Vector2> loop = new List<Vector2>();
+            for (var at = first; next.TryGetValue(at, out var to); at = to) { loop.Add(Place(at)); next.Remove(at); }
+            if (loop.Count < 4) continue;
+            List<Vector2> simple = new List<Vector2>();
+            int half = loop.Count / 2;
+            loop.Add(loop[0]);
+            Simplify(loop, 0, half, 0.12f, simple);
+            Simplify(loop, half, loop.Count - 1, 0.12f, simple);
+            for (int i = 0; i < simple.Count; i++) border.Add((simple[i], simple[(i + 1) % simple.Count]));
+        }
+        return border;
+    }
+
+    private static void Simplify(List<Vector2> line, int from, int to, float allowed, List<Vector2> result)
+    {
+        float worst = 0f;
+        int at = -1;
+        for (int i = from + 1; i < to; i++)
+        {
+            Vector2 a = line[from], ab = line[to] - a;
+            float t = Mathf.Clamp01(Vector2.Dot(line[i] - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f)), away = (line[i] - a - ab * t).magnitude;
+            if (away > worst) { worst = away; at = i; }
+        }
+        if (worst > allowed)
+        {
+            Simplify(line, from, at, allowed, result);
+            Simplify(line, at, to, allowed, result);
+        }
+        else result.Add(line[from]);
+    }
+}

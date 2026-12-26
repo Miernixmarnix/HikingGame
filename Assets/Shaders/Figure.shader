@@ -72,10 +72,10 @@ Shader "Trailhead/Figure"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world), i.world, half4(1, 1, 1, 1));
                 half3 around = SampleSH(normal);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
-                around *= lerp(1, GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV).indirectAmbientOcclusion, 0.35); // it is meant for rough ground
+                around *= lerp(1, GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV).indirectAmbientOcclusion, 0.6); // it is meant for rough ground
                 #endif
                 // By day the side in the shade gets enough light to look white and not gray.
-                around *= lerp(1, 2.8, smoothstep(0.06, 0.3, dot(around, 0.3333)));
+                around *= lerp(1, 2.1, smoothstep(0.06, 0.3, dot(around, 0.3333)));
                 half3 light = around + sun.color * (sun.distanceAttenuation * sun.shadowAttenuation * Soft(normal, sun.direction));
 
                 #if defined(_ADDITIONAL_LIGHTS)

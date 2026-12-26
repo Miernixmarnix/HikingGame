@@ -99,7 +99,6 @@ public class StartMenu : MonoBehaviour
     private Transform view;
     private Camera cam;
     private Rigidbody body;
-    private Renderer playerRenderer;
     private Vector3 startPosition, eyePosition;
     private Quaternion startRotation;
     private bool busy;
@@ -138,7 +137,6 @@ public class StartMenu : MonoBehaviour
         cam = view.GetComponent<Camera>();
         eyePosition = view.localPosition;
         body = player.GetComponent<Rigidbody>();
-        playerRenderer = player.GetComponent<Renderer>();
         startPosition = player.transform.position;
         startRotation = player.transform.rotation;
 
@@ -146,7 +144,6 @@ public class StartMenu : MonoBehaviour
         player.enabled = false;
         body.isKinematic = true;
         Place(WaitingPlace, startRotation);
-        if (playerRenderer != null) playerRenderer.enabled = false;
         SetPlayerSounds(false);
         cameraController.enabled = false;
         foreach (Canvas part in hud) part.enabled = false;
@@ -371,7 +368,6 @@ public class StartMenu : MonoBehaviour
         body.isKinematic = false;
         body.linearVelocity = Vector3.zero;
         player.enabled = true;
-        if (playerRenderer != null) playerRenderer.enabled = true;
         view.localPosition = eyePosition;
         cameraController.enabled = true;
         cameraController.Pitch = 0f;

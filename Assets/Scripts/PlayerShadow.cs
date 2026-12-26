@@ -89,7 +89,7 @@ public class PlayerShadow : MonoBehaviour
         for (int i = 0; i < sides; i++)
         {
             float around = (i + 0.5f) * Mathf.PI * 2f / sides;
-            Vector2 way = new Vector2(Mathf.Cos(around), Mathf.Sin(around)) * 1.05f;
+            Vector2 way = new Vector2(Mathf.Cos(around), Mathf.Sin(around)) * 1.15f;
             corners[i] = from + new Vector3(way.x * thickFrom.x, 0f, way.y * thickFrom.y);
             corners[i + sides] = to + new Vector3(way.x * thickTo.x, 0f, way.y * thickTo.y);
         }
@@ -107,7 +107,8 @@ public class PlayerShadow : MonoBehaviour
             Add(sides * 2 + 1, next + sides, i + sides);
         }
         Mesh mesh = new Mesh { name = joint.name, vertices = corners, triangles = triangles.ToArray() };
-        mesh.RecalculateNormals();
+        // No normals on purpose: a light pushes shadow casters inward along them, and arms and legs would get holes.
+        mesh.normals = new Vector3[corners.Length];
         made.Add(mesh);
         GameObject part = new GameObject(joint.name + " Shadow", typeof(MeshFilter), typeof(MeshRenderer));
         part.transform.SetParent(joint, false);
@@ -129,6 +130,9 @@ public class PlayerShadow : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Nobody walks around behind the start menu.
+        if (hips.gameObject.activeSelf == StartMenu.IsOpen) hips.gameObject.SetActive(!StartMenu.IsOpen);
+
         if (inventory == null) inventory = FindAnyObjectByType<Inventory>();
         if (inventory != null && pack.gameObject.activeSelf != inventory.HasBackpack) pack.gameObject.SetActive(inventory.HasBackpack);
 

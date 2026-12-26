@@ -9,6 +9,11 @@ public class PlantField : ScriptableObject
     public Mesh[] meshes;
     public Piece[] pieces;
 
+    // How high the plants reach, for every square meter: the birds fly over them.
+    [HideInInspector] public Rect land;
+    [HideInInspector] public int columns;
+    [HideInInspector] public float[] tops;
+
     [Serializable]
     public struct Plant
     {
@@ -18,7 +23,7 @@ public class PlantField : ScriptableObject
         public float size;
     }
 
-    public enum Look { Still, Tree, Shrub }
+    public enum Look { Still, Tree, Shrub, Stiff } // stiff = only moves when the knife hits it
 
     // All plants in one square of land. They are drawn together.
     [Serializable]

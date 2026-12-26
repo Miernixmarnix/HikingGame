@@ -80,6 +80,7 @@ Shader "Trailhead/Wind Lit"
         [Toggle(_SMALL_PLANT)] _SmallPlant("Small Plant (bush or fern)", Float) = 0
         [Toggle(_MERGED)] _Merged("Many Plants In One Model (see ScatteredPlants)", Float) = 0
         [Toggle(_LOW_TREE)] _LowTree("Low Tree (3 to 5 meters)", Float) = 0
+        [Toggle(_STIFF)] _Stiff("Stands Still In The Wind, Only Shakes (cactus)", Float) = 0
     }
 
     SubShader
@@ -119,7 +120,7 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE _STIFF
             #pragma shader_feature_local_vertex _MERGED
             #pragma fragment LitPassFragment
 
@@ -214,7 +215,7 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE _STIFF
             #pragma shader_feature_local_vertex _MERGED
             #pragma fragment ShadowPassFragment
 
@@ -273,7 +274,7 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE _STIFF
             #pragma shader_feature_local_vertex _MERGED
             #pragma fragment DepthOnlyFragment
 
@@ -325,7 +326,7 @@ Shader "Trailhead/Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex WindVertex
-            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE
+            #pragma shader_feature_local_vertex _ _SMALL_PLANT _LOW_TREE _STIFF
             #pragma shader_feature_local_vertex _MERGED
             #pragma fragment DepthNormalsFragment
 

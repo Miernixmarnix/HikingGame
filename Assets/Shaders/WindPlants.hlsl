@@ -32,6 +32,10 @@ float3 SwayInWind(float3 positionOS, float2 uv, float3 foot)
     float bend = 0.13 * pow(saturate(height / 1.1), 1.5);
     float3 move = WindOffset(origin.xz, phase, bend, 1.3);
     float flutter = 0.018 * saturate(height * 1.5);
+#elif defined(_STIFF)
+    height *= 2.2; // as in the low trees below
+    float3 move = 0;
+    float flutter = 0;
 #else
 #ifdef _LOW_TREE
     height *= 2.2; // a tree of four meters bends like one of nine in the forest

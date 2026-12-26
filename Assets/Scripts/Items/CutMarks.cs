@@ -77,7 +77,7 @@ public class CutMarks : MonoBehaviour
                 continue;
             }
             Transform t = mark.wood.transform;
-            Matrix4x4 place = Matrix4x4.Translate(WoodShake.OffsetAt(t.TransformPoint(mark.place))) * t.localToWorldMatrix;
+            Matrix4x4 place = Matrix4x4.Translate(WoodShake.OffsetAt(t.TransformPoint(mark.place), t)) * t.localToWorldMatrix;
             look.SetFloat(StrengthId, 1f - Mathf.SmoothStep(0f, 1f, (age - FadeStart) / (1f - FadeStart)));
             look.SetFloat(SeedId, mark.time % 10f);
             RenderParams how = new RenderParams(material) { matProps = look, receiveShadows = true, shadowCastingMode = ShadowCastingMode.Off };

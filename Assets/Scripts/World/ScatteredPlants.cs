@@ -8,8 +8,8 @@ using UnityEngine.Rendering;
 public class ScatteredPlants : MonoBehaviour
 {
     public PlantField field;
-    [Tooltip("For what stands still, for trees and for shrubs in the wind.")]
-    public Material material, trees, shrubs;
+    [Tooltip("For what stands still, for trees and shrubs in the wind, and for a cactus, which only shakes when it is hit.")]
+    public Material material, trees, shrubs, stiff;
     [Tooltip("Draws one square of the field. Below 0 = all of them.")]
     public int only = -1;
 
@@ -54,7 +54,7 @@ public class ScatteredPlants : MonoBehaviour
             shown.transform.SetParent(transform, false);
             shown.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = shown.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = piece.look == PlantField.Look.Tree ? trees : piece.look == PlantField.Look.Shrub ? shrubs : material;
+            renderer.sharedMaterial = piece.look == PlantField.Look.Tree ? trees : piece.look == PlantField.Look.Shrub ? shrubs : piece.look == PlantField.Look.Stiff ? stiff : material;
             made.Add(shown);
             made.Add(mesh);
         }

@@ -15,14 +15,14 @@ public class ArubaLayout : ScriptableObject
     [Tooltip("The middle of the main road along the lot. Both ends bend away behind the plants.")]
     public Vector2[] mainRoad =
     {
-        new Vector2(-45.5f, -23f), new Vector2(-44f, -17.5f), new Vector2(-40.5f, -12.4f), new Vector2(-34f, -9.6f), new Vector2(-21.5f, -9.1f),
-        new Vector2(-3.3f, -10f), new Vector2(11.3f, -11.3f), new Vector2(20.5f, -13.4f), new Vector2(26.3f, -17.6f), new Vector2(27.6f, -22.5f), new Vector2(25.5f, -26.5f),
+        new Vector2(-39.5f, -36f), new Vector2(-43.6f, -30f), new Vector2(-45.5f, -23f), new Vector2(-44f, -17.5f), new Vector2(-40.5f, -12.4f), new Vector2(-34f, -9.6f), new Vector2(-21.5f, -9.1f),
+        new Vector2(-3.3f, -10f), new Vector2(11.3f, -11.3f), new Vector2(20.5f, -13.4f), new Vector2(26.3f, -17.6f), new Vector2(27.6f, -22.5f), new Vector2(25.5f, -26.5f), new Vector2(20.5f, -30.5f), new Vector2(13.5f, -32.5f),
     };
     public float mainRoadWidth = 5.8f;
     [Tooltip("The middle of the side road, from the main road to the north.")]
     public Vector2[] sideRoad =
     {
-        new Vector2(-35.5f, -8f), new Vector2(-34f, -3f), new Vector2(-31f, 2.5f), new Vector2(-26.5f, 10f), new Vector2(-25.4f, 16f), new Vector2(-28.5f, 21.5f), new Vector2(-33.5f, 24.5f),
+        new Vector2(-35.5f, -8f), new Vector2(-34f, -3f), new Vector2(-31f, 2.5f), new Vector2(-26.5f, 10f), new Vector2(-25.4f, 16f), new Vector2(-28.5f, 21.5f), new Vector2(-33.5f, 24.5f), new Vector2(-40f, 25.5f), new Vector2(-46.5f, 23f),
     };
     public float sideRoadWidth = 4.8f;
     [Tooltip("The wide mouth of the side road.")]
@@ -48,7 +48,7 @@ public class ArubaLayout : ScriptableObject
     };
     [Tooltip("Pale gravel along the main road, in meters from the edge of the asphalt.")]
     public float gravelWidth = 2.2f;
-    [Tooltip("The blue jeep, and where its nose points: 0 = north, 90 = east. The backpack, the stick and the lighter lean on it.")]
+    [Tooltip("The blue jeep, and where its nose points: 0 = north, 90 = east. The backpack, the stick and the knife are on it.")]
     public Vector2 jeep = new Vector2(3.6f, -0.9f);
     public float jeepTurn = 66f;
     [Tooltip("Where the jeep drove in from the road. Its tracks end at its wheels.")]

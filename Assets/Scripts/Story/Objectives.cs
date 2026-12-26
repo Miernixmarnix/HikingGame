@@ -97,6 +97,6 @@ public class Objectives : MonoBehaviour
 
     private bool IsReached(Objective objective)
     {
-        return objective.goal == Goal.HasBackpack ? inventory.HasBackpack : objective.item != null && inventory.Carries(objective.item.saveId);
+        return objective.goal == Goal.HasBackpack ? inventory.HasBackpack : objective.item != null && (inventory.Carries(objective.item.saveId) || saveSystem.LiesElsewhere(objective.item.saveId));
     }
 }

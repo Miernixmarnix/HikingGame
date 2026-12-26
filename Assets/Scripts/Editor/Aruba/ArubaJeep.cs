@@ -3,9 +3,10 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 // The blue jeep in the parking lot, with which the player arrived. Its nose points to +Z, and y = 0 is under its wheels.
-// The backpack, the walking stick and the lighter lean on it: see PlaceGear.
+// The backpack, the walking stick and the knife lean and lie on it: see PlaceGear.
 internal static class ArubaJeep
 {
     internal const float FrontAxle = 1.42f, RearAxle = -1.42f, HalfTrack = 0.8f;
@@ -60,9 +61,66 @@ internal static class ArubaJeep
         Solid(0.02f, 1.06f, RearAxle - 0.58f, RearAxle + 0.56f, 0.94f);
         Solid(0.42f, 0.5f, -0.82f, 0.82f, 0.95f);       // steps
         Solid(0.46f, 0.76f, 2.1f, 2.42f, 0.84f);        // bumpers
-        Solid(0.46f, 0.72f, -2.36f, -2.05f, 0.82f);
+        Solid(0.46f, 0.68f, -2.34f, -2.05f, 0.79f);
         Solid(0.6f, 1.46f, -2.42f, -2.05f, 0.42f);      // spare wheel
         return jeep;
+    }
+
+    // ---- What the player finds here ----
+
+    // The backpack stands against the right rear wheel, the stick leans on the car next to it, and the knife lies on the
+    // rear bumper. They are moved until they touch the car. What was moved by hand stays where it is on the car.
+    internal static void PlaceGear(Transform jeep, Dictionary<string, (Vector3 at, Quaternion turn)> before, System.Func<Vector2, Vector3> drop)
+    {
+        MeshCollider skin = jeep.gameObject.AddComponent<MeshCollider>();
+        skin.sharedMesh = jeep.GetComponent<MeshFilter>().sharedMesh;
+
+        GameObject Get(string name, Vector3 at, Quaternion turn, Vector3 against)
+        {
+            GameObject one = GameObject.Find("/" + name);
+            bool isNew = one == null;
+            if (isNew) (one = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Gear/{name}.prefab"))).name = name;
+            if (before.TryGetValue(name, out var old) && !isNew)
+            {
+                one.transform.SetPositionAndRotation(jeep.TransformPoint(old.at), jeep.rotation * old.turn);
+                return one;
+            }
+            Vector3 there = jeep.TransformPoint(at);
+            Quaternion lies = jeep.rotation * turn;
+            // What lies on the car is as slanted as the car there.
+            if (against.y < 0f && skin.Raycast(new Ray(there + Vector3.up, Vector3.down), out RaycastHit under, 2f))
+            {
+                there = under.point + Vector3.up * 0.15f;
+                lies = Quaternion.FromToRotation(Vector3.up, under.normal) * lies;
+            }
+            one.transform.SetPositionAndRotation(there, lies);
+            Vector3[] corners = one.GetComponentsInChildren<MeshFilter>().SelectMany(f => f.sharedMesh.vertices.Select(f.transform.TransformPoint)).ToArray();
+            Vector3 way = jeep.TransformDirection(against);
+            // First down to the ground, then against the car.
+            if (against.y == 0f) Move(corners, Vector3.down * corners.Min(c => c.y - drop(new Vector2(c.x, c.z)).y));
+            Physics.SyncTransforms();
+            float gap = float.MaxValue;
+            const float back = 0.4f;
+            foreach (Vector3 corner in corners) if (skin.Raycast(new Ray(corner - way * back, way), out RaycastHit hit, 2f)) gap = Mathf.Min(gap, hit.distance - back);
+            if (gap < 2f) Move(corners, way * (gap - 0.002f));
+            if (against.y == 0f) Move(corners, Vector3.down * (corners.Min(c => c.y - drop(new Vector2(c.x, c.z)).y) + 0.006f));
+            return one;
+
+            void Move(Vector3[] all, Vector3 by)
+            {
+                one.transform.position += by;
+                for (int i = 0; i < all.Length; i++) all[i] += by;
+            }
+        }
+
+        Get("Backpack_A", new Vector3(1.5f, 0f, -1.4f), Quaternion.Euler(0f, 0f, 9f) * Quaternion.Euler(0f, 97f, 0f), Vector3.left);
+        GameObject stick = Get("WalkingStick_A", new Vector3(1.4f, 1.1f, -0.62f), Quaternion.Euler(-4f, 0f, 15.5f), Vector3.left);
+        stick.GetComponent<ThrowableItem>().startsStuck = true;
+        GameObject knife = Get("PocketKnife_A", new Vector3(0.85f, 1.2f, -1.42f), Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f), Vector3.down);
+        knife.GetComponent<ThrowableItem>().startsStuck = true;
+        ItemGlow glow = knife.GetComponent<ItemGlow>();
+        glow.enabled = glow.glow.enabled = false;
+        Object.DestroyImmediate(skin);
     }
 
     // ---- The parts ----
@@ -392,6 +450,9 @@ internal static class ArubaJeep
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material != null) return material;
         material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        // Only the sky is mirrored: the low sun itself would turn into big white blobs on the round edges.
+        material.SetFloat("_SpecularHighlights", 0f);
+        material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
         material.SetTexture("_BaseMap", picture);
         material.SetFloat("_Metallic", metallic);
         material.SetFloat("_Smoothness", smooth);

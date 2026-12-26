@@ -17,6 +17,12 @@ public class Choppable : MonoBehaviour
     [Tooltip("Bark farther than this from the middle of the tree belongs to a branch and moves in the wind.")]
     public float barkRadius = 0.65f;
 
+    [Tooltip("For plants that are drawn many at once (see ScatteredPlants): only the wood of this one. Empty = found in the model on this object.")]
+    public Mesh woodModel;
+
+    [Tooltip("A low tree bends as much as one that is this many times as high.")]
+    public float stretch = 1f;
+
     private const float BarkHeight = 5f; // above this the wind moves the trunk too
 
     // The corners of the wood of each model, three per triangle.
@@ -26,7 +32,7 @@ public class Choppable : MonoBehaviour
     {
         get
         {
-            Mesh mesh = GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh mesh = woodModel != null ? woodModel : GetComponentInChildren<MeshFilter>().sharedMesh;
             if (woods.TryGetValue(mesh, out Vector3[] corners) && corners != null) return corners;
             return woods[mesh] = FindWood(mesh);
         }
@@ -42,7 +48,7 @@ public class Choppable : MonoBehaviour
         for (int i = 0; i < triangles.Length; i += 3)
         {
             Vector3 a = vertices[triangles[i]], b = vertices[triangles[i + 1]], c = vertices[triangles[i + 2]];
-            if (isTree)
+            if (isTree && woodModel == null)
             {
                 (int, int) swatch = ((int)(uv[triangles[i]].x * 4f), (int)(uv[triangles[i]].y * 4f));
                 Vector3 middle = (a + b + c) / 3f;
@@ -65,11 +71,29 @@ public class Choppable : MonoBehaviour
             // It hit the collider beside the trunk: aim at the middle instead.
             Vector3 at = transform.InverseTransformPoint(hit.point);
             Vector3 inward = isTree ? new Vector3(-at.x, 0f, -at.z) : -transform.InverseTransformDirection(hit.normal);
-            if (!CastLocal(at - inward.normalized * 0.3f, inward.normalized, out point, out normal)) return false;
+            if (!CastLocal(at - inward.normalized * 0.3f, inward.normalized, out point, out normal) && !CastAtNearest(at, out point, out normal)) return false;
         }
         point = transform.TransformPoint(point);
         normal = transform.TransformDirection(normal);
         return true;
+    }
+
+    // Where several crooked trunks grow from one foot, there may be nothing in the middle.
+    private bool CastAtNearest(Vector3 at, out Vector3 point, out Vector3 normal)
+    {
+        point = normal = Vector3.zero;
+        if (woodModel == null) return false;
+        Vector3[] wood = Wood;
+        Vector3 to = Vector3.zero;
+        float nearest = 0.8f * 0.8f;
+        for (int i = 0; i < wood.Length; i += 3)
+        {
+            Vector3 way = (wood[i] + wood[i + 1] + wood[i + 2]) / 3f - at;
+            if (way.sqrMagnitude >= nearest || Vector3.Dot(way, Vector3.Cross(wood[i + 1] - wood[i], wood[i + 2] - wood[i])) >= 0f) continue;
+            nearest = way.sqrMagnitude;
+            to = way;
+        }
+        return to != Vector3.zero && CastLocal(at, to.normalized, out point, out normal);
     }
 
     // From outside onto the wood, everything in the space of the model.

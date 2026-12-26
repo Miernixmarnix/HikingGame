@@ -14,6 +14,7 @@ public class WoodShake : MonoBehaviour
     {
         public Transform target;
         public bool isTree;
+        public float stretch;
         public Vector2 lean, speed;                 // meters sideways per meter of height, along x and z
         public Vector3 home;
         public Quaternion homeTurn;
@@ -38,21 +39,21 @@ public class WoodShake : MonoBehaviour
         if (shake == null)
         {
             if (wood.isTree && shakes.FindAll(s => s.isTree).Count >= MaxTrees) shakes.Remove(shakes.Find(s => s.isTree));
-            shake = new Shake { target = wood.transform, isTree = wood.isTree, home = wood.transform.position, homeTurn = wood.transform.rotation };
+            shake = new Shake { target = wood.transform, isTree = wood.isTree, stretch = wood.stretch, home = wood.transform.position, homeTurn = wood.transform.rotation };
             shakes.Add(shake);
         }
         shake.speed += new Vector2(push.x, push.z) * Speed;
     }
 
-    // How far the wood of a shaking tree has moved at this place. Zero for everything else.
-    public static Vector3 OffsetAt(Vector3 place)
+    // How far the wood of a shaking tree has moved at this place. Zero for everything else. 'tree' = only if it is this one.
+    public static Vector3 OffsetAt(Vector3 place, Transform tree = null)
     {
         if (instance == null || instance.shakes.Count == 0) return Vector3.zero;
         foreach (Shake s in instance.shakes)
         {
-            if (!s.isTree || s.target == null) continue;
+            if (!s.isTree || s.target == null || tree != null && s.target != tree) continue;
             Vector3 d = place - s.home;
-            if (d.x * d.x + d.z * d.z < 9f && d.y > -1f && d.y < 20f) return Bend(s.lean, d.y);
+            if (d.x * d.x + d.z * d.z < 9f && d.y > -1f && d.y < 20f) return Bend(s.lean, d.y * s.stretch);
         }
         return Vector3.zero;
     }

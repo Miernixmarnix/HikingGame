@@ -54,6 +54,13 @@ public class SaveSystem : MonoBehaviour
     // doesn't count anymore.
     private static readonly string[] MovedItems = { "d1144d362ae19ce48812e8183aec4c37", "dc167693793fa224f815421c054e32bb" };
 
+    // There is only one of these: the stick and the knife. When the player leaves one in Aruba there is none in the forest,
+    // and the other way around. (Between the forest and its night they lie at their usual place again.)
+    private static readonly string[] OnlyOnes = { "905780b019496ae46a57678c2972a0bd", "dc167693793fa224f815421c054e32bb" };
+    private readonly HashSet<string> lieElsewhere = new HashSet<string>();
+
+    private static bool InAruba(string scene) => scene.StartsWith("Aruba");
+
     // The last place the player stood. Saved instead of the live position, so that quitting while
     // falling off the map doesn't trap the player there.
     private Vector3 lastGroundedPosition;
@@ -179,6 +186,9 @@ public class SaveSystem : MonoBehaviour
 
     public bool IsObjectiveDone(string id) => doneObjectives.Contains(id);
 
+    // The player had it once and left it in another scene.
+    public bool LiesElsewhere(string itemId) => lieElsewhere.Contains(itemId);
+
     public void SetObjectiveDone(string id)
     {
         if (doneObjectives.Add(id)) Save();
@@ -221,6 +231,8 @@ public class SaveSystem : MonoBehaviour
         }
         foreach (SaveData.SceneItems one in elsewhere.FindAll(e => e.scene != here.scene).Append(here))
         {
+            // Not where the player never took it, once they have the one from somewhere else.
+            if (one != here && InAruba(one.scene) != InAruba(here.scene)) one.throwables.RemoveAll(t => Array.IndexOf(OnlyOnes, t.id) >= 0 && Array.Exists(items, i => i.saveId == t.id && i.WasTaken));
             if (one.scene == sceneName) data.throwables = one.throwables;
             else data.elsewhere.Add(one);
         }
@@ -273,7 +285,7 @@ public class SaveSystem : MonoBehaviour
         doneObjectives.UnionWith(data.doneObjectives);
         foreach (Pickup pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
         {
-            if (collectedPickups.Contains(pickup.saveId)) Destroy(pickup.gameObject);
+            if (collectedPickups.Contains(pickup.saveId) || data.hasBackpack && pickup is BackpackPickup) Destroy(pickup.gameObject);
         }
 
         elsewhere = data.elsewhere;
@@ -327,10 +339,22 @@ public class SaveSystem : MonoBehaviour
 
         inventory.LoadSaveSlots(data.slots, data.selectedSlot, Find);
 
+        string scene = SceneManager.GetActiveScene().name;
+        foreach (SaveData.SceneItems one in data.elsewhere)
+        {
+            if (one.scene == scene || !InAruba(one.scene) && !InAruba(scene)) continue;
+            foreach (SaveData.ThrowableState state in one.throwables)
+            {
+                if (Array.IndexOf(OnlyOnes, state.id) < 0 || !takenItems.Contains(state.id) || placed.Contains(state.id)) continue;
+                if (items.TryGetValue(state.id, out ThrowableItem item) && item.IsHeld) continue;
+                lieElsewhere.Add(state.id);
+            }
+        }
+
         // Picked up earlier and then left behind in the other scene.
         foreach (ThrowableItem item in items.Values)
         {
-            if (item.WasTaken && !item.IsHeld && !item.returnsToItsPlace && !placed.Contains(item.saveId)) Destroy(item.gameObject);
+            if (item.WasTaken && !item.IsHeld && (!item.returnsToItsPlace && !placed.Contains(item.saveId) || lieElsewhere.Contains(item.saveId))) Destroy(item.gameObject);
         }
     }
 

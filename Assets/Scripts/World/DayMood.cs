@@ -12,11 +12,16 @@ public class DayMood : MonoBehaviour
     [Tooltip("Meters from the camera up to which things cast a shadow. The low sun makes long ones.")]
     [Range(20f, 200f)] public float shadowDistance = 90f;
 
+    [Tooltip("Meters from the camera up to which shadows are sharpest, so the player's own shadow is a clear person.")]
+    [Range(2f, 20f)] public float sharpShadows = 4.5f;
+
     // How everything was before, for Restore Old Day Look.
     [HideInInspector] public Look oldLook;
 
     private UniversalRenderPipelineAsset pipeline;
     private float normalShadowDistance;
+    private Vector3 normalSplit;
+    private bool sharp;
 
     [Serializable]
     public class Look
@@ -37,11 +42,23 @@ public class DayMood : MonoBehaviour
         pipeline = UniversalRenderPipeline.asset;
         if (pipeline == null) return;
         normalShadowDistance = pipeline.shadowDistance;
+        normalSplit = pipeline.cascade4Split;
         pipeline.shadowDistance = shadowDistance;
+    }
+
+    // Not in the start menu, which keeps its own look.
+    private void Update()
+    {
+        if (sharp || pipeline == null || StartMenu.IsOpen) return;
+        sharp = true;
+        pipeline.cascade4Split = new Vector3(sharpShadows / shadowDistance, 0.2f, 0.5f);
     }
 
     private void OnDisable()
     {
-        if (pipeline != null) pipeline.shadowDistance = normalShadowDistance;
+        if (pipeline == null) return;
+        pipeline.shadowDistance = normalShadowDistance;
+        if (sharp) pipeline.cascade4Split = normalSplit;
+        sharp = false;
     }
 }

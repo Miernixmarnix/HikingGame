@@ -72,8 +72,10 @@ Shader "Trailhead/Figure"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world), i.world, half4(1, 1, 1, 1));
                 half3 around = SampleSH(normal);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
-                around *= GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV).indirectAmbientOcclusion;
+                around *= lerp(1, GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV).indirectAmbientOcclusion, 0.35); // it is meant for rough ground
                 #endif
+                // By day the side in the shade gets enough light to look white and not gray.
+                around *= lerp(1, 2.8, smoothstep(0.06, 0.3, dot(around, 0.3333)));
                 half3 light = around + sun.color * (sun.distanceAttenuation * sun.shadowAttenuation * Soft(normal, sun.direction));
 
                 #if defined(_ADDITIONAL_LIGHTS)
@@ -93,20 +95,20 @@ Shader "Trailhead/Figure"
                 #endif
 
                 // White stays white: half of the blue of the sky and the orange of a low sun, and a little more light in the shade.
-                light = lerp(light, dot(light, half3(0.3, 0.55, 0.15)), 0.55) + _Lowest;
-                // By day also the side in the shade is bright enough to look white and not gray, and at night he stays dim. The
-                // light goes slowly towards the limit; its color stays.
+                light = lerp(light, dot(light, half3(0.3, 0.55, 0.15)), 0.7) + _Lowest;
+                // The light goes slowly towards the limit, and its color stays. At night he stays dim.
                 half most = max(light.r, max(light.g, light.b));
-                half limited = _Brightest * (1 - exp(-most * lerp(1.2, 3.7, smoothstep(0.08, 0.4, most)) / _Brightest));
+                half limited = _Brightest * (1 - exp(-most * lerp(1.2, 2.6, smoothstep(0.08, 0.6, most)) / _Brightest));
                 light *= limited / max(most, 1e-4);
 
                 // In full light he would look flat, so his round shape keeps a soft shade of its own.
                 half facing = saturate(dot(normal, toEye)), aside = dot(normal, sun.direction) * 0.5 + 0.5;
-                light *= (0.84 + 0.16 * aside) * (0.90 + 0.10 * facing) * (0.95 + 0.05 * normal.y);
+                light *= (0.87 + 0.13 * aside) * (0.92 + 0.08 * facing) * (0.95 + 0.05 * normal.y);
 
                 half3 color = _BaseColor.rgb * light;
-                half edge = pow(1 - facing, 4);
-                color += (light * 0.5 + _Lowest) * (_Edge * edge);
+                // Light from the sky lies softly on the round parts, so a dark color doesn't look like a hole.
+                half edge = pow(1 - facing, 3) + 0.22 * saturate(normal.y * 0.6 + 0.4);
+                color += (light * 0.5 + _Lowest * 2) * (_Edge * edge);
                 return half4(MixFog(color, i.fog), 1);
             }
             ENDHLSL

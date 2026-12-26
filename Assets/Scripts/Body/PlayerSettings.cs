@@ -31,9 +31,9 @@ public class PlayerSettings : ScriptableObject
     [Tooltip("The dots in the menus, from left to right. The first is for a new player; on the hill of the start menu that one is the dark color of the Stage object. Add a line to add a color.")]
     public FigureColor[] colors =
     {
-        new FigureColor { name = "Black", color = new Color32(0x10, 0x12, 0x14, 255), edge = 0.2f },
+        new FigureColor { name = "Black", color = new Color32(0x10, 0x12, 0x14, 255), edge = 0.4f },
         new FigureColor { name = "White", color = new Color32(0xFF, 0xFF, 0xFF, 255), edge = 0.05f },
-        new FigureColor { name = "Dark blue", color = new Color32(0x1B, 0x2F, 0x5B, 255), edge = 0.15f },
+        new FigureColor { name = "Dark blue", color = new Color32(0x1B, 0x2F, 0x5B, 255), edge = 0.25f },
         new FigureColor { name = "Dark red", color = new Color32(0x7A, 0x1E, 0x22, 255), edge = 0.12f },
         new FigureColor { name = "Dark orange", color = new Color32(0xB8, 0x50, 0x1A, 255), edge = 0.08f },
     };

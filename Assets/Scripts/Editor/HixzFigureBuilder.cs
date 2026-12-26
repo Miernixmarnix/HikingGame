@@ -188,7 +188,7 @@ internal static class HixzFigureBuilder
         curls.Clear();
         System.Random luck = new System.Random(5);
         float R(float from, float to) => Mathf.Lerp(from, to, (float)luck.NextDouble());
-        const int count = 150;
+        const int count = 190;
         for (int i = 0; i < count; i++)
         {
             float up = 1f - 2f * (i + 0.5f) / count, around = i * 2.39996f;
@@ -198,8 +198,8 @@ internal static class HixzFigureBuilder
             // His face: an oval below the curls on his forehead.
             float faceSide = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg / 50f, faceUp = (way.y + 0.42f) / 0.66f;
             if (way.z > 0f && faceSide * faceSide + faceUp * faceUp < 1f) continue;
-            float size = R(9f, 15f);
-            curls.Add(new Curl { at = HeadMiddle + Vector3.Scale(way, new Vector3(76.5f, 76f, 75f) - Vector3.one * (size - R(-3f, 2f))), size = size });
+            float size = R(10f, 15f);
+            curls.Add(new Curl { at = HeadMiddle + Vector3.Scale(way, new Vector3(78.5f, 78f, 77f) - Vector3.one * (size - R(-3f, 3f))), size = size });
         }
         // The bumps that stand out most in the logo.
         for (int side = -1; side <= 1; side += 2)
@@ -290,7 +290,7 @@ internal static class HixzFigureBuilder
         Vector3 off = p - HeadMiddle - new Vector3(0f, 4f, -9f), a = new Vector3(off.x / 72f, off.y / 69f, off.z / 66f);
         float r = Mathf.Max(a.magnitude, 0.01f);
         d = r * (r - 1f) / new Vector3(a.x / 72f, a.y / 69f, a.z / 66f).magnitude;
-        foreach (Curl curl in curls) d = Melt(d, (p - curl.at).magnitude - curl.size, 15f);
+        foreach (Curl curl in curls) d = Melt(d, (p - curl.at).magnitude - curl.size, 7f);
         return d;
     }
 

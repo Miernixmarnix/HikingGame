@@ -105,6 +105,7 @@ public class StartMenu : MonoBehaviour
     private CanvasGroup page;
     private CanvasGroup[] pages, skyPages;
     private float zoomSpeed, shadeAlpha;
+    private ColorRow colors;
 
     // Where the player waits: a sheltered spot in the forest, for the sound of birds and leaves.
     private static readonly Vector3 WaitingPlace = new Vector3(-46f, 4.46f, 24f);
@@ -185,7 +186,12 @@ public class StartMenu : MonoBehaviour
         AudioListener.pause = false;
         cameraController.SetCursorLocked(false);
         dayNight.Hour = picture == null ? stage.hour : dayNight.StartHour;
-        if (picture == null) stage.Begin(cam);
+        if (picture == null)
+        {
+            stage.Begin(cam);
+            colors = ColorRow.Make(lines.transform, continueButton.GetComponent<MenuLine>().label);
+            PlaceColors();
+        }
         MeasureText();
         yield return null; // the first frame of a scene is slow
         yield return null;
@@ -198,6 +204,7 @@ public class StartMenu : MonoBehaviour
     {
         if (!IsOpen) return;
         MeasureText();
+        PlaceColors();
         MoveToPage();
         if (busy) return;
         Keyboard keys = Keyboard.current;
@@ -219,6 +226,18 @@ public class StartMenu : MonoBehaviour
         }
         if (page == storyPage) FitStory();
         if (InTheSky || stage.PageWidth <= 0f) stage.PageWidth = ((RectTransform)(InTheSky ? page : settingsPage).transform).rect.width;
+    }
+
+    // The dots stay in one place, below the middle of where the pan shows the hiker.
+    private void PlaceColors()
+    {
+        if (colors == null) return;
+        RectTransform rect = (RectTransform)colors.transform;
+        rect.anchorMin = rect.anchorMax = Vector2.zero;
+        float width = ((RectTransform)canvas.transform).rect.width, half = colors.Width * 0.5f;
+        float middle = Mathf.Max((stage.hikerOnScreen.x + stage.hikerOnScreen.y) * 0.5f, stage.TextEdge) * width;
+        Vector2 at = new Vector2(Mathf.Min(middle, width - half - 48f), 84f);
+        if (rect.anchoredPosition != at) rect.anchoredPosition = at;
     }
 
     // ---- The HIXZ Story page ----

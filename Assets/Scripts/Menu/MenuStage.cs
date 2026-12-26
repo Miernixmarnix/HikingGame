@@ -38,7 +38,8 @@ public class MenuStage : MonoBehaviour
     public float gapToText = 80f;
 
     [Header("Hiker")]
-    public Color hikerColor = new Color(0.02f, 0.022f, 0.026f);
+    [Tooltip("The sun is behind him; this light comes from where we stand, so his color can be seen. His color is chosen in the menu.")]
+    public Color hikerLight = new Color(1f, 0.9f, 0.84f);
     public MenuHiker hiker;
 
     // The right side of the menu text, from 0 to 1. StartMenu sets it.
@@ -54,6 +55,7 @@ public class MenuStage : MonoBehaviour
     private const float ScreenHeight = 1080f, Margin = 90f; // of the canvas
 
     private Camera cam;
+    private HixzFigure figure;
     private float time;
     private AntialiasingMode oldSmoothing;
 
@@ -68,8 +70,24 @@ public class MenuStage : MonoBehaviour
         look.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         Zoom = 0f;
         hiker.Begin(cam);
-        hiker.SetColor(hikerColor);
+        Dress();
         Film();
+    }
+
+    // The flat figure of the setup tool makes room for the real one.
+    private void Dress()
+    {
+        if (figure == null)
+        {
+            foreach (Renderer part in hiker.GetComponentsInChildren<Renderer>()) part.enabled = false;
+            float size = hiker.height / 1.7f;
+            figure = (HixzFigure)Instantiate(PlayerSettings.Current.hixzFigure, hiker.transform);
+            figure.transform.SetLocalPositionAndRotation(Vector3.right * (MenuHiker.Beside * hiker.height), Quaternion.Euler(0f, 180f, 0f));
+            figure.transform.localScale = Vector3.one * size;
+            figure.SeenFrom(false);
+        }
+        figure.LightUp(hikerLight, transform.TransformDirection(new Vector3(-0.5f, 0.55f, -0.7f)));
+        hiker.Become(figure);
     }
 
     public void End()

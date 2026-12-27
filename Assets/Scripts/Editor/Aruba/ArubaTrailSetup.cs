@@ -390,6 +390,7 @@ public static class ArubaTrailSetup
                 Placed plant = plants[k];
                 if (plant.kind == Kind.Gap || plant.kind == Kind.Arch || plant.kind == Kind.Root || plant.kind == Kind.Step || plant.kind == Kind.Fallen || plant.kind == Kind.Pebbles) continue;
                 if (ground.FromPath(plant.at, out int near) > 4f) continue;
+                if (ground.along[near] > ground.EndAt + 1f) continue; // what closes the path for now
                 Matrix4x4 stands = Matrix4x4.TRS(Drop(plant.at), Quaternion.Euler(0f, plant.turn, 0f), Vector3.one * plant.size);
                 float feet = Drop(ground.path[near]).y, closest = room;
                 foreach (Vector3 corner in shapes[plant.mesh])

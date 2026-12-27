@@ -56,7 +56,12 @@ public class SaveSystem : MonoBehaviour
 
     // There is only one of these: the stick and the knife. When the player leaves one in Aruba there is none in the forest,
     // and the other way around. (Between the forest and its night they lie at their usual place again.)
-    private static readonly string[] OnlyOnes = { "905780b019496ae46a57678c2972a0bd", "dc167693793fa224f815421c054e32bb" };
+    public const string StickId = "905780b019496ae46a57678c2972a0bd", KnifeId = "dc167693793fa224f815421c054e32bb";
+    private static readonly string[] OnlyOnes = { StickId, KnifeId };
+
+    // In a hike together every hiker has his own: the host the normal ones, and a friend those with his number, like "...#1".
+    public static bool IsOwn(string id) => Array.IndexOf(OnlyOnes, id.Split('#')[0]) >= 0;
+    public static bool IsOwnOf(string id, int number) => IsOwn(id) && id.EndsWith("#" + number);
     private readonly HashSet<string> lieElsewhere = new HashSet<string>();
 
     private static bool InAruba(string scene) => scene.StartsWith("Aruba");
@@ -82,6 +87,9 @@ public class SaveSystem : MonoBehaviour
         FollowSavedScene = !Application.isEditor;
         handedOver = null;
     }
+
+    // For the next scene, in a hike together.
+    public static void HandOver(SaveData data) => handedOver = data;
 
     private void OnEnable()
     {
@@ -141,8 +149,7 @@ public class SaveSystem : MonoBehaviour
     public void Save()
     {
         // Saving before loading has finished would replace the real save with an empty one.
-        // A hike together isn't saved, and never touches the save of the hike alone.
-        if (!loaded || Suspended || CoopGame.IsShared) return;
+        if (!loaded || Suspended) return;
         Write(Collect(SceneManager.GetActiveScene().name, hasGroundedPosition, Entrance));
     }
 
@@ -153,7 +160,7 @@ public class SaveSystem : MonoBehaviour
         if (!loaded) return;
         SaveData data = Collect(sceneName, false, entrance);
         if (Suspended || CoopGame.IsShared) handedOver = data;
-        else Write(data);
+        if (!Suspended) Write(data);
         loaded = false;
     }
 
@@ -197,7 +204,8 @@ public class SaveSystem : MonoBehaviour
 
     private SaveData Collect(string sceneName, bool hasPosition, string entrance)
     {
-        ThrowableItem[] items = FindObjectsByType<ThrowableItem>(FindObjectsInactive.Include);
+        // Not what another hiker holds: that is only a copy for the eyes, and switched off.
+        ThrowableItem[] items = Array.FindAll(FindObjectsByType<ThrowableItem>(FindObjectsInactive.Include), item => item.enabled);
         foreach (ThrowableItem item in items)
         {
             if (item.WasTaken) takenItems.Add(item.saveId);
@@ -234,7 +242,7 @@ public class SaveSystem : MonoBehaviour
         foreach (SaveData.SceneItems one in elsewhere.FindAll(e => e.scene != here.scene).Append(here))
         {
             // Not where the player never took it, once they have the one from somewhere else.
-            if (one != here && InAruba(one.scene) != InAruba(here.scene)) one.throwables.RemoveAll(t => Array.IndexOf(OnlyOnes, t.id) >= 0 && Array.Exists(items, i => i.saveId == t.id && i.WasTaken));
+            if (one != here && InAruba(one.scene) != InAruba(here.scene)) one.throwables.RemoveAll(t => IsOwn(t.id) && Array.Exists(items, i => i.saveId == t.id && i.WasTaken));
             if (one.scene == sceneName) data.throwables = one.throwables;
             else data.elsewhere.Add(one);
         }
@@ -243,8 +251,13 @@ public class SaveSystem : MonoBehaviour
 
     private void Write(SaveData data)
     {
-        if (CoopGame.IsShared) return;
         nextAutosave = Time.time + autosaveInterval;
+        // A hike together has its own save, and never touches the one of the hike alone.
+        if (CoopGame.IsShared)
+        {
+            CoopGame.Keep(data);
+            return;
+        }
         try
         {
             // Written next to the real file first, so a crash halfway never damages the save.
@@ -263,7 +276,7 @@ public class SaveSystem : MonoBehaviour
     private bool Load()
     {
         SaveData data = handedOver ?? (CoopGame.IsShared ? null : ReadFile());
-        if (handedOver != null) Suspended = true;
+        if (handedOver != null && !CoopGame.IsShared) Suspended = true;
         handedOver = null;
         if (data == null) return true;
 
@@ -320,14 +333,9 @@ public class SaveSystem : MonoBehaviour
         ThrowableItem Find(string id)
         {
             if (items.TryGetValue(id, out ThrowableItem item)) return item;
-            ThrowableItem prefab = Array.Find(itemPrefabs, p => p.saveId == id.Split('#')[0]);
-            if (prefab == null && inventory.bag != null) prefab = inventory.bag.PrefabWith(id);
-            if (prefab == null) return null;
-            item = Instantiate(prefab, player.transform.position, prefab.transform.rotation);
-            item.name = prefab.name;
-            item.saveId = id;
-            item.WasTaken = true;
-            return items[id] = item;
+            item = MakeItem(id);
+            if (item != null) items[id] = item;
+            return item;
         }
 
         HashSet<string> placed = new HashSet<string>();
@@ -353,7 +361,7 @@ public class SaveSystem : MonoBehaviour
             if (one.scene == scene || !InAruba(one.scene) && !InAruba(scene)) continue;
             foreach (SaveData.ThrowableState state in one.throwables)
             {
-                if (Array.IndexOf(OnlyOnes, state.id) < 0 || !takenItems.Contains(state.id) || placed.Contains(state.id)) continue;
+                if (!IsOwn(state.id) || !takenItems.Contains(state.id) || placed.Contains(state.id)) continue;
                 if (items.TryGetValue(state.id, out ThrowableItem item) && item.IsHeld) continue;
                 lieElsewhere.Add(state.id);
             }
@@ -362,8 +370,22 @@ public class SaveSystem : MonoBehaviour
         // Picked up earlier and then left behind in the other scene.
         foreach (ThrowableItem item in items.Values)
         {
-            if (item.WasTaken && !item.IsHeld && (!item.returnsToItsPlace && !placed.Contains(item.saveId) || lieElsewhere.Contains(item.saveId))) Destroy(item.gameObject);
+            if (item.WasTaken && !item.IsHeld && (!item.returnsToItsPlace && !placed.Contains(item.saveId) || lieElsewhere.Contains(item.saveId) || CoopItems.FriendHas(item.saveId))) Destroy(item.gameObject);
         }
+    }
+
+    // From its prefab, for something that isn't in this scene. Null when the game no longer knows it.
+    public ThrowableItem MakeItem(string id)
+    {
+        string kind = id.Split('#')[0];
+        ThrowableItem prefab = Array.Find(itemPrefabs, p => p.saveId == kind);
+        if (prefab == null && inventory.bag != null) prefab = inventory.bag.PrefabWith(id);
+        if (prefab == null) return null;
+        ThrowableItem item = Instantiate(prefab, player.transform.position, prefab.transform.rotation);
+        item.name = prefab.name;
+        item.saveId = id;
+        item.WasTaken = true;
+        return item;
     }
 
     private void RestorePosition(SaveData data)

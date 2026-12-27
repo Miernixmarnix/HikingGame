@@ -15,7 +15,7 @@ public class LostItems : MonoBehaviour
     private const float ArmLength = 2.6f, AimBeside = 0.28f;    // a little less than PlayerInteraction, to be sure
     private const float EyesHigh = 1.4f;
     private const float Detour = 90f;               // meters to walk that are still fine, next to 3 times the distance
-    private const float ThudVolume = 0.35f;         // part of how loud it lands after a throw
+    public const float ThudVolume = 0.35f;         // part of how loud it lands after a throw
     private const float Hidden = 0.4f;              // part of the view that leaves can take away before it is hidden
     private const float Budget = 0.0015f;           // seconds per frame for looking around
 
@@ -70,7 +70,7 @@ public class LostItems : MonoBehaviour
         looking.Clear();
         foreach (ThrowableItem item in ThrowableItem.Out)
         {
-            if (!item.WasTaken || item.IsHeld || item.IsFixed) continue;
+            if (!item.WasTaken || item.IsHeld || item.IsFixed || item.Follows || !CoopItems.IsMine(item)) continue;
             if (!all.TryGetValue(item, out Loose one)) all.Add(item, one = new Loose { item = item });
             Vector3 at = item.transform.position;
             if (one.isFine && (at - one.fine).sqrMagnitude < 0.09f) continue;
@@ -247,6 +247,7 @@ public class LostItems : MonoBehaviour
             return;
         }
         one.item.ComeBack(done.ground, done.normal, done.yaw, ThudVolume);
+        CoopItems.CameBack(one.item);
         Returned++;
         one.isFine = true;
         one.fine = one.item.transform.position;

@@ -28,9 +28,9 @@ public class CoopPage : MonoBehaviour
     // Only in the Escape menu, for a hike alone that becomes one for two.
     public System.Action OpenThisHike;
 
-    private bool inMenu, asked;
+    private bool inMenu, asked, continues, canContinue;
     private Text words, code, note;
-    private Button host, join, enter, copy, start, stop, back;
+    private Button goOn, host, join, enter, copy, start, stop, back;
     private ColorRow colors;
     private string typed = "";
     private float copiedAt = -10f;
@@ -81,11 +81,12 @@ public class CoopPage : MonoBehaviour
         code.fontSize = CodeSize;
         Place(code.rectTransform, 0f, 196f, 520f, CodeSize * 1.2f);
 
-        host = MakeLine("HostLine", line, "HOST A HIKE", Below, 48, () => CoopGame.Host());
+        goOn = MakeLine("GoOnLine", line, "CONTINUE TOGETHER", Below, 48, () => { continues = true; CoopGame.Host(); });
+        host = MakeLine("HostLine", line, "HOST A HIKE", Below, 48, () => { continues = false; CoopGame.Host(); });
         join = MakeLine("JoinLine", line, "JOIN A FRIEND", Below + Step, 48, () => { typed = ""; asked = true; CoopGame.Notice = null; });
         enter = MakeLine("EnterLine", line, "JOIN", Below + Step * 0.8f, 48, Enter);
         copy = MakeLine("CopyLine", line, "COPY", 222f, 36, () => { GUIUtility.systemCopyBuffer = CoopGame.Code; copiedAt = Time.unscaledTime; });
-        start = MakeLine("BeginLine", line, "START HIKING", Below + Step * 0.75f, 48, () => { if (CoopGame.Now == CoopGame.Phase.Open) Begin?.Invoke(true); });
+        start = MakeLine("BeginLine", line, "START HIKING", Below + Step * 0.75f, 48, () => { if (CoopGame.Now == CoopGame.Phase.Open) Begin?.Invoke(!continues); });
         stop = MakeLine("StopLine", line, "STOP HOSTING", 0f, 36, () => { CoopGame.Leave(); if (!inMenu) Back(); });
         back = MakeLine("BackLine", line, "BACK", 556f, 36, null);
         back.onClick.AddListener(StepBack);
@@ -98,10 +99,11 @@ public class CoopPage : MonoBehaviour
     {
         asked = false;
         typed = "";
+        canContinue = inMenu && CoopSave.Exists;
         if (!inMenu && CoopGame.Now == CoopGame.Phase.Off) OpenThisHike();
     }
 
-    public Selectable First => view == View.Choose ? host : view == View.Type ? enter : view == View.Open && inMenu ? start : view == View.Open ? copy : back;
+    public Selectable First => view == View.Choose ? canContinue ? goOn : host : view == View.Type ? enter : view == View.Open && inMenu ? start : view == View.Open ? copy : back;
 
     // Escape and BACK: one step at a time. In the start menu, leaving the page also ends what was opened there.
     public void StepBack()
@@ -204,7 +206,12 @@ public class CoopPage : MonoBehaviour
     {
         view = to;
         typing = to == View.Type ? this : null;
+        Show(goOn, to == View.Choose && canContinue);
         Show(host, to == View.Choose && inMenu);
+        float lower = canContinue ? Step : 0f;
+        ((RectTransform)host.transform).anchoredPosition = new Vector2(-Pad, -Below - lower);
+        ((RectTransform)join.transform).anchoredPosition = new Vector2(-Pad, -Below - Step - lower);
+        SetLine(start, continues ? "CONTINUE HIKING" : "START HIKING");
         Show(join, to == View.Choose && inMenu);
         Show(enter, to == View.Type);
         Show(copy, to == View.Open);
@@ -213,7 +220,7 @@ public class CoopPage : MonoBehaviour
         Show(colors, to == View.Open || to == View.Inside);
         Show(code, to == View.Open || to == View.Type);
         SetLine(back, to == View.Open && inMenu ? "STOP HOSTING" : to == View.Inside ? "LEAVE" : to == View.Busy ? "CANCEL" : "BACK");
-        float top = to == View.Open && inMenu ? 398f : to == View.Choose && inMenu || to == View.Type ? 436f : to == View.Inside ? 200f : 330f;
+        float top = to == View.Open && inMenu ? 398f : to == View.Choose && inMenu ? 436f + lower : to == View.Type ? 436f : to == View.Inside ? 200f : 330f;
         Place(note.rectTransform, 0f, top, 660f, 70f);
         ((RectTransform)stop.transform).anchoredPosition = new Vector2(-Pad, -386f);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
@@ -226,7 +233,7 @@ public class CoopPage : MonoBehaviour
             View.Choose => inMenu ? "Walk with a friend, each on your own computer." : "",
             View.Type => "Type the code of your friend.",
             View.Busy => "One moment...",
-            View.Open => CoopGame.IsShared && !inMenu ? "Your own hike stays saved as it is now.\nWhat you do together isn't saved yet." : "Give this code to your friend.\nA hike together isn't saved yet.",
+            View.Open => CoopGame.IsShared && !inMenu ? "Your own hike stays saved as it is now.\nThe hike together gets a save of its own." : "Give this code to your friend.\nThe hike is saved on this computer.",
             View.Inside => "You're in.",
             _ => "",
         };

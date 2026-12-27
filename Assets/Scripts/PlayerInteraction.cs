@@ -55,7 +55,7 @@ public class PlayerInteraction : MonoBehaviour
 
         FindTarget(out Pickup pickup, out ThrowableItem throwable);
         if (pickup != null) Prompt = pickup.Prompt;
-        else if (throwable != null)
+        else if (throwable != null && CoopItems.CanTake(throwable))
         {
             Hint = inventory.WhyNotTake(throwable);
             if (Hint == null) Prompt = $"Pick up {throwable.itemName}";
@@ -72,13 +72,18 @@ public class PlayerInteraction : MonoBehaviour
         }
         else if (Prompt != null)
         {
-            if (pickupSound != null) pickupSound.PlayRandomPickupSound();
-            itemHolder.PickUp(throwable);
+            if (!CoopItems.Asks(throwable)) PickUp(throwable);
         }
         else if (Hint == null && itemHolder != null)
         {
             itemHolder.Drop();
         }
+    }
+
+    public void PickUp(ThrowableItem item)
+    {
+        if (pickupSound != null) pickupSound.PlayRandomPickupSound();
+        itemHolder.PickUp(item);
     }
 
     // Looks for something to pick up: exactly where the player aims, or else right next to it, so

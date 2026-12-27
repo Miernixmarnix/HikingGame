@@ -78,6 +78,7 @@ public class ItemHolder : MonoBehaviour
     public void PickUp(ThrowableItem item)
     {
         if (!inventory.Take(item)) return;
+        CoopItems.Took(item);
         ShowSelected();
         // From where it lay into the hand, instead of up from the pocket.
         if (Held == item)
@@ -149,6 +150,7 @@ public class ItemHolder : MonoBehaviour
             break;
         }
         item.Release(best, ahead * 0.8f, Vector3.zero, playerCollider);
+        CoopItems.LetGo(item);
         Physics.SyncTransforms(); // the next one looks for another place
     }
 
@@ -299,6 +301,7 @@ public class ItemHolder : MonoBehaviour
             position.y += Mathf.Max(0f, ground.point.y + GroundGap - lowest);
         }
         item.Release(position, velocity, spin, playerCollider);
+        CoopItems.LetGo(item);
     }
 
     // Away from what the whole item would be in.

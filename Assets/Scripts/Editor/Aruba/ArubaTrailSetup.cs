@@ -273,6 +273,7 @@ public static class ArubaTrailSetup
                 ThoughtBorder thought = border.GetComponent<ThoughtBorder>();
                 thought.lines = new[] { new ThoughtBorder.Line { text = plan.openingText } };
                 thought.slowDown = 2.2f;
+                thought.place = ThoughtBorder.Place.SideOpening;
                 thought.width = WideBesideThePath(border.transform, thought.slowDown);
             }
             ThoughtBorder almost = new GameObject("Almost At The Top").AddComponent<ThoughtBorder>();
@@ -283,6 +284,7 @@ public static class ArubaTrailSetup
             almost.humphs = new AudioClip[0];
             almost.width = 9f;
             almost.slowDown = 2.4f;
+            almost.place = ThoughtBorder.Place.EndOfClimb;
 
             TestStart start = new GameObject("Climb Start").AddComponent<TestStart>();
             start.transform.SetParent(all, false);

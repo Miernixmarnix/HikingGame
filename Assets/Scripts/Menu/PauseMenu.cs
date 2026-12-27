@@ -123,7 +123,7 @@ public class PauseMenu : MonoBehaviour
     // INVITE A FRIEND isn't there for who joined, or where a hike together can't be.
     private void ArrangeLines()
     {
-        bool invites = !CoopGame.IsGuest && SceneManager.GetActiveScene().name == CoopGame.Lot;
+        bool invites = !CoopGame.IsGuest && SceneManager.GetActiveScene().name is CoopGame.Lot or CoopGame.Trail;
         inviteButton.gameObject.SetActive(invites);
         RectTransform main = (RectTransform)mainMenuButton.transform, quit = (RectTransform)quitButton.transform, invite = (RectTransform)inviteButton.transform;
         float step = mainMenuPlace.y - quitPlace.y;
@@ -198,8 +198,9 @@ public class PauseMenu : MonoBehaviour
     private IEnumerator GoToStartMenu()
     {
         leaving = true;
+        saveSystem.Save(); // with what the friend has, while he is still there
         if (CoopGame.Now != CoopGame.Phase.Off) CoopGame.Leave();
-        saveSystem.Save();
+        if (!CoopGame.IsShared) saveSystem.Save(); // nobody came, so it was a hike alone after all
         PlayerPrefs.Save();
         Open(null);
         float volume = AudioListener.volume;

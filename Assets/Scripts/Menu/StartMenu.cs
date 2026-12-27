@@ -384,7 +384,7 @@ public class StartMenu : MonoBehaviour
     private IEnumerator HikeTogether(bool fromTheBeginning)
     {
         music.FadeAway();
-        if (CoopGame.IsHost) CoopGame.BeginHike();
+        if (CoopGame.IsHost) CoopGame.BeginHike(!fromTheBeginning);
         yield return Fade(black.color.a, 1f, fadeOut);
         if (CoopGame.Now == CoopGame.Phase.Off)
         {
@@ -392,9 +392,8 @@ public class StartMenu : MonoBehaviour
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
             yield break;
         }
-        CoopGame.JoinHike();
         HikeStart.IsNew = fromTheBeginning;
-        SceneManager.LoadScene(CoopGame.Lot);
+        SceneManager.LoadScene(CoopGame.EnterHike());
     }
 
     // In the Editor, Trailhead > New Hikes Start In chooses.

@@ -17,9 +17,6 @@ MonoBehaviour:
     voice: {fileID: 0}
   - text: Not without my gear.
     voice: {fileID: 0}
-  notYet:
-  - text: I'll stick around here for a bit.
-    voice: {fileID: 0}
   sign:
     text: HIXZ Trail. Sounds like the one.
     voice: {fileID: 0}

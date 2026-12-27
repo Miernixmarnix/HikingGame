@@ -20,6 +20,8 @@ public class HikerStream
     public bool HasAny => moments.Count > 0;
     public HikerState Latest => moments[moments.Count - 1].state;
     public float Delay => delay;
+    public bool IsShowing => showing;
+    public double Shown => shown;
 
     public void Clear()
     {

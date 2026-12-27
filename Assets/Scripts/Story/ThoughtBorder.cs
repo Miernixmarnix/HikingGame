@@ -38,6 +38,10 @@ public class ThoughtBorder : MonoBehaviour
     [Tooltip("Meters before the border in which the player slows down.")]
     public float slowDown = 2.8f;
 
+    [Tooltip("Chooses what the friend says here in a hike together, see Second Voice in Assets/Resources.")]
+    public Place place;
+    public enum Place { Road, SideOpening, EndOfClimb }
+
     [Header("When")]
     [Tooltip("Seconds that the text stays, with fading in and out. With a recording it stays a moment longer than that.")]
     public float seconds = 4.2f;
@@ -61,7 +65,7 @@ public class ThoughtBorder : MonoBehaviour
     protected virtual void OnSaid() { }
 
     // What he says here. The friend who joined has his own lines, also when he has no recordings yet.
-    protected virtual Line[] Lines => CoopGame.IsGuest ? VoiceLines.Second.roads : lines;
+    protected virtual Line[] Lines => !CoopGame.IsGuest ? lines : place == Place.SideOpening ? VoiceLines.Second.sideOpenings : place == Place.EndOfClimb ? new[] { VoiceLines.Second.endOfClimb } : VoiceLines.Second.roads;
 
     // Without a recording: not a hum in the voice of somebody else.
     protected virtual bool Hums => !CoopGame.IsGuest;
@@ -80,12 +84,12 @@ public class ThoughtBorder : MonoBehaviour
     private void FixedUpdate()
     {
         if (body == null || body.isKinematic || IsOpen) return;
-        Vector3 place = transform.InverseTransformPoint(body.position), onward = transform.forward;
+        Vector3 spot = transform.InverseTransformPoint(body.position), onward = transform.forward;
         onward.y = 0f;
         onward.Normalize();
-        float left = -place.z; // meters to the border
+        float left = -spot.z; // meters to the border
         if (left > slowDown + 0.4f) steppedBack = true;
-        if (left > slowDown || left < -Behind || Mathf.Abs(place.x) > width * 0.5f || Mathf.Abs(place.y) > High) return;
+        if (left > slowDown || left < -Behind || Mathf.Abs(spot.x) > width * 0.5f || Mathf.Abs(spot.y) > High) return;
 
         Vector3 velocity = body.linearVelocity, flat = new Vector3(velocity.x, 0f, velocity.z);
         float speed = Vector3.Dot(flat, onward);

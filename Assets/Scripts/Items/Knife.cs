@@ -177,26 +177,44 @@ public class Knife : ItemAction
         }
 
         Play(chopClips, ref lastChop, 1f);
+        Vector3 push = Vector3.ProjectOnPlane(ray.direction, Vector3.up).normalized * (wood.isTree ? treeShake : logShake);
         if (wood.FindSurface(ray, hit, out Vector3 point, out Vector3 normal))
         {
             // The cut follows the swing, from the upper right to the lower left.
             Vector3 along = Quaternion.AngleAxis(Random.Range(12f, 38f), ray.direction) * eyes.right;
-            CutMarks.Add(wood, point, normal, along, markSize * Random.Range(0.85f, 1.1f), markSeconds, maxMarks, markMaterial);
+            float size = Random.Range(0.85f, 1.1f);
+            CutMarks.Add(wood, point, normal, along, markSize * size, markSeconds, maxMarks, markMaterial);
+            CoopItems.Cut(wood, point, normal, along, size, body == null ? push : Vector3.zero, true);
         }
-        else (point, normal) = (hit.point, hit.normal);
-
-        Burst(ref chipsHere, chips, point + normal * 0.03f, Quaternion.LookRotation(normal + Vector3.up * 0.35f), chipCount, Color.white);
-
-        Vector3 away = Vector3.ProjectOnPlane(ray.direction, Vector3.up).normalized;
-        if (body == null) WoodShake.Hit(wood, away * (wood.isTree ? treeShake : logShake));
-        if (wood.isTree) HangingCone.OnHit(wood);
-        if (wood.isTree && wood.leafColor.a > 0f)
+        else
         {
-            float size = wood.transform.lossyScale.x;
-            Vector3 crown = wood.transform.position + Vector3.up * (Mathf.Max(wood.crownHeight, 2.6f) * size + 0.8f);
-            Burst(ref leavesHere, leaves, crown, Quaternion.identity, leafCount, wood.leafColor, wood.crownRadius * size, wood.needles ? 0.6f : 1f);
-            if (rustleClips.Length > 0) source.PlayOneShot(rustleClips[Random.Range(0, rustleClips.Length)], volume * 0.4f);
+            (point, normal) = (hit.point, hit.normal);
+            CoopItems.Cut(wood, point, normal, Vector3.zero, 1f, body == null ? push : Vector3.zero, false);
         }
+
+        if (body == null) WoodShake.Hit(wood, push);
+        if (wood.isTree) HangingCone.OnHit(wood);
+        if (Pieces(wood, point, normal) && rustleClips.Length > 0) source.PlayOneShot(rustleClips[Random.Range(0, rustleClips.Length)], volume * 0.4f);
+        return true;
+    }
+
+    // What the friend did with his knife, in a hike together. Called on the prefab, so with sounds of its own.
+    public void ShowHit(Choppable wood, Vector3 point, Vector3 normal, Vector3 along, float size, Vector3 push, bool marks)
+    {
+        if (marks) CutMarks.Add(wood, point, normal, along, markSize * size, markSeconds, maxMarks, markMaterial);
+        if (push != Vector3.zero) WoodShake.Hit(wood, push);
+        GameSound.PlayAt(RandomAudioUtility.PickRandomExcluding(chopClips, null), point, volume, SoundKind.Objects);
+        if (Pieces(wood, point, normal)) GameSound.PlayAt(RandomAudioUtility.PickRandomExcluding(rustleClips, null), point, volume * 0.4f, SoundKind.Objects);
+    }
+
+    // Chips, and leaves from a tree that has them. Returns whether there were leaves.
+    private bool Pieces(Choppable wood, Vector3 point, Vector3 normal)
+    {
+        Burst(ref chipsHere, chips, point + normal * 0.03f, Quaternion.LookRotation(normal + Vector3.up * 0.35f), chipCount, Color.white);
+        if (!wood.isTree || wood.leafColor.a <= 0f) return false;
+        float size = wood.transform.lossyScale.x;
+        Vector3 crown = wood.transform.position + Vector3.up * (Mathf.Max(wood.crownHeight, 2.6f) * size + 0.8f);
+        Burst(ref leavesHere, leaves, crown, Quaternion.identity, leafCount, wood.leafColor, wood.crownRadius * size, wood.needles ? 0.6f : 1f);
         return true;
     }
 

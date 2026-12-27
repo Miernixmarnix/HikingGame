@@ -138,11 +138,16 @@ public class ThrowableItem : MonoBehaviour
     private void OnEnable() => Out.Add(this);
     private void OnDisable() => Out.Remove(this);
 
-    public bool IsLying => stuck || body.IsSleeping();
+    public bool IsLying => !Follows && (stuck || body.IsSleeping());
+    public bool IsMoving => !stuck && !IsHeld && !Follows && !body.IsSleeping();
+    public float Speed => body.linearVelocity.magnitude;
     public float LetGoAt => releaseTime;
 
     // True while it is in the player's hand or inventory.
     public bool IsHeld { get; private set; }
+
+    // In a hike together: the game of the friend moves it, and here it is only shown. See CoopItems.
+    public bool Follows { get; private set; }
 
     // True once the player has ever had it. SaveSystem remembers it.
     public bool WasTaken { get; set; }
@@ -174,6 +179,7 @@ public class ThrowableItem : MonoBehaviour
             transform.localScale = Vector3.one * size;
             grows = size < 1f;
         }
+        if (Follows) return;
 
         if (!WasTaken && transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck);
 
@@ -218,6 +224,7 @@ public class ThrowableItem : MonoBehaviour
     // Taken in hand: no physics, and nothing can bump into it.
     public void Hold()
     {
+        Follow(false);
         IsHeld = true;
         WasTaken = true;
         stuck = false;
@@ -226,6 +233,55 @@ public class ThrowableItem : MonoBehaviour
         body.isKinematic = true;
         body.interpolation = RigidbodyInterpolation.None;
         foreach (Collider c in colliders) c.enabled = false;
+    }
+
+    // While it follows, nothing can bump into it, but it can still be seen and picked up.
+    public void Follow(bool on)
+    {
+        if (on == Follows) return;
+        Follows = on;
+        if (on)
+        {
+            if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
+            IsHeld = stuck = false;
+            WasTaken = true;
+            IgnoreThrower(false);
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.None;
+        }
+        foreach (Collider c in colliders)
+        {
+            c.isTrigger = on;
+            c.enabled = true;
+        }
+    }
+
+    public void FollowTo(Vector3 position, Quaternion rotation) => transform.SetPositionAndRotation(position, rotation);
+
+    // On its way from the hand of the friend.
+    public void GrowFrom(float size)
+    {
+        transform.localScale = Vector3.one * size;
+        grows = size < 1f;
+    }
+
+    // The friend is gone while it was still flying: it falls down from here.
+    public void Loose() => Release(transform.position, Vector3.zero, Vector3.zero, null);
+
+    // Exactly as it lies in the game of the friend.
+    public void LieAt(Vector3 position, Quaternion rotation, bool isStuck)
+    {
+        Follow(false);
+        IsHeld = false;
+        WasTaken = true;
+        LeaveHand(false);
+        IgnoreThrower(false);
+        foreach (Collider c in colliders) c.enabled = true;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        Place(position, rotation, isStuck);
+        releaseTime = Time.time;
+        restTimer = rollTime = 0f;
+        if (!isStuck) body.Sleep();
     }
 
     // Falls from where it was fixed.
@@ -264,6 +320,7 @@ public class ThrowableItem : MonoBehaviour
 
     public void Release(Vector3 position, Vector3 velocity, Vector3 angularVelocity, Collider player)
     {
+        Follow(false);
         IsHeld = false;
         releaseTime = Time.time;
         lastTouch = -1f;
@@ -326,6 +383,11 @@ public class ThrowableItem : MonoBehaviour
         restTimer = rollTime = 0f;
         lastTouch = Time.time;
         body.Sleep();
+        Thud(loudness);
+    }
+
+    public void Thud(float loudness)
+    {
         lastClip = RandomAudioUtility.PickRandomExcluding(impactClips, lastClip);
         GameSound.PlayAt(lastClip, transform.position, impactVolume * loudness, SoundKind.Objects);
     }
@@ -391,14 +453,21 @@ public class ThrowableItem : MonoBehaviour
     private void PlayImpact(float speed, Collider on)
     {
         if (audioSource == null || Time.time < nextSound) return;
-        AudioClip[] clips = impactClips;
+        int kind = 0; // 1 = hard, 2 = hollow
         SurfaceType surface = hardImpactClips.Length > 0 ? on.GetComponentInParent<SurfaceType>() : null;
-        if (surface != null && surface.surface == SurfaceType.Surface.Rock) clips = surface.hollow && hollowImpactClips.Length > 0 ? hollowImpactClips : hardImpactClips;
+        if (surface != null && surface.surface == SurfaceType.Surface.Rock) kind = surface.hollow && hollowImpactClips.Length > 0 ? 2 : 1;
+        nextSound = Time.time + impactPause;
+        PlayImpact(kind, Mathf.Clamp01(speed / 10f));
+        CoopItems.Knocked(this, kind, Mathf.Clamp01(speed / 10f));
+    }
+
+    public void PlayImpact(int kind, float loudness)
+    {
+        AudioClip[] clips = kind == 2 ? hollowImpactClips : kind == 1 ? hardImpactClips : impactClips;
         AudioClip clip = RandomAudioUtility.PickRandomExcluding(clips, lastClip);
         if (clip == null) return;
         lastClip = clip;
-        nextSound = Time.time + impactPause;
         audioSource.pitch = Random.Range(0.9f, 1.15f) * impactPitch;
-        audioSource.PlayOneShot(clip, impactVolume * Mathf.Clamp01(speed / 10f));
+        audioSource.PlayOneShot(clip, impactVolume * loudness);
     }
 }

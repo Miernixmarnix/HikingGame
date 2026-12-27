@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 // A way through dense bushes to another scene. The player just walks in: leaves brush past, it gets dark for a
 // moment, and they come out of the bushes on the other side. It looks into the bushes, from where the leaves begin.
 // Trailhead > Aruba > Build Parking Lot and Build Spooky Trail place one on each side.
+[DefaultExecutionOrder(50)] // after PlayerMovement
 public class BushPassage : MonoBehaviour
 {
     [Header("Where to")]
@@ -48,9 +49,11 @@ public class BushPassage : MonoBehaviour
     private const int TwigCount = 16;
 
     private static ThoughtBorder.Line toSay; // in the next scene
+    private static bool afterFriend;         // the friend says his line first
+    private const float Beside = 0.55f;      // meters from the middle, for two
     private Inventory inventory;
     private AsyncOperation next;
-    private bool ready, armed, leaving, wasAway;
+    private bool ready, armed, leaving, wasAway, waits;
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -58,6 +61,7 @@ public class BushPassage : MonoBehaviour
     {
         JustPassed = false;
         toSay = null;
+        afterFriend = false;
     }
 
     private IEnumerator Start()
@@ -78,8 +82,23 @@ public class BushPassage : MonoBehaviour
 
         yield return Brush(0.8f);
         JustPassed = false;
-        if (toSay != null) toSay.Say(PlayerThoughts.Of(player), 1f);
+        yield return SayIt();
+    }
+
+    private IEnumerator SayIt()
+    {
+        ThoughtBorder.Line line = toSay;
         toSay = null;
+        if (line == null) yield break;
+        PlayerThoughts thoughts = PlayerThoughts.Of(player);
+        if (!CoopGame.IsConnected)
+        {
+            line.Say(thoughts, 1f);
+            yield break;
+        }
+        // First until the friend begins, and then until he is done. Not forever: he may be gone, or far away already.
+        for (float t = 0f; afterFriend && t < 5f && !CoopGame.FriendSpeaks; t += Time.deltaTime) yield return null;
+        for (float t = 0f; t < 10f && !line.SayOrShow(thoughts, 1f, 3f); t += Time.deltaTime) yield return null;
     }
 
     private Vector3 Place() => transform.InverseTransformPoint(player.transform.position);
@@ -87,7 +106,9 @@ public class BushPassage : MonoBehaviour
 
     private void StandInTheLeaves()
     {
-        Vector3 spot = transform.TransformPoint(0f, 0f, 0.1f);
+        // Two come out next to each other. The host is on the left.
+        float side = !CoopGame.IsConnected ? 0f : CoopGame.IsHost ? Beside : -Beside;
+        Vector3 spot = transform.TransformPoint(side, 0f, 0.1f);
         if (Physics.Raycast(spot + Vector3.up * 2f, Vector3.down, out RaycastHit ground, 6f, LayerMask.GetMask("Ground"))) spot = ground.point;
         spot += Vector3.up * 1.03f;
         Quaternion turn = Quaternion.LookRotation(-transform.forward);
@@ -100,7 +121,14 @@ public class BushPassage : MonoBehaviour
 
     private void Update()
     {
-        if (!ready || leaving || CoopGame.IsShared || needsBackpack && !inventory.HasBackpack) return;
+        if (!ready || leaving) return;
+        if (CoopGame.IsGuest && CoopGame.PassNow)
+        {
+            // Also when he just stepped out of the leaves again, because the host is on his way already.
+            if (Place().magnitude < prepareWithin) StartCoroutine(Pass());
+            return;
+        }
+        if (needsBackpack && !inventory.HasBackpack) return;
         Vector3 place = Place();
         float away = new Vector2(place.x, place.z).magnitude;
 
@@ -108,7 +136,36 @@ public class BushPassage : MonoBehaviour
         if (place.z < Outside || !player.IsMoving && !JustPassed) armed = true;
         if (away > prepareWithin + 3f) wasAway = true;
         if (wasAway && away < prepareWithin) Prepare();
-        if (armed && place.z > depth && place.z < 5f && IsInFront()) StartCoroutine(Pass());
+        bool inside = armed && place.z > depth && place.z < 5f && IsInFront();
+        if (CoopGame.IsConnected) Wait(inside);
+        else if (inside)
+        {
+            waits = false;
+            StartCoroutine(Pass());
+        }
+    }
+
+    // Two hikers go on together: it begins when both are in the leaves, and the host sees when that is.
+    private void Wait(bool inside)
+    {
+        if (inside != waits)
+        {
+            waits = inside;
+            CoopGame.TellAtBushes(inside);
+            if (inside && !(CoopGame.FriendAtBushes && CoopGame.IsFriendHere)) CoopNote.Show("Waiting for your friend.");
+        }
+        if (inside && CoopGame.IsHost && CoopGame.FriendAtBushes && CoopGame.IsFriendHere) StartCoroutine(Pass());
+    }
+
+    // Who waits for the friend stays in the leaves, and doesn't come out on the other side of them.
+    private void FixedUpdate()
+    {
+        if (!waits || leaving || !CoopGame.IsConnected) return;
+        Rigidbody body = player.GetComponent<Rigidbody>();
+        Vector3 place = Place(), speed = transform.InverseTransformDirection(body.linearVelocity);
+        if (place.z > depth + 0.4f) speed.z = Mathf.Min(speed.z, 0f);
+        if (Mathf.Abs(place.x) > HalfWidth - 0.4f && speed.x * place.x > 0f) speed.x = 0f;
+        body.linearVelocity = transform.TransformDirection(speed);
     }
 
     private void Prepare()
@@ -129,6 +186,8 @@ public class BushPassage : MonoBehaviour
         }
 
         leaving = true;
+        bool first = !string.IsNullOrEmpty(onceAs) && !saveSystem.IsObjectiveDone(onceAs);
+        if (!CoopGame.IsGuest) CoopGame.Pass(first);
         Prepare();
         player.ControlFactor = slowdown;
         Rustle();
@@ -139,19 +198,28 @@ public class BushPassage : MonoBehaviour
             yield return null;
         }
         fade.Darken(1f);
-        while (PauseMenu.IsPaused) yield return null;
+        while (PauseMenu.IsPaused && !CoopGame.IsConnected) yield return null;
+
+        // In the same moment as the friend, also when his computer is slower.
+        if (CoopGame.IsConnected)
+        {
+            while (next.progress < 0.89f) yield return null;
+            CoopGame.TellReady();
+            for (float t = 0f; t < LongestWait && CoopGame.IsConnected && !CoopGame.FriendIsReady; t += Time.unscaledDeltaTime) yield return null;
+        }
+        if (CoopGame.IsShared && CoopGame.IsLeaving) yield break; // back to the start menu
 
         toSay = null;
-        if (!string.IsNullOrEmpty(onceAs) && !saveSystem.IsObjectiveDone(onceAs))
-        {
-            toSay = firstTime;
-            saveSystem.SetObjectiveDone(onceAs);
-        }
+        afterFriend = CoopGame.IsGuest;
+        if (CoopGame.IsGuest) toSay = CoopGame.HostSpeaksFirst ? VoiceLines.Second.afterBushes : null;
+        else if (first) toSay = firstTime;
+        if (first) saveSystem.SetObjectiveDone(onceAs);
         saveSystem.SaveForScene(nextScene, nextEntrance);
         JustPassed = true;
         next.allowSceneActivation = true;
     }
 
+    private const float LongestWait = 20f; // seconds
     private const float LikeObjects = 0.56f; // the fader of Objects in the Sound Mixer, -5 dB
 
     // It goes on while the scenes change, and isn't silenced by the darkness.

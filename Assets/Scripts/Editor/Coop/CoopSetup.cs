@@ -86,14 +86,14 @@ public static class CoopSetup
         return new[] { "Assets/Scripts", "Assets/Scenes", "Assets/Resources", "Assets/Prefabs", "Packages" }.SelectMany(folder => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)).Any(file => File.GetLastWriteTimeUtc(file) > made);
     }
 
-    // Only the start menu and the parking lot, with the bot in it. Changes nothing in the project.
+    // Only the start menu, the parking lot and the trail, with the bot in it. Changes nothing in the project.
     public static bool MakeBot()
     {
         Directory.CreateDirectory(BotFolder);
         DateTime begun = DateTime.UtcNow;
         BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { "Assets/Scenes/MainHikingScene.unity", $"Assets/Scenes/{CoopGame.Lot}.unity" },
+            scenes = new[] { "Assets/Scenes/MainHikingScene.unity", $"Assets/Scenes/{CoopGame.Lot}.unity", $"Assets/Scenes/{CoopGame.Trail}.unity" },
             locationPathName = BotFile, target = BuildTarget.StandaloneWindows64, options = BuildOptions.Development,
         });
         bool good = report.summary.result == BuildResult.Succeeded;

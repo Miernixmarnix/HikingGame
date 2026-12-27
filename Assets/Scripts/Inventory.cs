@@ -81,6 +81,13 @@ public class Inventory : MonoBehaviour
     // True while the player carries the item with this save id.
     public bool Carries(string saveId) => packed.Exists(i => i.saveId == saveId) || Array.Exists(slots, stack => stack.Exists(i => i.saveId == saveId));
 
+    // The same, but in a hike together also the one of the friend: "id#1".
+    public bool CarriesKind(string saveId)
+    {
+        bool Is(ThrowableItem item) => item.saveId == saveId || CoopGame.IsShared && item.saveId.Split('#')[0] == saveId;
+        return packed.Exists(Is) || Array.Exists(slots, stack => stack.Exists(Is));
+    }
+
     // How many of this kind the player carries, wherever they are.
     public int CountOf(ThrowableItem item)
     {

@@ -13,8 +13,6 @@ public class VoiceLines : ScriptableObject
         new ThoughtBorder.Line { text = "Wait, my backpack's still back there." },
         new ThoughtBorder.Line { text = "Not without my gear." },
     };
-    [Tooltip("At the bushes with the backpack, as long as a hike together stays on the parking lot.")]
-    public ThoughtBorder.Line[] notYet = { new ThoughtBorder.Line { text = "I'll stick around here for a bit." } };
     [Tooltip("At the sign of the trail, once in a hike.")]
     public ThoughtBorder.Line sign = new ThoughtBorder.Line { text = "HIXZ Trail. Sounds like the one." };
     [Tooltip("At the borders on the roads.")]
@@ -24,7 +22,7 @@ public class VoiceLines : ScriptableObject
         new ThoughtBorder.Line { text = "Nope, that's just the road." },
     };
 
-    [Header("On the trail. Ready for later: a hike together doesn't go there yet")]
+    [Header("On the trail")]
     [Tooltip("Just after the bushes, once in a hike.")]
     public ThoughtBorder.Line afterBushes = new ThoughtBorder.Line { text = "Right behind you." };
     [Tooltip("At the openings beside the trail.")]
@@ -38,7 +36,6 @@ public class VoiceLines : ScriptableObject
         {
             var all = new System.Collections.Generic.List<ThoughtBorder.Line>();
             all.AddRange(withoutBackpack);
-            all.AddRange(notYet);
             all.Add(sign);
             all.AddRange(roads);
             all.Add(afterBushes);

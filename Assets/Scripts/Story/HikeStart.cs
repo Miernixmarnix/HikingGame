@@ -45,6 +45,12 @@ public class HikeStart : MonoBehaviour
         float time = 0f;
         yield return null; // the first frames of a scene are slow
         yield return null;
+        // In a hike together both hear the car at the same moment.
+        for (float waited = 0f; waited < 15f && CoopGame.IsConnected && !CoopGame.IsFriendHere; waited += Step)
+        {
+            fade.Darken(1f);
+            yield return null;
+        }
         yield return Wait(settings.pauses.x);
         yield return Play(settings.engine, settings.engineVolume);
         yield return Wait(settings.pauses.y);

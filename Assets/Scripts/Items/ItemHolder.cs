@@ -83,7 +83,11 @@ public class ItemHolder : MonoBehaviour
         playerBody = player.GetComponent<Rigidbody>();
         playerCollider = player.GetComponent<Collider>();
         if (inventory == null) inventory = player.GetComponent<Inventory>();
+        View = GetComponent<Camera>();
+        gameObject.AddComponent<LostItems>();
     }
+
+    public Camera View { get; private set; }
 
     public void PickUp(ThrowableItem item)
     {

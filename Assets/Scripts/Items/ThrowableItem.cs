@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Something the player can carry, and usually throw. Needs a Rigidbody and a Collider.
@@ -117,6 +118,18 @@ public class ThrowableItem : MonoBehaviour
     // The player passes through it until it is clear of them, so a throw never bumps into them.
     private Collider thrower;
 
+    // Everything that is not put away.
+    public static readonly List<ThrowableItem> Out = new List<ThrowableItem>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Out.Clear();
+
+    private void OnEnable() => Out.Add(this);
+    private void OnDisable() => Out.Remove(this);
+
+    public bool IsLying => stuck || body.IsSleeping();
+    public float LetGoAt => releaseTime;
+
     // True while it is in the player's hand or inventory.
     public bool IsHeld { get; private set; }
 
@@ -132,6 +145,7 @@ public class ThrowableItem : MonoBehaviour
         body.maxAngularVelocity = 30f;
         airDrag = body.linearDamping;
         airSpinDrag = body.angularDamping;
+        body.excludeLayers |= 1 << 2; // it flies over and through the invisible borders; LostItems brings it back
         colliders = GetComponentsInChildren<Collider>();
         audioSource = GetComponent<AudioSource>(); // the knife and the lighter use it too
         audioSource.SetKind(SoundKind.Objects);
@@ -150,7 +164,7 @@ public class ThrowableItem : MonoBehaviour
             grows = size < 1f;
         }
 
-        if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck && !WasTaken);
+        if (!WasTaken && transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck);
 
         if (thrower != null && !Overlaps(thrower.bounds)) IgnoreThrower(false);
         if (!stuck && !body.IsSleeping()) SettleDown();
@@ -271,6 +285,36 @@ public class ThrowableItem : MonoBehaviour
         body.position = position;
         body.rotation = rotation;
         SetStuck(isStuck);
+    }
+
+    public float DistanceTo(Vector3 point)
+    {
+        float nearest = float.MaxValue;
+        foreach (Collider c in colliders) if (c.enabled) nearest = Mathf.Min(nearest, Vector3.Distance(c.ClosestPoint(point), point));
+        return nearest;
+    }
+
+    // Lies down on that ground at once, the way it would have come to rest, with a soft thud.
+    public void ComeBack(Vector3 ground, Vector3 normal, float yaw, float loudness)
+    {
+        transform.localScale = Vector3.one;
+        grows = false;
+        IgnoreThrower(false);
+        ItemGrip shape = Grip;
+        // The long side along the ground. What is as long as it is wide keeps its bottom down.
+        Quaternion lies = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, yaw, 0f);
+        Vector3 along = shape.to - shape.from;
+        if (along.magnitude > shape.radius) lies *= Quaternion.FromToRotation(along, Vector3.forward);
+        float high = along.magnitude + shape.radius * 2f + 0.2f;
+        Place(ground + normal * high, lies, false);
+        Physics.SyncTransforms();
+        if (body.SweepTest(-normal, out RaycastHit hit, high + 0.3f, QueryTriggerInteraction.Ignore)) Place(ground + normal * (high - hit.distance + 0.004f), lies, false);
+        releaseTime = Time.time;
+        restTimer = rollTime = 0f;
+        lastTouch = Time.time;
+        body.Sleep();
+        lastClip = RandomAudioUtility.PickRandomExcluding(impactClips, lastClip);
+        GameSound.PlayAt(lastClip, transform.position, impactVolume * loudness, SoundKind.Objects);
     }
 
     private void SetStuck(bool value)

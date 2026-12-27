@@ -29,6 +29,13 @@ internal static class HikerFigure
             this.radius = radius;
             for (int i = 0; i < shape.Length; i += 2) outline.Add(new Vector2(shape[i], shape[i + 1]));
         }
+
+        internal Part(string name, Vector2 joint, IEnumerable<Vector2> shape)
+        {
+            this.name = name;
+            this.joint = joint;
+            outline.AddRange(shape);
+        }
     }
 
     // Left and right as we see him. The body turns around the middle between his feet.
@@ -57,6 +64,73 @@ internal static class HikerFigure
     {
         236,365, 239,369, 237,375, 195,416, 171,430, 144,441, 134,440, 111,446, 108,440, 130,430, 141,422, 145,425, 151,423, 158,415, 192,387, 201,376, 210,364, 224,359,
     });
+
+    // ---- The hand that points ----
+
+    // Not a part of the logo: MenuHiker only lets it grow out of the forearm that points. A fist with one long finger, and
+    // so big that it covers the hand of the logo. The finger is at the edge of the hand and the fist only below it: with
+    // knuckles on both sides it would be a middle finger. In meters of the logo from the elbow: how far along the line from the
+    // shoulder to the fingertip, and how far below it when he points to the side.
+    private static readonly float[] LeftHandShape =
+    {
+        54,-9, 62,-13.6f, 70,-11.6f, 79,-9, 89,-6.8f, 100,-6.2f, 126,-5.7f, 134,-4.4f, 137,-0.4f, 134,3.6f, 126,5.1f, 98,5.8f,
+        98.5f,8, 101,15, 99.5f,22, 92,25.5f, 77,25, 67,20, 60,10, 54,2,
+    };
+    private static readonly float[] RightHandShape =
+    {
+        70,9, 78,3.6f, 90,-1.6f, 102,-4.4f, 125,-4.7f, 154,-4, 162,-2.6f, 165,1.4f, 162,5.4f, 154,7, 125,7.4f,
+        125.5f,10, 128,17, 126.5f,24, 119,27.5f, 104,28, 92,26.5f, 80,22,
+    };
+
+    internal static Part LeftHand => Hand("LeftHand", LeftForearm.joint, LeftHandShape, new Vector2(64f, -4f), new Vector2(-48f, -61f), new Vector2(85f, -38f), -102f, 1f);
+    internal static Part RightHand => Hand("RightHand", RightForearm.joint, RightHandShape, new Vector2(84f, 13f), new Vector2(60f, 26f), new Vector2(-115f, 69f), -124.3f, -1f);
+
+    // 'upper', 'fore' and 'straight' are those of MenuHiker: the finger lies on the line that goes to the cursor.
+    private static Part Hand(string name, Vector2 elbow, float[] shape, Vector2 wrist, Vector2 upper, Vector2 fore, float straight, float below)
+    {
+        Quaternion bent = Quaternion.Euler(0f, 0f, straight);
+        Vector2 along = ((Vector2)(Quaternion.Inverse(bent) * (upper + (Vector2)(bent * fore)))).normalized, down = new Vector2(-along.y, along.x) * below;
+        Vector2 tip = elbow + fore;
+        Vector2 At(float far, float low) => tip + along * (far - fore.magnitude) + down * low;
+
+        List<Vector2> edge = new List<Vector2>();
+        for (int i = 0; i < shape.Length; i += 2) edge.Add(At(shape[i], shape[i + 1]));
+        for (int round = 0; round < 2; round++)
+        {
+            List<Vector2> smooth = new List<Vector2>();
+            for (int i = 0; i < edge.Count; i++)
+            {
+                Vector2 a = edge[i], b = edge[(i + 1) % edge.Count];
+                smooth.Add(Vector2.Lerp(a, b, 0.25f));
+                smooth.Add(Vector2.Lerp(a, b, 0.75f));
+            }
+            edge = smooth;
+        }
+        return new Part(name, At(wrist.x, wrist.y), edge);
+    }
+
+    [MenuItem("Trailhead/Build Pointing Hands")]
+    private static void BuildHands()
+    {
+        const string path = "Assets/Resources/" + PointingHands.File + ".asset";
+        PointingHands hands = AssetDatabase.LoadAssetAtPath<PointingHands>(path);
+        if (hands == null) AssetDatabase.CreateAsset(hands = ScriptableObject.CreateInstance<PointingHands>(), path);
+        foreach (UnityEngine.Object old in AssetDatabase.LoadAllAssetsAtPath(path)) if (old is Mesh) UnityEngine.Object.DestroyImmediate(old, true);
+        PointingHands.Hand Make(Part part, Part forearm)
+        {
+            AssetDatabase.DeleteAsset($"{PictureFolder}/Hiker{part.name}.png");
+            PointingHands.Hand hand = new PointingHands.Hand { picture = Picture(part, out Rect area), mesh = MenuStageBuilder.HandMesh(part) };
+            hand.size = area.size;
+            hand.pivot = (part.joint - area.min) / area.size;
+            hand.wrist = (part.joint - forearm.joint) / Height;
+            AssetDatabase.AddObjectToAsset(hand.mesh, hands);
+            return hand;
+        }
+        hands.left = Make(LeftHand, LeftForearm);
+        hands.right = Make(RightHand, RightForearm);
+        EditorUtility.SetDirty(hands);
+        AssetDatabase.SaveAssetIfDirty(hands);
+    }
 
     // 'make' gets a part, what it hangs on, and the joint of that.
     internal static void AddArms(MenuHiker hiker, Func<Part, Transform, Vector2, Transform> make)
@@ -94,7 +168,7 @@ internal static class HikerFigure
     }
 
     // White, with a soft edge of one pixel. Delete the pictures to have them drawn again.
-    private static Sprite Picture(Part part, out Rect area)
+    internal static Sprite Picture(Part part, out Rect area)
     {
         Vector2 low = part.outline.Aggregate(Vector2.Min), high = part.outline.Aggregate(Vector2.Max);
         if (part.radius > 0f)

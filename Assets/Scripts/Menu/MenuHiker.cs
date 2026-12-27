@@ -60,6 +60,9 @@ public class MenuHiker : MonoBehaviour
     }
 
     private Spring leftA, leftB, rightA, rightB, body;
+    private Transform leftHand, rightHand;
+    private float leftGrown, rightGrown; // 0 = the hand of the logo, 1 = the finger
+    private const float GrowTime = 0.14f;
     private Camera view;
     private bool withLeft, byKeys;
     private float direction;
@@ -74,6 +77,8 @@ public class MenuHiker : MonoBehaviour
         Pointing = false;
         Following = true;
         leftA = leftB = rightA = rightB = body = default;
+        leftGrown = rightGrown = 0f;
+        GiveHands();
         withLeft = true;
         direction = 150f;
         byKeys = false;
@@ -103,6 +108,58 @@ public class MenuHiker : MonoBehaviour
         FindAim();
         if (Pointing) Turn();
         Move(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+        Grow(leftHand, ref leftGrown, Pointing && withLeft);
+        Grow(rightHand, ref rightGrown, Pointing && !withLeft);
+    }
+
+    // ---- The finger ----
+
+    // Hangs a fist with one long finger on both forearms. It is not in the scenes, because he only has it while he points.
+    private void GiveHands()
+    {
+        PointingHands hands = leftHand == null ? Resources.Load<PointingHands>(PointingHands.File) : null;
+        if (hands != null)
+        {
+            leftHand = Make(hands.left, leftElbow);
+            rightHand = Make(hands.right, rightElbow);
+        }
+        if (leftHand != null) leftHand.localScale = rightHand.localScale = Vector3.zero;
+    }
+
+    private Transform Make(PointingHands.Hand hand, Transform forearm)
+    {
+        GameObject made = new GameObject("Hand") { layer = forearm.gameObject.layer };
+        if (forearm.TryGetComponent(out Image arm))
+        {
+            Image picture = made.AddComponent<Image>();
+            (picture.sprite, picture.material, picture.raycastTarget) = (hand.picture, arm.material, false);
+            RectTransform rect = picture.rectTransform;
+            rect.SetParent(forearm, false);
+            rect.anchorMin = rect.anchorMax = ((RectTransform)forearm).pivot;
+            rect.pivot = hand.pivot;
+            rect.sizeDelta = hand.size;
+            rect.anchoredPosition = hand.wrist * height;
+            return rect;
+        }
+        Renderer like = forearm.GetComponent<Renderer>(), shown = made.AddComponent<MeshRenderer>();
+        made.AddComponent<MeshFilter>().sharedMesh = hand.mesh;
+        (shown.sharedMaterial, shown.shadowCastingMode, shown.receiveShadows) = (like.sharedMaterial, like.shadowCastingMode, like.receiveShadows);
+        MaterialPropertyBlock color = new MaterialPropertyBlock();
+        like.GetPropertyBlock(color);
+        shown.SetPropertyBlock(color);
+        made.transform.SetParent(forearm, false);
+        made.transform.localPosition = hand.wrist * height;
+        return made.transform;
+    }
+
+    // It grows out of the wrist while the arm swings up, and is gone before the arm is back in the pose of the logo.
+    private static void Grow(Transform hand, ref float grown, bool points)
+    {
+        if (hand == null) return;
+        grown = Mathf.MoveTowards(grown, points ? 1f : 0f, Time.unscaledDeltaTime / GrowTime);
+        Vector3 size = Vector3.one * Mathf.SmoothStep(0f, 1f, grown);
+        if (hand.localScale != size) hand.localScale = size;
+        if (hand.TryGetComponent(out Image picture)) picture.color = hand.parent.GetComponent<Image>().color;
     }
 
     // ---- Where to ----

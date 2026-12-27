@@ -335,6 +335,8 @@ internal static class MenuStageBuilder
         return hiker;
     }
 
+    internal static Mesh HandMesh(HikerFigure.Part hand) => PartMesh("MenuHiker" + hand.name, hand, HikerThickness * 0.82f);
+
     // A flat shape with some thickness that turns around its joint, and a round piece to keep a bent joint smooth.
     private static Mesh PartMesh(string name, HikerFigure.Part shape, float thickness)
     {

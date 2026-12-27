@@ -92,6 +92,7 @@ public class SignLook : MonoBehaviour
             return;
         }
         looking = IsLooking = true;
+        PlayerThoughts.Of(player).Hush(); // no yawn or panting, only the line
         time = 0f;
         fromYaw = player.transform.eulerAngles.y;
         fromPitch = view.Pitch;

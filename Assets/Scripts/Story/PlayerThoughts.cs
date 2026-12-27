@@ -56,7 +56,7 @@ public class PlayerThoughts : MonoBehaviour
     // Returns false when something more important is heard. Seconds: shorter than the recording makes it fade out earlier.
     public bool Play(AudioClip clip, Rank rank, float volume, float pitch, float seconds)
     {
-        if (clip == null || sounding && !hushed && now.rank > rank || waiting && next.rank > rank || rank < Rank.Line && IsSpeaking) return false;
+        if (clip == null || sounding && !hushed && now.rank > rank || waiting && next.rank > rank || rank < Rank.Line && (IsSpeaking || SignLook.IsLooking)) return false;
         float whole = clip.length / pitch;
         next = new Sound { clip = clip, rank = rank, volume = volume, pitch = pitch, seconds = seconds > 0f ? Mathf.Min(seconds, whole) : whole };
         waiting = true;

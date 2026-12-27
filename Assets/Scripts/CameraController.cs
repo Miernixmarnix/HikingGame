@@ -262,7 +262,7 @@ public class CameraController : MonoBehaviour
         // then smoothly ease our current values toward it instead of snapping, so speeding
         // up/slowing down doesn't cause a jarring jump in the bob motion.
         float targetFrequency = isSprinting ? bobFrequency * sprintBobFrequencyMultiplier : bobFrequency;
-        float targetAmplitude = isSprinting ? bobAmplitude * sprintBobAmplitudeMultiplier : bobAmplitude;
+        float targetAmplitude = isSprinting ? bobAmplitude * Mathf.Lerp(1f, sprintBobAmplitudeMultiplier, playerMovement.Sprinting) : bobAmplitude;
         currentBobFrequency = Mathf.Lerp(currentBobFrequency, targetFrequency, Time.deltaTime * bobIntensitySmoothSpeed);
         currentBobAmplitude = Mathf.Lerp(currentBobAmplitude, targetAmplitude, Time.deltaTime * bobIntensitySmoothSpeed);
 

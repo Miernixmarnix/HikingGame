@@ -20,7 +20,14 @@ public class PlayerSettings : ScriptableObject
     [Header("Speed in meters per second")]
     [Tooltip("Steps, footstep sounds and the bobbing view go along with it.")]
     [Range(1f, 10f)] public float walkSpeed = 4.2f;
-    [Range(1f, 15f)] public float sprintSpeed = 7.56f;
+    [Tooltip("With Shift. About 6 is a jog and 7.5 a sprint; his arms, legs and the bobbing view follow by themselves.")]
+    [Range(1f, 15f)] public float sprintSpeed = 6f;
+
+    [Header("Stamina")]
+    [Tooltip("Seconds of running from a full bar to an empty one.")]
+    [Range(1f, 60f)] public float runSeconds = 8f;
+    [Tooltip("Seconds without running from an empty bar to a full one.")]
+    [Range(1f, 60f)] public float restSeconds = 6.7f;
 
     [Header("Player Body")]
     [Tooltip("Hixz Figure = the smooth figure of the logo. Low Poly Hiker = the hiker with a shirt, trousers and shoes.")]

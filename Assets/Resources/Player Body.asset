@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: Player Body
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSettings
   walkSpeed: 4.2
-  sprintSpeed: 7.56
+  sprintSpeed: 6
+  runSeconds: 8
+  restSeconds: 6.7
   figure: 0
   hixzFigure: {fileID: 3850193702128860250, guid: f880f448c6c1e414c9bc1b1b2f142dbb, type: 3}
   lowPolyHiker: {fileID: 2343373180655077420, guid: 2c1bc23ca86feb548ba98eb874e48478, type: 3}

@@ -169,6 +169,7 @@ public class PlayerBody : MonoBehaviour
     private static float Outward(int i) => i == 0 ? -7f : 7f;
 
     private float Speed => pace.magnitude;
+    // Jogging he is loose and upright; the slower he runs, the smaller the swing of his arms and the lift of his feet.
     private float Running => Mathf.InverseLerp(player.WalkSpeed * 1.05f, player.SprintSpeed * 0.95f, Speed);
     private float LookingDown => view != null ? Smooth(25f, 72f, view.Pitch) : 0f;
     private bool OnFeet => offGround < 0.13f && (offGround == 0f || body.linearVelocity.y < 2.5f);
@@ -237,7 +238,7 @@ public class PlayerBody : MonoBehaviour
 
     private void MoveFeet(float dt)
     {
-        float speed = Speed, stride = Mathf.Clamp(0.9f + 1.45f * speed / player.WalkSpeed, 1f, 3.6f), stands = Mathf.Min(FootTravel / stride, 0.6f);
+        float speed = Speed, stride = player.Stride(speed), stands = Mathf.Min(FootTravel / stride, 0.6f);
         bool walking = Walking && OnFeet;
         if (walking) phase = Mathf.Repeat(phase + speed * dt / stride, 1f);
         rhythm += walking ? speed * dt / stride : dt * 0.12f;
@@ -311,7 +312,7 @@ public class PlayerBody : MonoBehaviour
                 Vector3 to = rest + (foot.timed ? Vector3.zero : way * (FootTravel * 0.5f));
                 Vector3 land = OnGround(transform.TransformPoint(to), out Vector3 slope);
                 to.y = land.y - transform.position.y;
-                float eased = Mathf.SmoothStep(0f, 1f, t), quick = Mathf.InverseLerp(1f, player.SprintSpeed, speed);
+                float eased = Mathf.SmoothStep(0f, 1f, t), quick = Mathf.InverseLerp(1f, PlayerMovement.FullSprint, speed);
                 here = Vector3.Lerp(foot.from, to, eased);
                 here.y += (foot.timed ? 0.05f : Mathf.Lerp(0.06f, 0.24f, quick) * (1.4f - 0.9f * t)) * Mathf.Sin(t * Mathf.PI);
                 // Running, the leg goes on behind him first, and reaches further than where it comes down.
@@ -542,7 +543,7 @@ public class PlayerBody : MonoBehaviour
 
             // It goes along with the other leg.
             float with = Mathf.Cos((phase + (1 - i) * 0.5f - late) * Mathf.PI * 2f) * quick * ground;
-            float goal = with * Mathf.Lerp(23f, 33f, run) * size * armSwing + 5f * run + 5f * Wander(rhythm * 0.37f, number + 4) * wander * quick;
+            float goal = with * Mathf.Lerp(23f, Mathf.Lerp(20f, 33f, player.Sprinting), run) * size * armSwing + 5f * run + 5f * Wander(rhythm * 0.37f, number + 4) * wander * quick;
             goal += 2.2f * Wander(Time.time * 0.21f, number + 5) * wander * (1f - quick) + 1f;
             goal = Mathf.Lerp(goal, 20f + goal * 0.18f - 70f * (holder != null ? holder.Charge : 0f), inHand);
             if (bagOpen) goal = 32f;

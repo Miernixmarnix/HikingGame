@@ -12,7 +12,17 @@ public class PlayerMovement : MonoBehaviour
     public float SprintSpeed => PlayerSettings.Current.sprintSpeed;
 
     // The footstep sounds and the bobbing view were tuned at a walk of 5 meters per second, and go slower or faster with it.
-    public float Tempo => WalkSpeed / 5f * SpeedFactor * heldBack;
+    public float Tempo => WalkSpeed / 5f * SpeedFactor * heldBack * (IsSprinting ? Steps(SprintSpeed) / Steps(FullSprint) : 1f);
+
+    // The speed at which everything that runs looks and sounds like a real sprint. Slower is a jog.
+    public const float FullSprint = 7.56f;
+
+    // How much of a real sprint his running is: 0 = walking, 1 = sprinting.
+    public float Sprinting => Mathf.InverseLerp(WalkSpeed, FullSprint, SprintSpeed);
+
+    // Meters from one step of a foot until the next one of the same foot, and how many of those go in a second.
+    public float Stride(float speed) => Mathf.Clamp(0.9f + 1.45f * speed / WalkSpeed, 1f, 3.6f);
+    private float Steps(float speed) => speed / Stride(speed);
 
     [Header("Jump")]
     // How much upward speed is applied the instant the player jumps.
@@ -31,11 +41,9 @@ public class PlayerMovement : MonoBehaviour
     // The maximum amount of stamina the player can have.
     public float maxStamina = 100f;
 
-    // How much stamina drains per second while actively sprinting.
-    public float staminaDrainRate = 25f;
-
-    // How much stamina regenerates per second while NOT sprinting.
-    public float staminaRegenRate = 15f;
+    // How long it lasts and how quickly it comes back is the same in every scene: Assets/Resources/Player Body.
+    private float DrainRate => maxStamina / PlayerSettings.Current.runSeconds;
+    private float RestRate => maxStamina / PlayerSettings.Current.restSeconds;
 
     // Once stamina hits 0, sprinting is locked out until it regenerates back above
     // this amount — this stops the player from "flickering" between sprint/walk
@@ -67,6 +75,9 @@ public class PlayerMovement : MonoBehaviour
     // True when the ground raycast hit something this physics step.
     // Read this from other scripts (e.g. CameraController) if you need to know if the player is grounded.
     public bool IsGrounded { get; private set; }
+
+    // Called the moment the stamina is completely gone. BreathingSystem uses it.
+    public event System.Action RanOut;
 
     // Called the moment the player really takes off, not when Space does nothing. JumpSounds uses it.
     public event System.Action Jumped;
@@ -204,7 +215,7 @@ public class PlayerMovement : MonoBehaviour
         if (wantsToSprint)
         {
             // Only drain stamina while genuinely sprinting (moving + shift + not exhausted).
-            CurrentStamina -= staminaDrainRate * Time.fixedDeltaTime;
+            CurrentStamina -= DrainRate * Time.fixedDeltaTime;
 
             if (CurrentStamina <= 0f)
             {
@@ -213,13 +224,14 @@ public class PlayerMovement : MonoBehaviour
                 CurrentStamina = 0f;
                 isExhausted = true;
                 IsSprinting = false;
+                RanOut?.Invoke();
             }
         }
         else
         {
             // Regenerate whenever we're not actively sprinting — includes standing still,
             // walking, or being exhausted.
-            CurrentStamina += staminaRegenRate * Time.fixedDeltaTime;
+            CurrentStamina += RestRate * Time.fixedDeltaTime;
             if (CurrentStamina > maxStamina) CurrentStamina = maxStamina;
         }
 

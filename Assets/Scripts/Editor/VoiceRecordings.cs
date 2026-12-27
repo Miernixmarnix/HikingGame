@@ -10,6 +10,10 @@ using UnityEngine;
 // The recordings are in Assets/Audio/VoiceActing/Marnix and are only read; the copies are in Assets/Audio/Voice.
 // When a recording is replaced under the same name, its copy is made again by itself. Trailhead > Update Voice Recordings
 // does it for all of them. A new recording that the game has to play needs a line in the list below.
+//
+// The friend in a hike together has Assets/Audio/VoiceActing/Elijah, with the same folders, and copies in Assets/Audio/Voice/Elijah.
+// Those need no list: the name of a file tells which line of Assets/Resources/Second Voice it is, like RightBehindYou.wav.
+// Lines without a recording stay text only.
 public class VoiceRecordings : AssetPostprocessor
 {
     private const string From = "Assets/Audio/VoiceActing/Marnix/", To = "Assets/Audio/Voice/";
@@ -52,7 +56,92 @@ public class VoiceRecordings : AssetPostprocessor
         {
             if (path.StartsWith(From) && Copies.Any(copy => PathOf(copy) == path)) any |= waiting.Add(path);
         }
-        if (any) UpdateWaiting();
+        bool second = imported.Any(IsOfSecond);
+        secondWaits |= second;
+        if (any || second) UpdateWaiting();
+    }
+
+    // ---- The friend in a hike together ----
+
+    private const string FromSecond = "Assets/Audio/VoiceActing/Elijah/", ToSecond = "Assets/Audio/Voice/Elijah/";
+    private const double SecondLoudness = -19;
+    private static bool secondWaits;
+
+    // The folder Sounds waits until the game has a place for his yawns and breaths.
+    private static bool IsOfSecond(string path) => path.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) && (path.StartsWith(FromSecond + "MainStoryLines/") || path.StartsWith(FromSecond + "WittyLines/"));
+
+    // Returns the names of the copies that changed.
+    private static string[] UpdateSecond()
+    {
+        secondWaits = false;
+        VoiceLines voice = AssetDatabase.LoadAssetAtPath<VoiceLines>("Assets/Resources/Second Voice.asset");
+        if (voice == null || !Directory.Exists(FromSecond)) return new string[0];
+        string[] files = Directory.GetFiles(FromSecond, "*.wav", SearchOption.AllDirectories).Select(path => path.Replace('\\', '/')).Where(IsOfSecond).OrderBy(path => path, StringComparer.Ordinal).ToArray();
+        List<string> changed = new List<string>();
+        HashSet<ThoughtBorder.Line> found = new HashSet<ThoughtBorder.Line>();
+        foreach (string file in files)
+        {
+            string name = Path.GetFileNameWithoutExtension(file);
+            ThoughtBorder.Line line = LineFor(name, voice.All);
+            if (line == null)
+            {
+                Debug.LogWarning($"Which line is {file}? Give it the words of a line in Second Voice as its name, like RightBehindYou.wav.");
+                continue;
+            }
+            if (!found.Add(line))
+            {
+                Debug.Log($"{name} is another take of \"{line.text}\". The game uses the first one.");
+                continue;
+            }
+            Directory.CreateDirectory(ToSecond);
+            string copy = ToSecond + name + ".wav";
+            if (MakeCopy(file, copy, name, (sound, rate) => sound, SecondLoudness)) changed.Add(name);
+            AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(copy);
+            if (clip == null || line.voice == clip) continue;
+            line.voice = clip;
+            EditorUtility.SetDirty(voice);
+        }
+        AssetDatabase.SaveAssetIfDirty(voice);
+        return changed.ToArray();
+    }
+
+    // The words of the name are the words of the line, give or take a few letters and a V2 at the end.
+    internal static ThoughtBorder.Line LineFor(string name, ThoughtBorder.Line[] lines)
+    {
+        string said = Letters(System.Text.RegularExpressions.Regex.Replace(name, @"[\s_-]*[Vv]?\d+$", ""));
+        if (said.Length < 4) return null;
+        ThoughtBorder.Line best = null;
+        double least = 0.34;
+        foreach (ThoughtBorder.Line line in lines)
+        {
+            string whole = Letters(line.text);
+            bool part = said.Length >= 8 && whole.Contains(said) || whole.Length >= 8 && said.Contains(whole);
+            double off = said == whole ? -1.0 : part ? 0.0 : Difference(said, whole) / (double)Math.Max(said.Length, whole.Length);
+            if (off >= least) continue;
+            least = off;
+            best = line;
+        }
+        return best;
+    }
+
+    private static string Letters(string text) => new string(text.Where(char.IsLetter).Select(char.ToLowerInvariant).ToArray());
+
+    // How many letters have to change to make one from the other.
+    private static int Difference(string a, string b)
+    {
+        int[] row = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (int i = 1; i <= a.Length; i++)
+        {
+            int corner = row[0];
+            row[0] = i;
+            for (int j = 1; j <= b.Length; j++)
+            {
+                int above = row[j];
+                row[j] = Math.Min(Math.Min(row[j], row[j - 1]) + 1, corner + (a[i - 1] == b[j - 1] ? 0 : 1));
+                corner = above;
+            }
+        }
+        return row[b.Length];
     }
 
     private static void UpdateWaiting()
@@ -66,6 +155,7 @@ public class VoiceRecordings : AssetPostprocessor
         }
         string[] changed = Copies.Where(copy => waiting.Contains(PathOf(copy)) && Make(copy)).Select(copy => copy.name).ToArray();
         waiting.Clear();
+        if (secondWaits) changed = changed.Concat(UpdateSecond()).ToArray();
         if (changed.Length > 0) Debug.Log("New voice recording in the game: " + string.Join(", ", changed));
     }
 
@@ -78,7 +168,7 @@ public class VoiceRecordings : AssetPostprocessor
     private static void UpdateAll()
     {
         AssetDatabase.Refresh();
-        string[] changed = Copies.Where(Make).Select(copy => copy.name).ToArray();
+        string[] changed = Copies.Where(Make).Select(copy => copy.name).Concat(UpdateSecond()).ToArray();
         Debug.Log(changed.Length == 0 ? "The game already has all the newest voice recordings." : "New voice recordings in the game: " + string.Join(", ", changed));
     }
 
@@ -87,32 +177,39 @@ public class VoiceRecordings : AssetPostprocessor
     // Returns whether the copy changed. The file is replaced and its .meta stays, so everything that plays it keeps it.
     private static bool Make(Copy copy)
     {
-        string path = To + copy.name + ".wav";
-        if (!File.Exists(PathOf(copy)))
+        return MakeCopy(PathOf(copy), To + copy.name + ".wav", copy.name, Used, copy.loudness);
+
+        double[] Used(double[] sound, int rate)
         {
-            Debug.LogWarning($"The recording {PathOf(copy)} is gone, so {copy.name} stays as it was.");
+            if (copy.whole <= 0.0) return sound;
+            bool same = Math.Abs((double)sound.Length / rate - copy.whole) < 0.02;
+            if (!same && copy.needsPart)
+            {
+                Debug.LogWarning($"{PathOf(copy)} is new, and the game uses only a part of it for {copy.name}. Set that part in VoiceRecordings.cs.");
+                return null;
+            }
+            return same ? Part(sound, (int)(copy.start * rate), (int)(copy.end * rate)) : sound;
+        }
+    }
+
+    private static bool MakeCopy(string from, string path, string name, Func<double[], int, double[]> used, double loudness)
+    {
+        if (!File.Exists(from))
+        {
+            Debug.LogWarning($"The recording {from} is gone, so {name} stays as it was.");
             return false;
         }
         try
         {
-            double[] sound = Read(PathOf(copy), out int rate);
-            if (copy.whole > 0.0)
-            {
-                bool same = Math.Abs((double)sound.Length / rate - copy.whole) < 0.02;
-                if (!same && copy.needsPart)
-                {
-                    Debug.LogWarning($"{PathOf(copy)} is new, and the game uses only a part of it for {copy.name}. Set that part in VoiceRecordings.cs.");
-                    return false;
-                }
-                if (same) sound = Part(sound, (int)(copy.start * rate), (int)(copy.end * rate));
-            }
-            byte[] made = Level(sound, rate, copy.loudness);
+            double[] sound = used(Read(from, out int rate), rate);
+            if (sound == null) return false;
+            byte[] made = Level(sound, rate, loudness);
             if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(made)) return false;
             File.WriteAllBytes(path, made);
         }
         catch (Exception problem) when (problem is IOException || problem is InvalidDataException)
         {
-            Debug.LogWarning($"{PathOf(copy)} can't be read, so {copy.name} stays as it was. {problem.Message}");
+            Debug.LogWarning($"{from} can't be read, so {name} stays as it was. {problem.Message}");
             return false;
         }
         AssetDatabase.ImportAsset(path);

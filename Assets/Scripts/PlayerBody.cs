@@ -605,7 +605,12 @@ public class PlayerBody : MonoBehaviour
         {
             Vector3 hanging = hands[1].position - hands[1].up * InPalm;
             if (reaching < 1f) elbowWay = (forearms[1].position - (arms[1].position + hands[1].position) * 0.5f).normalized;
-            HeldShape.Player me = new HeldShape.Player { bodyTop = head.position, bodyBottom = hips.position, bodyWide = m.bodyDeep + 0.03f };
+            HeldShape.Player me = new HeldShape.Player { bodyTop = head.position, bodyBottom = hips.position, bodyWide = m.bodyDeep + 0.03f, legs = Legs() };
+            holder.Walk = new HikingPole.Walk
+            {
+                feet = transform.position, velocity = pace, faces = transform.rotation, phase = phase, stride = player.Stride(Speed),
+                running = Running, walking = Walking && OnFeet, onFeet = OnFeet,
+            };
             if (holder.Place(arms[1], hanging, m.upperArm + m.forearm + 0.02f, me, m.armWide, dt, out ItemHolder.Grasp grasp))
             {
                 Hold(grasp, dt);
@@ -632,6 +637,22 @@ public class PlayerBody : MonoBehaviour
         return false;
 
         Transform Joint(int i) => i == 0 ? arms[1] : i == 1 ? forearms[1] : hands[1];
+    }
+
+    private readonly HeldShape.Leg[] legs = new HeldShape.Leg[8];
+
+    // Where his legs are now, for what he holds.
+    private HeldShape.Leg[] Legs()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            Vector3 hip = thighs[i].position, knee = shins[i].position, ankle = feet[i].position, middle = Vector3.Lerp(hip, knee, 0.5f), sole = ankle - feet[i].up * (m.ankle - m.footWide);
+            legs[i * 4] = new HeldShape.Leg { from = hip, to = middle, wide = m.thighWide };
+            legs[i * 4 + 1] = new HeldShape.Leg { from = middle, to = knee, wide = Mathf.Lerp(m.thighWide, m.ankleWide, 0.5f) };
+            legs[i * 4 + 2] = new HeldShape.Leg { from = knee, to = ankle, wide = m.ankleWide };
+            legs[i * 4 + 3] = new HeldShape.Leg { from = sole - feet[i].forward * m.heel, to = sole + feet[i].forward * m.ball, wide = m.footWide };
+        }
+        return legs;
     }
 
     private void Hold(in ItemHolder.Grasp grasp, float dt)

@@ -23,7 +23,17 @@ public static class HeldShape
         public float reach;                 // 0 = the arm doesn't matter
         public Vector3 bodyTop, bodyBottom; // the middle of the body
         public float bodyWide;
+        public Leg[] legs;                  // null = they don't matter
     }
+
+    // A thigh, a shin or a foot.
+    public struct Leg
+    {
+        public Vector3 from, to;
+        public float wide;
+    }
+
+    private const float BesideLegs = 0.03f;
 
     private const int Rounds = 7;
     private const float FreeEyes = 0.2f;    // as far as the near side of the view reaches in its corners
@@ -104,6 +114,22 @@ public static class HeldShape
                 moved = true;
             }
         }
+        // Not through his legs. It makes way to the right, because that is the hand that holds it.
+        if (who.legs != null)
+        {
+            Vector3 right = who.root.right;
+            foreach (Leg leg in who.legs)
+            {
+                Between(rod.From, rod.To, leg.from, leg.to, out Vector3 mine, out Vector3 his);
+                Vector3 side = mine - his;
+                float beside = Vector3.Dot(side, right), wide = leg.wide + rod.radius + BesideLegs, other = (side - right * beside).magnitude;
+                if (other >= wide) continue;
+                float inside = Mathf.Sqrt(wide * wide - other * other) - beside;
+                if (inside < 0.001f) continue;
+                Push(ref rod, mine - rod.grip, right * inside, 0.8f);
+                moved = true;
+            }
+        }
         if (who.reach > 0f)
         {
             Vector3 arm = rod.grip - who.shoulder;
@@ -121,6 +147,17 @@ public static class HeldShape
         Vector3 way = b - a;
         float length = way.sqrMagnitude;
         return length < 1e-8f ? a : a + way * Mathf.Clamp01(Vector3.Dot(to - a, way) / length);
+    }
+
+    // The two places where two lines with an end come closest.
+    public static void Between(Vector3 a0, Vector3 a1, Vector3 b0, Vector3 b1, out Vector3 onA, out Vector3 onB)
+    {
+        Vector3 u = a1 - a0, v = b1 - b0, w = a0 - b0;
+        float a = Mathf.Max(Vector3.Dot(u, u), 1e-7f), b = Vector3.Dot(u, v), c = Mathf.Max(Vector3.Dot(v, v), 1e-7f), d = Vector3.Dot(u, w), e = Vector3.Dot(v, w), wide = a * c - b * b;
+        float s = wide > 1e-7f ? Mathf.Clamp01((b * e - c * d) / wide) : 0f, t = Mathf.Clamp01((b * s + e) / c);
+        s = Mathf.Clamp01((b * t - d) / a);
+        onA = a0 + u * s;
+        onB = b0 + v * t;
     }
 
     private static bool Hits(Vector3 from, Vector3 to, float radius, Transform root, out RaycastHit first)

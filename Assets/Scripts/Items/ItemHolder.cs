@@ -36,6 +36,7 @@ public class ItemHolder : MonoBehaviour
 
     // Room around the item. The path you see lies 3 cm above the path you walk on, so it can't be much less.
     private const float Air = 0.05f, LeastAir = 0.035f;
+    private const float PoleEnd = 0.14f;                    // this much of a stick may be close to the ground when it stands on it
     private const float ComesBack = 7f, GoesAside = 28f;    // how quickly it returns when there is room, and makes way
     private const float FlySeconds = 0.16f;                 // from the ground into the hand
 
@@ -59,6 +60,7 @@ public class ItemHolder : MonoBehaviour
     private bool charging;
     private bool mouseWasUp;        // since the last menu
     private ItemAction action;      // of the item in hand, or null
+    private HikingPole pole;        // the same
     private Quaternion handTurn;    // the eased rotation, without what the action adds
     private float nextScroll;
     private CameraController view;
@@ -207,6 +209,8 @@ public class ItemHolder : MonoBehaviour
         if (Held != null) Held.PutAway();
         Held = wanted;
         action = wanted != null ? wanted.GetComponent<ItemAction>() : null;
+        pole = wanted != null ? wanted.GetComponent<HikingPole>() : null;
+        if (pole != null) pole.Begin();
         if (wanted == null) return;
         // Its own position doesn't change until LateUpdate, so PickUp can still use it.
         begins = true;
@@ -341,7 +345,7 @@ public class ItemHolder : MonoBehaviour
         // An arm is only so long. Nearer to the eyes and just as much smaller, it looks exactly the same.
         Vector3 out90 = reaches * (lastLocal + shift);
         float nearer = 1f;
-        if (shoulder != null)
+        if (shoulder != null && (pole == null || pole.Carried >= 1f))
         {
             for (int i = 0; i < 12 && nearer > 0.6f; i++)
             {
@@ -351,10 +355,20 @@ public class ItemHolder : MonoBehaviour
         }
         float size = how.size * nearer;
 
+        // The hand can hold a stick higher or lower.
+        Vector3 hold = how.grip, at = transform.position + out90 * nearer + turn * (how.grip * size), bottom = how.from;
+        bool leans = pole != null && shoulder != null;
+        if (leans)
+        {
+            pole.Move(Walk, !acts && flying <= 0f, size, shoulder.position, reach, player.transform, dt, ref at, ref turn);
+            hold += Vector3.up * (pole.Slide / size);
+            bottom += Vector3.up * (PoleEnd / size * (1f - pole.Carried)); // that end is on the ground
+        }
+
         shape = new HeldShape.Rod
         {
-            grip = transform.position + out90 * nearer + turn * (how.grip * size), turn = turn,
-            from = (how.from - how.grip) * size, to = (how.to - how.grip) * size, radius = how.radius * size, hand = Mathf.Max(handThick, how.thickness * size),
+            grip = at, turn = turn,
+            from = (bottom - hold) * size, to = (how.to - hold) * size, radius = how.radius * size, hand = Mathf.Max(handThick, how.thickness * size),
         };
         body.root = player.transform;
         body.eyes = transform.position;
@@ -378,9 +392,10 @@ public class ItemHolder : MonoBehaviour
         HeldShape.Free(ref now, body, LeastAir);
         shape = now;
         aside = back * (shape.grip - wanted);
+        if (leans && pole.Carried < 1f && ((shape.grip - wanted).magnitude > 0.03f || Quaternion.Angle(shape.turn, turn) > 3f)) pole.Bumped();
         tilt = back * (shape.turn * Quaternion.Inverse(turn)) * faces;
 
-        Vector3 place = shape.grip - shape.turn * (how.grip * size);
+        Vector3 place = shape.grip - shape.turn * (hold * size);
         Quaternion lies = shape.turn;
         grasp = new Grasp { at = shape.grip, along = lies * how.along.normalized, palm = lies * how.palm, thickness = how.thickness * size };
         if (flying > 0f)
@@ -395,6 +410,9 @@ public class ItemHolder : MonoBehaviour
         item.localScale = Vector3.one * size;
         return true;
     }
+
+    // How the player walks now, for a stick to lean on. PlayerBody fills it in before Place.
+    public HikingPole.Walk Walk { get; set; }
 
     // The last bit that the arm couldn't reach.
     public void Nudge(Vector3 by)

@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 8145070057314694983}
   - component: {fileID: 4697017313436284335}
   - component: {fileID: 7574210144902701233}
-  - component: {fileID: 6103392371143771852}
+  - component: {fileID: 6440988434075625308}
+  - component: {fileID: 6108525592299012726}
   m_Layer: 0
   m_Name: WalkingStick_A
   m_TagString: Untagged
@@ -180,8 +181,8 @@ MonoBehaviour:
   stackable: 0
   returnsToItsPlace: 1
   useHelp: 
-  holdPosition: {x: 0.24364296, y: -0.62675476, z: 0.32753113}
-  holdAngles: {x: 6, y: 0, z: -5}
+  holdPosition: {x: 0.40165356, y: -0.70270854, z: 0.21789953}
+  holdAngles: {x: 16, y: 0, z: 9}
   throwSpeed: {x: 6, y: 20}
   spin: 200
   landingDrag: 1.5
@@ -223,7 +224,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.12, y: 2.2, z: 0.12}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &6103392371143771852
+--- !u!114 &6440988434075625308
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -239,12 +240,45 @@ MonoBehaviour:
   along: {x: 0, y: 1, z: 0}
   palm: {x: 0, y: 0, z: 0}
   thickness: 0.065
-  size: 0.5
+  size: 0.6
   handFollows: {x: 0.25, y: 0.45}
   turnFollows: {x: 0.15, y: 0.1}
   from: {x: 0, y: -1.01, z: 0}
   to: {x: 0, y: 1.01, z: 0}
   radius: 0.09
+--- !u!114 &6108525592299012726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5337588089581177884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3348218a8fc16ab4291a4aab02c7adb2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HikingPole
+  leansOnIt: 1
+  outward: 0.44
+  handOutward: 0.35
+  handSwing: 0.07
+  planted: 0.42
+  lift: 0.07
+  landing: 0.012
+  carriedLower: 0.14
+  jogSwing: 0.035
+  tapSound: 1
+  tapVolume: 0.2
+  softTaps:
+  - {fileID: 8300000, guid: 805f6af792c6a254da0f7eb3414b4e9c, type: 3}
+  - {fileID: 8300000, guid: 52de8ed7daa0fb444b9dd241ef926105, type: 3}
+  - {fileID: 8300000, guid: c4fa013e244e30c48995bb369143e6cd, type: 3}
+  - {fileID: 8300000, guid: 9cbc8428cd3f4c245a51f55a033f2115, type: 3}
+  hardTaps:
+  - {fileID: 8300000, guid: c58fa481117a3764eb14fae7275991e0, type: 3}
+  - {fileID: 8300000, guid: ffa6de8a4e3f51548b627b05888c018e, type: 3}
+  - {fileID: 8300000, guid: 50e07ebcf8b177e469f803f70eeb3a44, type: 3}
+  - {fileID: 8300000, guid: 4e7cafd2534c29949976a6952c925b46, type: 3}
 --- !u!1001 &3371143907217589938
 PrefabInstance:
   m_ObjectHideFlags: 0

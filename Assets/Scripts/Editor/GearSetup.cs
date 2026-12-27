@@ -142,14 +142,33 @@ public static class GearSetup
         item.throwSpeed = new Vector2(6f, 20f);
         item.startsStuck = true;
         SetStickPhysics(root);
-        // Around the upper part, like a hiking stick, and it stays upright when he looks up or down.
-        item.holdAngles = new Vector3(6f, 0f, -5f);
-        item.holdPosition = new Vector3(0.28f, -0.27f, 0.36f) - Quaternion.Euler(item.holdAngles) * new Vector3(0.01f, 0.72f, -0.01f) * 0.5f;
-        ItemGrip grip = AddGrip(root, new Vector3(0.01f, 0.72f, -0.01f), Vector3.up, Vector3.zero, 0.065f, 0.5f);
+        SetStickInHand(root);
+    });
+
+    // Around the upper part, like a hiking stick, and it stays upright when he looks up or down. The lower end points away from
+    // his legs. As long as he needs to lean on it: 1.32 meters. The steps he takes with it are on HikingPole.
+    private static void SetStickInHand(GameObject root)
+    {
+        ThrowableItem item = root.GetComponent<ThrowableItem>();
+        ItemGrip old = root.GetComponent<ItemGrip>();
+        if (old != null) Object.DestroyImmediate(old);
+        const float size = 0.6f;
+        Vector3 at = new Vector3(0.01f, 0.72f, -0.01f);
+        item.holdAngles = new Vector3(16f, 0f, 9f);
+        item.holdPosition = new Vector3(0.34f, -0.29f, 0.33f) - Quaternion.Euler(item.holdAngles) * at * size;
+        ItemGrip grip = AddGrip(root, at, Vector3.up, Vector3.zero, 0.065f, size);
         grip.handFollows = new Vector2(0.25f, 0.45f);
         grip.turnFollows = new Vector2(0.15f, 0.1f);
         SetShape(grip, new Vector3(0f, -1.01f, 0f), new Vector3(0f, 1.01f, 0f), 0.09f);
-    });
+
+        HikingPole pole = root.GetComponent<HikingPole>();
+        if (pole == null) pole = root.AddComponent<HikingPole>();
+        pole.softTaps = Clips("Stick Tap Soft");
+        pole.hardTaps = Clips("Stick Tap Hard");
+    }
+
+    private static AudioClip[] Clips(string name) => AssetDatabase.FindAssets($"t:AudioClip {name}", new[] { "Assets/Audio/Items" })
+        .Select(guid => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guid))).OrderBy(clip => clip.name).ToArray();
 
     private static GameObject ConePrefab() => GetOrCreatePrefab("PineCone_Big", "SM_PineCone_Big", root =>
     {
@@ -190,6 +209,13 @@ public static class GearSetup
     // ------------------------------------------------------------------
     // How the stick and the pine cone land
     // ------------------------------------------------------------------
+
+    [MenuItem("Trailhead/Items/Reset How The Stick Is Held")]
+    public static void ResetStickInHand()
+    {
+        ChangePrefab("WalkingStick_A", SetStickInHand);
+        Debug.Log("[Gear] The stick is held the way it was tuned again.");
+    }
 
     // Setup Backpack And Items leaves existing prefabs alone, so this is separate.
     [MenuItem("Trailhead/Reset Stick And Pine Cone Physics")]

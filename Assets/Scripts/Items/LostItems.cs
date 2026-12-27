@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // What the player threw or dropped where they can't get it back, comes back to the path near them: over a border, on top
-// of a rock, out of the world, or still rolling after a long time. Something that can be reached is never moved, however
-// far away it is. Works for every ThrowableItem in every scene; ItemHolder adds it by itself. It also looks at what was
+// of a rock, hidden under a bush, out of the world, or still rolling after a long time. Something that can be seen and
+// reached is never moved, however far away it is. Works for every ThrowableItem in every scene; ItemHolder adds it by itself. It also looks at what was
 // lying around in the save.
 //
 // It comes back while the player looks the other way, or after a while anyway. A soft thud tells where.
@@ -16,6 +16,7 @@ public class LostItems : MonoBehaviour
     private const float EyesHigh = 1.4f;
     private const float Detour = 90f;               // meters to walk that are still fine, next to 3 times the distance
     private const float ThudVolume = 0.35f;         // part of how loud it lands after a throw
+    private const float Hidden = 0.4f;              // part of the view that leaves can take away before it is hidden
     private const float Budget = 0.0015f;           // seconds per frame for looking around
 
     private class Loose
@@ -38,12 +39,14 @@ public class LostItems : MonoBehaviour
     private WalkMap map;
     private Vector3[] path;         // the middle of the path, for a nice place to come back to
     private bool hadBackpack;
+    private PlantCover leaves;      // null in the forest
 
     private void Awake()
     {
         holder = GetComponent<ItemHolder>();
         saves = FindAnyObjectByType<SaveSystem>();
         WalkableArea area = FindAnyObjectByType<WalkableArea>();
+        leaves = PlantCover.InScene();
         TrailOutput trail = FindAnyObjectByType<TrailOutput>();
         path = trail != null ? trail.route.ToArray() : area != null ? area.places : new Vector3[0];
     }
@@ -123,6 +126,11 @@ public class LostItems : MonoBehaviour
         Vector3 at = one.item.transform.position;
         if (one.stands == null)
         {
+            if (IsHidden(one.item))
+            {
+                one.isLost = true;
+                return;
+            }
             one.stands = StandsAround(one.item);
             one.around = new WalkMap(holder.player.transform);
             foreach (Vector3 place in one.stands) one.around.Begin(WalkMap.Cell(place.x), WalkMap.Cell(place.z), place.y, 0.3f, 0.3f);
@@ -147,6 +155,20 @@ public class LostItems : MonoBehaviour
             if (one.around.places.Count < 3000) one.around.Grow(8);
         }
         while (Time.realtimeSinceStartup < until);
+    }
+
+    // Under a bush the player can't find it, even where they could walk. Counts the whole length of it.
+    private bool IsHidden(ThrowableItem item)
+    {
+        if (leaves == null) return false;
+        ItemGrip shape = item.Grip;
+        int places = (shape.to - shape.from).magnitude > 0.6f ? 5 : 1;
+        float covered = 0f;
+        for (int i = 0; i < places; i++)
+        {
+            covered += leaves.Over(item.transform.TransformPoint(Vector3.Lerp(shape.from, shape.to, places == 1 ? 0.5f : i / 4f)));
+        }
+        return covered / places >= Hidden;
     }
 
     // The whole piece of ground around it is known. Is some of it also where the player can walk, or could he be coming there still?
@@ -297,7 +319,7 @@ public class LostItems : MonoBehaviour
         {
             if (!other.IsHeld && (other.transform.position - place.ground).sqrMagnitude < (half + 0.5f) * (half + 0.5f)) return false;
         }
-        return true;
+        return leaves == null || leaves.Over(place.ground) < 0.3f;
     }
 
     private bool InView(Vector3 place, float margin)

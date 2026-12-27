@@ -48,11 +48,7 @@ public class CoopBot : MonoBehaviour
         Application.targetFrameRate = 60;
         QualitySettings.vSyncCount = 0;
         QualitySettings.SetQualityLevel(0);
-        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-        foreach (InputDevice real in InputSystem.devices.ToArray()) InputSystem.DisableDevice(real);
-        keys = InputSystem.AddDevice<Keyboard>("Bot Keyboard");
-        mouse = InputSystem.AddDevice<Mouse>("Bot Mouse");
-        InputSystem.onDeviceChange += (device, change) => { if (change == InputDeviceChange.Added && device != keys && device != mouse) InputSystem.DisableDevice(device); };
+        CoopOrders.TakeOverInput(out keys, out mouse);
         InputSystem.onBeforeUpdate += Press;
 
         List<string> all = System.Environment.GetCommandLineArgs().ToList();

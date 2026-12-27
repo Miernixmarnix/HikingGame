@@ -17,7 +17,7 @@ public class CoopItems
     private enum Kind : byte { Take, Ask, Grant, Deny, LetGo, Claim, Rest, Back, Moves, Knock, Entry, End, Cut }
     private enum Who : byte { Nobody, Me, Friend }
 
-    private const float SendEvery = 1f / 30f, Nudge = 0.02f, Fast = 0.3f;
+    private const float SendEvery = 1f / 30f, Nudge = 0.02f, Fast = 0.3f, FliesOn = 0.12f;
     private const int MostAtOnce = 20;
 
     private struct Moment { public double at; public Vector3 position; public Quaternion turn; }
@@ -30,7 +30,7 @@ public class CoopItems
         public ThrowableItem item;      // null as long as somebody has it and it was never seen here
         public Who holder, moves;       // moves = whose game simulates it
         public bool mine;               // who moved it last also brings it back when it is lost
-        public Vector3 rested;
+        public Vector3 rested, speed;   // speed = as it is shown
         public readonly List<Moment> moments = new List<Moment>();
         public readonly Queue<(double at, Action does)> later = new Queue<(double, Action)>();
     }
@@ -91,6 +91,12 @@ public class CoopItems
         foreach (Thing t in Current.things.Values) all.Add($"{Short(t.id)} {t.holder}/{t.moves}{(t.item != null && t.item.gameObject.activeInHierarchy ? " " + t.item.transform.position.ToString("0.00") : " -")}");
         all.Sort(StringComparer.Ordinal);
         return (Current.ready ? "" : "NOT READY ") + string.Join("; ", all);
+    }
+
+    public static string Describe(ThrowableItem item)
+    {
+        Thing t = Current?.Of(item);
+        return t == null ? "-" : $"{t.holder}/{t.moves} turn {t.turn} shown {Current.game.FriendTime:0.000} moments {string.Join(" ", t.moments.ConvertAll(m => $"{m.at:0.000}{m.position:0.0}"))}";
     }
 
     public static string Short(string id)
@@ -256,11 +262,18 @@ public class CoopItems
     {
         List<Moment> all = t.moments;
         if (all.Count == 0) return;
-        while (all.Count > 1 && all[1].at <= shown) all.RemoveAt(0);
+        while (all.Count > 1 && all[1].at <= shown)
+        {
+            float took = (float)(all[1].at - all[0].at);
+            t.speed = took > 0.001f ? (all[1].position - all[0].position) / took : Vector3.zero;
+            all.RemoveAt(0);
+        }
         Moment a = all[0];
         if (all.Count == 1 || shown <= a.at)
         {
-            t.item.FollowTo(a.position, a.turn);
+            // Nothing new yet, so it flies on for a moment.
+            float on = Mathf.Clamp((float)Math.Min(shown - a.at, 1.0), 0f, FliesOn);
+            t.item.FollowTo(a.position + t.speed * on, a.turn);
             return;
         }
         Moment b = all[1];
@@ -435,6 +448,7 @@ public class CoopItems
         t.moves = Who.Friend;
         t.mine = false;
         t.moments.Add(from);
+        t.speed = Vector3.zero;
         t.later.Enqueue((from.at, () =>
         {
             Make(t);

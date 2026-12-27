@@ -171,7 +171,7 @@ public class CoopBot : MonoBehaviour
             if (wanted[i] == null || inventory.GetItem(i) != null) continue;
             ThrowableItem made = Instantiate(wanted[i], player.transform.position, Quaternion.identity);
             made.name = wanted[i].name;
-            made.saveId = wanted[i].saveId + "#bot" + i;
+            made.saveId = wanted[i].saveId + "#" + GameCopy.Name + i;
             made.Hold();
             made.gameObject.SetActive(false);
             inventory.PutInHotbar(new List<ThrowableItem> { made }, i);

@@ -202,6 +202,7 @@ public class CoopOrders : MonoBehaviour
         {
             if (!one.Follows) { were.Remove(one); continue; }
             if (were.TryGetValue(one, out (Vector3 at, int frame) before) && before.frame == Time.frameCount - 1) fastest = Mathf.Max(fastest, (one.transform.position - before.at).magnitude / Time.unscaledDeltaTime);
+            if (before.frame == Time.frameCount - 1 && (one.transform.position - before.at).magnitude > Mathf.Max(2f, 100f * Time.unscaledDeltaTime)) heard.Add($"JUMP {CoopItems.Short(one.saveId)} {before.at:0.00} to {one.transform.position:0.00} in {Time.unscaledDeltaTime:0.000} s, now {CoopItems.Describe(one)}");
             were[one] = (one.transform.position, Time.frameCount);
         }
     }
@@ -349,6 +350,22 @@ public class CoopOrders : MonoBehaviour
                 return null;
             case "stress": // this many times: any item that lies there, into the hand, and away with full power
                 return await Stress(int.Parse(how));
+            case "race": // item, this many times, clock: both reach for the same thing in the same moment, and drop it again
+                string[] race = how.Split(',');
+                double starts = double.Parse(race[2], CultureInfo.InvariantCulture);
+                string won = "race: ";
+                for (int i = 0; i < int.Parse(race[1]); i++)
+                {
+                    string missed = await Do("near", race[0]);
+                    await Until(() => Seconds >= starts + i * 5 + 3, 30f);
+                    await Do("key", "E");
+                    await Until(() => Seconds >= starts + i * 5 + 4, 30f);
+                    ThrowableItem got = Player.GetComponent<Inventory>().Packed.FirstOrDefault(one => CoopItems.Short(one.saveId) == race[0]);
+                    won += missed != null ? "?" : got != null ? "1" : "0";
+                    if (got != null) FindAnyObjectByType<ItemHolder>().DropFromBag(got);
+                    await Until(() => Seconds >= starts + i * 5 + 5, 30f);
+                }
+                return won;
             case "heard": // every line that was on the screen since the last time
                 string all = "heard: " + string.Join(" | ", heard);
                 heard.Clear();

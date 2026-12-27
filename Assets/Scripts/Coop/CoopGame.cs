@@ -289,7 +289,7 @@ public class CoopGame : MonoBehaviour
     private void Close(bool sayBye)
     {
         if (current != this) return;
-        if (sayBye && IsConnected) { Send("bye", friendId); saidBye = true; }
+        if (sayBye) SayBye();
         // Nobody came, so it is still a hike alone.
         if (openedAlone && !hadFriend)
         {
@@ -329,9 +329,17 @@ public class CoopGame : MonoBehaviour
         if (network != null) Destroy(network.gameObject);
     }
 
+    // A moment before the game stops, or the friend would think that the connection was lost.
+    public static void SayBye()
+    {
+        if (!IsConnected || current.saidBye) return;
+        current.Send("bye", current.friendId);
+        current.saidBye = true;
+    }
+
     private void OnApplicationQuit()
     {
-        if (IsConnected) Send("bye", friendId);
+        SayBye();
         if (network != null && network.IsListening) network.Shutdown();
         if (session != null) _ = session.LeaveAsync();
     }
@@ -341,11 +349,7 @@ public class CoopGame : MonoBehaviour
     {
         if (current != this) return;
         bool inHike = IsShared && !StartMenu.IsOpen, guest = IsGuest;
-        if (!guest)
-        {
-            LetFriendGo();
-            if (inHike && saves != null && saves.IsLoaded) TakeCareOfThings();
-        }
+        if (!guest) LetFriendGo();
         Close(false);
         Notice = what;
         if (!inHike) return;
@@ -416,6 +420,7 @@ public class CoopGame : MonoBehaviour
         known = null;
         items?.Stop();
         items = null;
+        if (hiking && player != null && nextVisit < 0 && saves != null && saves.IsLoaded && !StartMenu.IsOpen) TakeCareOfThings();
     }
 
     // Also after a crash the place is free again at once, for the same code.

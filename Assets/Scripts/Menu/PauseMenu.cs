@@ -220,6 +220,7 @@ public class PauseMenu : MonoBehaviour
     {
         begin();
         MenuSounds.Play(MenuSound.Press);
+        CoopGame.SayBye();
         yield return new WaitForSecondsRealtime(0.25f);
         QuitGame();
     }

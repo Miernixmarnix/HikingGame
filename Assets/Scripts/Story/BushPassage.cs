@@ -138,7 +138,8 @@ public class BushPassage : MonoBehaviour
         if (wasAway && away < prepareWithin) Prepare();
         bool inside = armed && place.z > depth && place.z < 5f && IsInFront();
         if (CoopGame.IsConnected) Wait(inside);
-        else if (inside)
+        // When the friend left while this player waited, he goes on by himself with the next step.
+        else if (inside && (!waits || player.IsMoving))
         {
             waits = false;
             StartCoroutine(Pass());

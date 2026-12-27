@@ -18,9 +18,9 @@ MonoBehaviour:
   engine: {fileID: 8300000, guid: 99b82cc2678bf054da1a512cacf767d4, type: 3}
   engineVolume: 0.55
   doorOpens: {fileID: 8300000, guid: 1006c78b88e8c92409c54f0608af2ef3, type: 3}
-  doorOpensVolume: 0.6
+  doorOpensVolume: 1.15
   doorCloses: {fileID: 8300000, guid: 8f1ed6ac0f793f74aa58f6b85de1a1e4, type: 3}
-  doorClosesVolume: 0.6
+  doorClosesVolume: 1.15
   pauses: {x: 0.25, y: 0.1, z: 0.35}
   yawnVolume: 0.75
   yawnNod: 1.8

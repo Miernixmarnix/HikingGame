@@ -17,9 +17,9 @@ public class HikeStartSettings : ScriptableObject
     public AudioClip engine;
     [Range(0f, 1f)] public float engineVolume = 0.55f;
     public AudioClip doorOpens;
-    [Range(0f, 1f)] public float doorOpensVolume = 0.6f;
+    [Range(0f, 1.6f)] public float doorOpensVolume = 1.15f;
     public AudioClip doorCloses;
-    [Range(0f, 1f)] public float doorClosesVolume = 0.6f;
+    [Range(0f, 1.6f)] public float doorClosesVolume = 1.15f;
     [Tooltip("Seconds: before the engine is heard, between the engine and the door, and between opening and closing the door.")]
     public Vector3 pauses = new Vector3(0.25f, 0.1f, 0.35f);
 

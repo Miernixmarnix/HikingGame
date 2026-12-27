@@ -23,7 +23,7 @@ public class LostItems : MonoBehaviour
     {
         public ThrowableItem item;
         public Vector3 fine;            // where it was seen lying within reach
-        public bool isFine, isLost;
+        public bool isFine, isLost, triedNearby;
         public float lies, waits, again;
         public WalkMap around;          // from the item
         public List<Vector3> stands;    // where the player could pick it up from
@@ -99,6 +99,7 @@ public class LostItems : MonoBehaviour
         one.waits = 0f;
         one.around = null;
         one.stands = null;
+        one.triedNearby = false;
     }
 
     // Where the player can walk from here. It is kept, because the world stays the same, except when the gate to the trail opens.
@@ -229,7 +230,7 @@ public class LostItems : MonoBehaviour
         Vector3 feet = holder.player.transform.position + Vector3.down;
         if (search == null || search.item != one.item || search.anyway != anyway || (search.feet - feet).sqrMagnitude > 1f || Vector3.Angle(search.looked, transform.forward) > 15f)
         {
-            search = new Search { item = one.item, anyway = anyway, feet = feet, looked = transform.forward, near = new WalkMap(holder.player.transform) };
+            search = new Search { item = one.item, anyway = anyway, anywhere = one.triedNearby, feet = feet, looked = transform.forward, near = new WalkMap(holder.player.transform) };
             if (!search.near.Begin(feet, 2)) search = null;
         }
         if (search == null || !FindSpot(search, until)) return;
@@ -237,11 +238,15 @@ public class LostItems : MonoBehaviour
         search = null;
         if (done.best == float.MinValue)
         {
-            // Nowhere here: later, when the player has moved on.
-            if (anyway) one.again = Time.time + 1f;
+            // Nowhere here: soon again, and then farther along the path as well.
+            if (anyway)
+            {
+                one.again = Time.time + 1f;
+                one.triedNearby = true;
+            }
             return;
         }
-        one.item.ComeBack(done.ground, done.normal, Random.Range(0f, 360f), ThudVolume);
+        one.item.ComeBack(done.ground, done.normal, done.yaw, ThudVolume);
         Returned++;
         one.isFine = true;
         one.fine = one.item.transform.position;
@@ -252,6 +257,8 @@ public class LostItems : MonoBehaviour
     {
         public ThrowableItem item;
         public bool anyway;             // also where the player can see it appear
+        public bool anywhere;           // also farther away, or between leaves
+        public float yaw;
         public Vector3 feet, looked, ground, normal;
         public WalkMap near;            // only what can be walked to from here, so never behind a closed gate or a border
         public List<WalkMap.Place> places;
@@ -279,7 +286,7 @@ public class LostItems : MonoBehaviour
             Vector3 way = place.ground - s.feet;
             way.y = 0f;
             float away = way.magnitude;
-            if (away < 2.2f || away > 7f || place.normal.y < 0.75f) continue;
+            if (away < (s.anywhere ? 1.2f : 2.2f) || away > (s.anywhere ? 18f : 7f) || place.normal.y < 0.75f) continue;
             float score = -Mathf.Max(3f - away, away - 5f, 0f) * 4f - (1f - place.normal.y) * 40f - Mathf.Min(FromPath(place.ground), 6f) * 1.5f + Random.value;
             if (score <= s.best) continue;
             if (InView(place.ground, 0.12f))
@@ -287,10 +294,11 @@ public class LostItems : MonoBehaviour
                 if (!s.anyway) continue;
                 score += Vector3.Angle(transform.forward, place.ground - transform.position) * 0.1f - 20f;
             }
-            if (score <= s.best || !IsOpen(s.near, place, half)) continue;
+            if (score <= s.best || !IsOpen(s, place, half, shape.radius, out float yaw)) continue;
             s.best = score;
             s.ground = place.ground;
             s.normal = place.normal;
+            s.yaw = yaw;
         }
         return true;
     }
@@ -304,22 +312,47 @@ public class LostItems : MonoBehaviour
 
     private static readonly Collider[] touching = new Collider[16];
 
-    // Room on all sides, about as high everywhere, and nothing else lying there.
-    private bool IsOpen(WalkMap near, WalkMap.Place place, float half)
+    // Room for the whole item, about as high everywhere, and nothing else lying there. Something long, like the stick,
+    // only needs room along its own length, so on a narrow path it lies along the path.
+    private bool IsOpen(Search s, WalkMap.Place place, float half, float radius, out float yaw)
     {
-        for (int i = 0; i < 8; i++)
-        {
-            Vector3 side = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * Mathf.Max(half, WalkMap.Step), expected = place.ground + side;
-            expected.y -= Vector3.Dot(side, place.normal) / place.normal.y;
-            if (!near.Find(expected, out WalkMap.Place other) || Mathf.Abs(other.ground.y - expected.y) > 0.25f) return false;
-        }
-        int count = Physics.OverlapSphereNonAlloc(place.ground + place.normal * (half + 0.12f), half, touching, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < count; i++) if (touching[i].gameObject.layer != 8) return false;
+        yaw = Random.Range(0f, 360f);
         foreach (ThrowableItem other in ThrowableItem.Out)
         {
             if (!other.IsHeld && (other.transform.position - place.ground).sqrMagnitude < (half + 0.5f) * (half + 0.5f)) return false;
         }
-        return leaves == null || leaves.Over(place.ground) < 0.3f;
+        if (!s.anywhere && leaves != null && leaves.Over(place.ground) >= 0.3f) return false;
+
+        if (half <= WalkMap.Step * 1.5f)
+        {
+            for (int i = 0; i < 8; i++) if (!GoesOn(s.near, place, i * 45f, Mathf.Max(half, WalkMap.Step))) return false;
+            return IsFree(place, Vector3.zero, half);
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            float turn = yaw + i * 22.5f;
+            if (!GoesOn(s.near, place, turn, half) || !GoesOn(s.near, place, turn + 180f, half) || !GoesOn(s.near, place, turn, half * 0.5f) || !GoesOn(s.near, place, turn + 180f, half * 0.5f)) continue;
+            Vector3 along = Quaternion.FromToRotation(Vector3.up, place.normal) * Quaternion.Euler(0f, turn, 0f) * Vector3.forward * half;
+            if (!IsFree(place, along, radius + 0.1f)) continue;
+            yaw = turn;
+            return true;
+        }
+        return false;
+    }
+
+    private static bool GoesOn(WalkMap near, WalkMap.Place place, float turn, float away)
+    {
+        Vector3 side = Quaternion.Euler(0f, turn, 0f) * Vector3.forward * away, expected = place.ground + side;
+        expected.y -= Vector3.Dot(side, place.normal) / place.normal.y;
+        return near.Find(expected, out WalkMap.Place other) && Mathf.Abs(other.ground.y - expected.y) < 0.25f;
+    }
+
+    private static bool IsFree(WalkMap.Place place, Vector3 along, float radius)
+    {
+        Vector3 middle = place.ground + place.normal * (radius + 0.12f);
+        int count = Physics.OverlapCapsuleNonAlloc(middle - along, middle + along, radius, touching, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++) if (touching[i].gameObject.layer != 8) return false;
+        return true;
     }
 
     private bool InView(Vector3 place, float margin)

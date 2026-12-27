@@ -16,16 +16,16 @@ MonoBehaviour:
   yawns:
   - {fileID: 8300000, guid: 78e16107187127b44a65c03d09434a6e, type: 3}
   - {fileID: 8300000, guid: 1c1fcdf88a9f64047a486537136cad7a, type: 3}
-  yawnVolume: 0.75
-  yawnAfter: {x: 1.5, y: 2.4}
-  yawnNod: 1.8
   breathIn:
   - {fileID: 8300000, guid: e68e01e4dc6e27440962b22024f5c5c5, type: 3}
   breathOut:
   - {fileID: 8300000, guid: ae8758be41889cf49be95eddbc8655ae, type: 3}
-  breathVolume: 0.8
-  staminaLeft: {x: 0.65, y: 0.1}
-  breathSeconds: {x: 1.1, y: 0.74}
+  breathVolume: 0.35
+  breathEvery: {x: 3, y: 4}
+  breathPause: 120
+  breaths: 2
+  breathSeconds: {x: 0.9, y: 1.15}
+  restedAt: 0.5
   jumps:
   - {fileID: 8300000, guid: 9bb6e586f22b402f9bfc85d7ca954baf, type: 3}
   - {fileID: 8300000, guid: 7a33055838b940bfa6601b86abfb25cc, type: 3}

@@ -12,14 +12,20 @@ public class PlayerVoice : ScriptableObject
     [Tooltip("How loud is in Start Of The Hike.")]
     public AudioClip[] yawns;
 
-    [Header("Out of breath after running")]
+    [Header("Out of breath, now and then after running until the stamina is completely gone")]
     public AudioClip[] breathIn;
     public AudioClip[] breathOut;
-    [Range(0f, 1f)] public float breathVolume = 0.8f;
-    [Tooltip("It begins when this part of the stamina is left. At the second number it is as heavy as it gets.")]
-    public Vector2 staminaLeft = new Vector2(0.65f, 0.1f);
-    [Tooltip("Seconds that one breath takes: when nearly rested, and when exhausted.")]
-    public Vector2 breathSeconds = new Vector2(1.1f, 0.74f);
+    [Range(0f, 1f)] public float breathVolume = 0.35f;
+    [Tooltip("He is heard once in this many times that the stamina runs out: from, to. Every time another number between these.")]
+    public Vector2Int breathEvery = new Vector2Int(3, 4);
+    [Tooltip("Seconds that he is at least not heard again.")]
+    [Range(0f, 900f)] public float breathPause = 120f;
+    [Tooltip("How many times he breathes in and out then.")]
+    [Range(1, 6)] public int breaths = 2;
+    [Tooltip("Seconds that one breath takes: the first, and the last.")]
+    public Vector2 breathSeconds = new Vector2(0.9f, 1.15f);
+    [Tooltip("Running out counts again once this part of the stamina is back, so one long exhausted stretch counts once.")]
+    [Range(0.1f, 1f)] public float restedAt = 0.5f;
 
     [Header("Jumping")]
     [Tooltip("Never the same one twice in a row.")]

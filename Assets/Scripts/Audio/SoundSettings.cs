@@ -23,6 +23,9 @@ public class SoundSettings : ScriptableObject
     public AudioClip[] atmosphereExamples;
     [Range(0f, 1f)] public float atmosphereExampleVolume = 0.5f;
 
+    [Header("Buttons in the menus")]
+    public MenuSoundSet menu;
+
     private static SoundSettings current;
     public static SoundSettings Current => current != null ? current : current = Resources.Load<SoundSettings>("Sound Settings");
 }

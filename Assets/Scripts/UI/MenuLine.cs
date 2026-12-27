@@ -29,7 +29,11 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         if (KeyRow.IsListening) return;
         GameObject chosen = events.currentSelectedGameObject;
         if (chosen != null && chosen.activeInHierarchy) return;
-        if (keys.downArrowKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) events.SetSelectedGameObject(first.gameObject);
+        if (keys.downArrowKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame)
+        {
+            events.SetSelectedGameObject(first.gameObject);
+            MenuSounds.Hover(first.gameObject);
+        }
     }
 
     private void Awake() => home = label.rectTransform.anchoredPosition;
@@ -42,7 +46,11 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     }
 
     // The mouse and the keyboard share one choice, so two lines are never green at once.
-    public void OnPointerEnter(PointerEventData eventData) => EventSystem.current.SetSelectedGameObject(gameObject);
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        EventSystem.current.SetSelectedGameObject(gameObject);
+        MenuSounds.PointerEnter(gameObject, eventData);
+    }
 
     public void OnPointerExit(PointerEventData eventData)
     {
@@ -50,7 +58,12 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         if (events != null && events.currentSelectedGameObject == gameObject) events.SetSelectedGameObject(null);
     }
 
-    public void OnSelect(BaseEventData eventData) => chosen = true;
+    public void OnSelect(BaseEventData eventData)
+    {
+        chosen = true;
+        if (eventData is AxisEventData) MenuSounds.Hover(gameObject); // the arrow keys
+    }
+
     public void OnDeselect(BaseEventData eventData) => chosen = false;
 
     private void Update()

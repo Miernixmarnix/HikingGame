@@ -15,8 +15,10 @@ public enum SoundKind
     Nature,  // wind, rain, leaves and branches
 }
 
-// Every AudioSource gets a kind with source.SetKind(...), and this keeps the mixer equal to the sliders. It makes itself
-// when the game starts and stays while the scenes change. The main volume is AudioListener.volume, see GameSettings.
+// Every AudioSource gets a kind with source.SetKind(...), except the music and the buttons of the menus and the
+// leaves between two scenes (MenuMusic, MenuSounds, BushPassage). Those go on while the main volume fades out, which Unity
+// doesn't do for a source in a mixer, so they follow the sliders by themselves.
+// This keeps the mixer equal to the sliders. It makes itself when the game starts and stays while the scenes change. The main volume is AudioListener.volume, see GameSettings.
 public class GameSound : MonoBehaviour
 {
     private const float Silence = -80f; // the mixer makes no sound at all from here
@@ -36,6 +38,7 @@ public class GameSound : MonoBehaviour
         DontDestroyOnLoad(current.gameObject);
         current.effects = current.MakeSource(SoundKind.Objects);
         current.atmosphere = current.MakeSource(SoundKind.Birds);
+        current.gameObject.AddComponent<MenuSounds>();
     }
 
     public static AudioMixerGroup GroupOf(SoundKind kind)

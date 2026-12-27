@@ -97,7 +97,7 @@ public class ColorRow : MonoBehaviour
             dot.button = area.gameObject.AddComponent<Button>();
             dot.button.transition = Selectable.Transition.None;
             PlayerSettings.FigureColor color = colors[i];
-            dot.button.onClick.AddListener(() => { PlayerSettings.Chosen = color; PlayerPrefs.Save(); });
+            dot.button.onClick.AddListener(() => { PlayerSettings.Chosen = color; PlayerPrefs.Save(); MenuSounds.Play(MenuSound.Dot); });
             area.gameObject.AddComponent<Touched>();
             dots.Add(dot);
         }
@@ -112,9 +112,18 @@ public class ColorRow : MonoBehaviour
     }
 
     // The mouse and the keyboard share one choice, like in the lines of the menu.
-    private class Touched : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    private class Touched : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler
     {
-        public void OnPointerEnter(PointerEventData data) => EventSystem.current.SetSelectedGameObject(gameObject);
+        public void OnPointerEnter(PointerEventData data)
+        {
+            EventSystem.current.SetSelectedGameObject(gameObject);
+            MenuSounds.PointerEnter(gameObject, data);
+        }
+
+        public void OnSelect(BaseEventData data)
+        {
+            if (data is AxisEventData) MenuSounds.Hover(gameObject);
+        }
 
         public void OnPointerExit(PointerEventData data)
         {
@@ -138,12 +147,16 @@ public class ColorRow : MonoBehaviour
             bool free = now == null || now.GetComponent<Slider>() == null && now.GetComponent<KeyRow>() == null;
             if (!free || !keys.rightArrowKey.wasPressedThisFrame && !keys.dKey.wasPressedThisFrame) return;
             before = now;
-            events.SetSelectedGameObject(dots.Find(dot => dot.color == PlayerSettings.Chosen).button.gameObject);
+            GameObject first = dots.Find(dot => dot.color == PlayerSettings.Chosen).button.gameObject;
+            events.SetSelectedGameObject(first);
+            MenuSounds.Hover(first);
         }
         else if (keys.upArrowKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame
             || cameFrom == 0 && here == 0 && (keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame))
         {
-            events.SetSelectedGameObject(before != null && before.activeInHierarchy ? before : null);
+            bool back = before != null && before.activeInHierarchy;
+            events.SetSelectedGameObject(back ? before : null);
+            if (back) MenuSounds.Hover(before);
         }
         cameFrom = here;
     }

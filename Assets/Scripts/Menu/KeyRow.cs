@@ -25,7 +25,7 @@ public class KeyRow : MonoBehaviour
     private void Awake()
     {
         button.onClick.AddListener(Listen);
-        resetButton.onClick.AddListener(() => { GameKeys.Reset(action); KeepPlace(); Stop(""); });
+        resetButton.onClick.AddListener(() => { GameKeys.Reset(action); KeepPlace(); Stop(""); MenuSounds.Play(MenuSound.Press); });
     }
 
     // The Reset button disappears, so the arrow keys go on from the key itself.
@@ -47,6 +47,7 @@ public class KeyRow : MonoBehaviour
         if (IsListening) return;
         listening = this;
         startedAt = Time.frameCount;
+        MenuSounds.Play(MenuSound.Press);
         Show("Press a key or mouse button. Esc to cancel.");
     }
 
@@ -68,6 +69,7 @@ public class KeyRow : MonoBehaviour
         if (key == "Keyboard/escape")
         {
             Stop("");
+            MenuSounds.Play(MenuSound.Back);
             return;
         }
         string use = GameKeys.UsedFor(key, action);
@@ -78,6 +80,7 @@ public class KeyRow : MonoBehaviour
         }
         GameKeys.Set(action, key);
         Stop("");
+        MenuSounds.Play(MenuSound.Press);
     }
 
     private void Show(string message)

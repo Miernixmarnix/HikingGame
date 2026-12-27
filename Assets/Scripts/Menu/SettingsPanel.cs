@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -28,6 +29,7 @@ public class SettingsPanel : MonoBehaviour
 
     private Slider musicSlider, effectsSlider, atmosphereSlider;
     private Text musicValue, effectsValue, atmosphereValue;
+    private readonly Dictionary<Slider, int> notches = new Dictionary<Slider, int>();
     private Action example;
     private float changedAt;
 
@@ -47,7 +49,8 @@ public class SettingsPanel : MonoBehaviour
         atmosphereSlider.onValueChanged.AddListener(value => { GameSettings.AtmosphereVolume = value; RefreshLabels(); PlayLater(GameSound.PlayAtmosphereExample); });
         sensitivitySlider.onValueChanged.AddListener(value => { GameSettings.MouseSensitivity = value; RefreshLabels(); });
         fieldOfViewSlider.onValueChanged.AddListener(value => { GameSettings.FieldOfView = value; RefreshLabels(); });
-        fullscreenToggle.onValueChanged.AddListener(GameSettings.SetFullscreen);
+        fullscreenToggle.onValueChanged.AddListener(value => { GameSettings.SetFullscreen(value); MenuSounds.Play(MenuSound.Switch); });
+        foreach (Slider slider in Sliders) slider.onValueChanged.AddListener(value => Tick(slider));
     }
 
     // Reads the current values each time the page opens. Alt+Enter can change fullscreen outside
@@ -62,7 +65,22 @@ public class SettingsPanel : MonoBehaviour
         sensitivitySlider.SetValueWithoutNotify(GameSettings.MouseSensitivity);
         fieldOfViewSlider.SetValueWithoutNotify(GameSettings.FieldOfView);
         fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
+        foreach (Slider slider in Sliders) notches[slider] = NotchOf(slider);
         RefreshLabels();
+    }
+
+    private Slider[] Sliders => new[] { volumeSlider, musicSlider, effectsSlider, atmosphereSlider, sensitivitySlider, fieldOfViewSlider };
+
+    private const int NotchCount = 20; // one for every 5%
+
+    private static int NotchOf(Slider slider) => Mathf.RoundToInt(slider.normalizedValue * NotchCount);
+
+    // A whole step away from the last notch, so a slider that trembles on one spot stays silent.
+    private void Tick(Slider slider)
+    {
+        if (Mathf.Abs(slider.normalizedValue * NotchCount - notches[slider]) < 0.99f) return;
+        notches[slider] = NotchOf(slider);
+        MenuSounds.Tick();
     }
 
     // An example is heard when the mouse lets go of the slider, or shortly after the last arrow key.

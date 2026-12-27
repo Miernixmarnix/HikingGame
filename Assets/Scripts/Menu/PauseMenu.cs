@@ -51,10 +51,10 @@ public class PauseMenu : MonoBehaviour
         ColorRow.Make(lines, resumeButton.GetComponent<MenuLine>().label, 96f, 776f);
 
         resumeButton.onClick.AddListener(Resume);
-        settingsButton.onClick.AddListener(() => Open(settingsPage));
-        settingsBackButton.onClick.AddListener(() => Open(lines));
-        mainMenuButton.onClick.AddListener(() => { if (!leaving) StartCoroutine(GoToStartMenu()); });
-        quitButton.onClick.AddListener(QuitGame);
+        settingsButton.onClick.AddListener(() => Open(settingsPage, MenuSound.Press));
+        settingsBackButton.onClick.AddListener(() => Open(lines, MenuSound.Back));
+        mainMenuButton.onClick.AddListener(() => { if (leaving) return; MenuSounds.Play(MenuSound.Press); StartCoroutine(GoToStartMenu()); });
+        quitButton.onClick.AddListener(() => { if (!leaving) StartCoroutine(Quit(() => leaving = true)); });
     }
 
     private void Start()
@@ -86,7 +86,7 @@ public class PauseMenu : MonoBehaviour
         // The first Escape only closes the inventory.
         if (InventoryUI.IsOpen) InventoryUI.Current.Close();
         else if (!IsPaused) Pause();
-        else if (page == settingsPage) Open(lines);
+        else if (page == settingsPage) Open(lines, MenuSound.Back);
         else Resume();
     }
 
@@ -104,11 +104,19 @@ public class PauseMenu : MonoBehaviour
 
     public void Resume()
     {
+        if (!IsPaused) return;
+        MenuSounds.Play(MenuSound.Back);
         IsPaused = false;
         Time.timeScale = 1f;
         ChooseNothing();
         cameraController.SetCursorLocked(true);
         PlayerPrefs.Save();
+    }
+
+    private void Open(CanvasGroup next, MenuSound sound)
+    {
+        if (page != next) MenuSounds.Play(sound);
+        Open(next);
     }
 
     // Null = no page at all.
@@ -164,6 +172,15 @@ public class PauseMenu : MonoBehaviour
         black.color = Color.black;
         StartMenu.WasAskedFor = true;
         SceneManager.LoadScene(startScene); // OnDestroy starts the time again
+    }
+
+    // A moment later, so the press of the button is still heard.
+    public static IEnumerator Quit(System.Action begin)
+    {
+        begin();
+        MenuSounds.Play(MenuSound.Press);
+        yield return new WaitForSecondsRealtime(0.25f);
+        QuitGame();
     }
 
     // SaveSystem saves on its own when the application quits.

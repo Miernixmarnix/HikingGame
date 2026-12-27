@@ -157,15 +157,15 @@ public class StartMenu : MonoBehaviour
         continueButton.gameObject.SetActive(hasSave);
         if (!hasSave) otherButtons.anchoredPosition += Vector2.up * buttonStep;
         continueButton.onClick.AddListener(() => Choose(Continue()));
-        newButton.onClick.AddListener(() => { if (hasSave) Open(confirm); else Choose(NewHike()); });
+        newButton.onClick.AddListener(() => { if (hasSave) Open(confirm, MenuSound.Start); else Choose(NewHike()); });
         // Only once the question is fully there, so a double click on START never costs a hike.
         startOverButton.onClick.AddListener(() => { if (confirm.alpha >= 1f) Choose(NewHike()); });
-        keepButton.onClick.AddListener(() => Open(lines));
+        keepButton.onClick.AddListener(() => Open(lines, MenuSound.Back));
         FillStory();
-        storyButton.onClick.AddListener(() => { if (page != storyPage) storyScroll.verticalNormalizedPosition = 1f; Open(storyPage); });
-        settingsButton.onClick.AddListener(() => Open(settingsPage));
-        foreach (Button back in new[] { settingsBackButton, storyBackButton }) back.onClick.AddListener(() => Open(lines));
-        quitButton.onClick.AddListener(PauseMenu.QuitGame);
+        storyButton.onClick.AddListener(() => { if (page != storyPage) storyScroll.verticalNormalizedPosition = 1f; Open(storyPage, MenuSound.Press); });
+        settingsButton.onClick.AddListener(() => Open(settingsPage, MenuSound.Press));
+        foreach (Button back in new[] { settingsBackButton, storyBackButton }) back.onClick.AddListener(() => Open(lines, MenuSound.Back));
+        quitButton.onClick.AddListener(() => { if (!busy) StartCoroutine(PauseMenu.Quit(() => busy = true)); });
 
         shadeAlpha = shade.color.a;
         ColorRow.MakeAt(lines, continueButton.GetComponent<MenuLine>().label, colorRow);
@@ -205,7 +205,7 @@ public class StartMenu : MonoBehaviour
         MoveToPage();
         if (busy) return;
         Keyboard keys = Keyboard.current;
-        if (keys != null && keys.escapeKey.wasPressedThisFrame && !KeyRow.IsListening && page != lines) Open(lines);
+        if (keys != null && keys.escapeKey.wasPressedThisFrame && !KeyRow.IsListening && page != lines) Open(lines, MenuSound.Back);
         MenuLine.ChooseWithKeys(page == confirm ? keepButton : page == storyPage ? storyBackButton : page == settingsPage ? firstSetting : newButton);
     }
 
@@ -254,7 +254,7 @@ public class StartMenu : MonoBehaviour
             rect.anchoredPosition += Vector2.right * left;
             rect.sizeDelta = new Vector2(label.preferredWidth + LinkGap, rect.sizeDelta.y);
             left += rect.sizeDelta.x;
-            button.onClick.AddListener(() => { if (storyPage.alpha >= 1f) OpenAddress(address); });
+            button.onClick.AddListener(() => { if (storyPage.alpha < 1f) return; MenuSounds.Play(MenuSound.Press); OpenAddress(address); });
 
             // Left and right along the row, and down to BACK.
             button.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = before, selectOnDown = storyBackButton };
@@ -310,6 +310,12 @@ public class StartMenu : MonoBehaviour
         }
     }
 
+    private void Open(CanvasGroup next, MenuSound sound)
+    {
+        if (!busy && page != next) MenuSounds.Play(sound);
+        Open(next);
+    }
+
     private void Open(CanvasGroup next)
     {
         if (busy) return;
@@ -322,6 +328,7 @@ public class StartMenu : MonoBehaviour
     {
         if (busy) return;
         busy = true;
+        MenuSounds.Play(MenuSound.Start);
         StopAllCoroutines();
         StartCoroutine(what);
     }

@@ -24,3 +24,57 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1d7abd2ea66b696418edf6b8aba3b2b9, type: 3}
   - {fileID: 8300000, guid: 53e576fb58f7e9e4994215045205b394, type: 3}
   atmosphereExampleVolume: 0.5
+  menu:
+    together: 0.56
+    press:
+      clips:
+      - {fileID: 8300000, guid: 45ac9c82c5e1c92458ccd62b49a4046a, type: 3}
+      - {fileID: 8300000, guid: 6eb497076f02e9c468703443d2bc8340, type: 3}
+      - {fileID: 8300000, guid: 4b647d1663222ff429d109753fbe54d9, type: 3}
+      - {fileID: 8300000, guid: 64a8a13ff8b507246bb3f0c5c503c264, type: 3}
+      volume: 0.5
+      pitch: 0.03
+    start:
+      clips:
+      - {fileID: 8300000, guid: 6a0a5d5967342e54f956d7e9ce412d83, type: 3}
+      - {fileID: 8300000, guid: 375c8dbd60b248440a5961e8bd804f7b, type: 3}
+      - {fileID: 8300000, guid: 9eed68ac472ce12418fc891d05165222, type: 3}
+      volume: 0.55
+      pitch: 0.02
+    back:
+      clips:
+      - {fileID: 8300000, guid: 3f47948b6a21f9643a9512ffc96bfbee, type: 3}
+      - {fileID: 8300000, guid: a139b3d3724bd494fa7930bd095e67cb, type: 3}
+      - {fileID: 8300000, guid: 181d301e9839e8143b92bd7b68409623, type: 3}
+      volume: 0.5
+      pitch: 0.03
+    hover:
+      clips:
+      - {fileID: 8300000, guid: 4b9dd7c6b0b3e414d993302ba5bd287a, type: 3}
+      - {fileID: 8300000, guid: d07a5df150c5a484fae0d910b66674d8, type: 3}
+      - {fileID: 8300000, guid: 12a8b963de8725c4da90d606126feeb9, type: 3}
+      - {fileID: 8300000, guid: 69792b001fb211744a9ba3e5bc63fd55, type: 3}
+      - {fileID: 8300000, guid: 31ace023079791e42a2687a6984e1f3d, type: 3}
+      volume: 0.25
+      pitch: 0.05
+    dot:
+      clips:
+      - {fileID: 8300000, guid: 23e56ce47678d7941826600b59e1b56a, type: 3}
+      - {fileID: 8300000, guid: 6276bd41f558ffe47905ec4e19373291, type: 3}
+      - {fileID: 8300000, guid: 8a925be6d8d9f7a419df7a3df7f477ed, type: 3}
+      volume: 0.4
+      pitch: 0.04
+    toggle:
+      clips:
+      - {fileID: 8300000, guid: 073d5740232dd564194c24fdaf26657e, type: 3}
+      - {fileID: 8300000, guid: 380a8394b42ed634a885ccaf623b4940, type: 3}
+      volume: 0.5
+      pitch: 0.03
+    tick:
+      clips:
+      - {fileID: 8300000, guid: 75d942cf734e2064fa76a7fe19c4c595, type: 3}
+      - {fileID: 8300000, guid: c7d73166bd1e1d544a587b59e074b6bb, type: 3}
+      - {fileID: 8300000, guid: a59fd1d295fea354a9b8aec071c74538, type: 3}
+      - {fileID: 8300000, guid: b16591a854baf03478f2e02cdd25427b, type: 3}
+      volume: 0.3
+      pitch: 0.05

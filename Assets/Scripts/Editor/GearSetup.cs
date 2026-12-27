@@ -138,12 +138,17 @@ public static class GearSetup
         root.AddComponent<BoxCollider>();
         ThrowableItem item = AddThrowable(root, 0.7f, 0.4f);
         item.itemName = "walking stick";
-        item.holdPosition = new Vector3(0.7f, -0.5f, 1.3f);
         item.pointDistance = 1.1f;
-        item.holdAngles = new Vector3(14f, 0f, 6f);
         item.throwSpeed = new Vector2(6f, 20f);
         item.startsStuck = true;
         SetStickPhysics(root);
+        // Around the upper part, like a hiking stick, and it stays upright when he looks up or down.
+        item.holdAngles = new Vector3(6f, 0f, -5f);
+        item.holdPosition = new Vector3(0.28f, -0.27f, 0.36f) - Quaternion.Euler(item.holdAngles) * new Vector3(0.01f, 0.72f, -0.01f) * 0.5f;
+        ItemGrip grip = AddGrip(root, new Vector3(0.01f, 0.72f, -0.01f), Vector3.up, Vector3.zero, 0.065f, 0.5f);
+        grip.handFollows = new Vector2(0.25f, 0.45f);
+        grip.turnFollows = new Vector2(0.15f, 0.1f);
+        SetShape(grip, new Vector3(0f, -1.01f, 0f), new Vector3(0f, 1.01f, 0f), 0.09f);
     });
 
     private static GameObject ConePrefab() => GetOrCreatePrefab("PineCone_Big", "SM_PineCone_Big", root =>
@@ -154,11 +159,33 @@ public static class GearSetup
 
         ThrowableItem item = AddThrowable(root, 0.6f, 0.15f);
         item.itemName = "giant pine cone";
-        item.holdPosition = new Vector3(0.55f, -0.5f, 1.15f);
+        item.holdPosition = new Vector3(0.55f, -0.5f, 1.15f) * 0.33f;
         item.holdAngles = new Vector3(-20f, 0f, -15f);
         item.throwSpeed = new Vector2(5f, 17f);
         SetConePhysics(root);
+        // It lies on the hand.
+        ItemGrip grip = AddGrip(root, new Vector3(0f, -0.05f, 0f), Vector3.right, Vector3.down, 0.29f, 0.33f);
+        grip.handFollows = new Vector2(0.8f, 1f);
+        SetShape(grip, new Vector3(0f, -0.12f, 0f), new Vector3(0f, 0.07f, 0f), 0.3f);
     });
+
+    private static ItemGrip AddGrip(GameObject root, Vector3 at, Vector3 along, Vector3 palm, float thickness, float size)
+    {
+        ItemGrip grip = root.AddComponent<ItemGrip>();
+        grip.grip = at;
+        grip.along = along;
+        grip.palm = palm;
+        grip.thickness = thickness;
+        grip.size = size;
+        return grip;
+    }
+
+    private static void SetShape(ItemGrip grip, Vector3 from, Vector3 to, float radius)
+    {
+        grip.from = from;
+        grip.to = to;
+        grip.radius = radius;
+    }
 
     // ------------------------------------------------------------------
     // How the stick and the pine cone land
@@ -223,7 +250,7 @@ public static class GearSetup
         ThrowableItem item = AddThrowable(root, 0.3f, 0.6f);
         item.itemName = "lighter";
         item.canBeThrown = false;
-        item.holdPosition = new Vector3(0.48f, -0.4f, 0.95f);
+        item.holdPosition = new Vector3(0.5f, -0.44f, 0.9f) * 0.4f;
         item.holdAngles = new Vector3(0f, 15f, -8f);
         item.impactVolume = 0.25f;
         root.GetComponentInChildren<MeshRenderer>().sharedMaterial = LighterMaterial();
@@ -235,6 +262,12 @@ public static class GearSetup
         light.intensity = 4f;
         light.range = 4f;
         root.AddComponent<ItemGlow>().glow = light;
+
+        // Low, so the flame stays free of the hand.
+        ItemGrip grip = AddGrip(root, new Vector3(-0.005f, -0.07f, 0f), Vector3.up, Vector3.zero, 0.09f, 0.4f);
+        grip.handFollows = new Vector2(0.8f, 1f);
+        grip.turnFollows = new Vector2(0.6f, 0.95f);
+        SetShape(grip, new Vector3(-0.007f, -0.04f, 0f), new Vector3(-0.007f, 0.035f, 0f), 0.095f);
     });
 
     private static GameObject KnifePrefab() => GetOrCreatePrefab("PocketKnife_A", "SM_PocketKnife_A", root =>
@@ -246,9 +279,13 @@ public static class GearSetup
         ThrowableItem item = AddThrowable(root, 0.3f, 0.6f);
         item.itemName = "pocket knife";
         item.canBeThrown = false;
-        item.holdPosition = new Vector3(0.42f, -0.32f, 0.85f);
+        item.holdPosition = new Vector3(0.42f, -0.32f, 0.85f) * 0.42f;
         item.holdAngles = new Vector3(326f, 217f, 217f);
         item.impactVolume = 0.25f;
+
+        // By the handle, with the hand on the near side of it.
+        ItemGrip grip = AddGrip(root, new Vector3(0.11f, -0.005f, 0f), Vector3.left, new Vector3(0f, -0.99f, 0.13f), 0.03f, 0.42f);
+        SetShape(grip, new Vector3(-0.22f, 0f, 0f), new Vector3(0.22f, -0.01f, 0f), 0.035f);
     });
 
     // The shared world material, but softly glowing.

@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 4129203593400317145}
   - component: {fileID: 2160939428973025582}
   - component: {fileID: 4785563261028398333}
+  - component: {fileID: 5629021564539773841}
   m_Layer: 0
   m_Name: PocketKnife_A
   m_TagString: Untagged
@@ -203,7 +204,7 @@ MonoBehaviour:
   stackable: 0
   returnsToItsPlace: 1
   useHelp: Click to cut
-  holdPosition: {x: 0.42, y: -0.32, z: 0.85}
+  holdPosition: {x: 0.17639999, y: -0.1344, z: 0.357}
   holdAngles: {x: 326, y: 217, z: 217}
   throwSpeed: {x: 5, y: 17}
   spin: 500
@@ -295,6 +296,28 @@ MonoBehaviour:
   onlyUntilTaken: 1
   steady: []
   fogGlow: 0
+--- !u!114 &5629021564539773841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2690853301316080451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7de679ad16befce43ab4894299b0fd52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemGrip
+  grip: {x: 0.11, y: -0.005, z: 0}
+  along: {x: -1, y: 0, z: 0}
+  palm: {x: 0, y: -0.99, z: 0.13}
+  thickness: 0.03
+  size: 0.42
+  handFollows: {x: 1, y: 1}
+  turnFollows: {x: 1, y: 1}
+  from: {x: -0.22, y: 0, z: 0}
+  to: {x: 0.22, y: -0.01, z: 0}
+  radius: 0.035
 --- !u!1 &8490597797048445766
 GameObject:
   m_ObjectHideFlags: 0

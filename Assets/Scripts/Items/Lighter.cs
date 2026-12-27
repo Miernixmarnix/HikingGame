@@ -3,6 +3,7 @@ using UnityEngine;
 // The lighter: a click flips the lid open and lights the flame, another click closes it again. It
 // gives a little warm light, also in the drifting fog of the night (see NightFog.shader).
 // Trailhead > Setup Backpack And Items puts it on the prefab.
+[DefaultExecutionOrder(80)] // after the hand has moved, so the light is never a frame behind
 public class Lighter : ItemAction
 {
     [Header("Light")]

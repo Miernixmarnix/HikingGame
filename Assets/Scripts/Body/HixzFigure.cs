@@ -84,9 +84,9 @@ public class HixzFigure : PlayerFigure
             float hangs = BeingMade ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.83f, 0.98f, Vector3.Dot(upper, chestTurn * Vector3.down)));
             Vector3 lift = BeingMade ? Vector3.zero : chestTurn * new Vector3((i == 0 ? 1f : -1f) * HangIn * hangs, raised * (ShoulderLift + ShoulderDrop) - ShoulderDrop - HangDown * hangs, 0f) * Unit;
             Limb(false, i, ArmBones, shoulder, elbow, wrist, Turn(hands[i]) * Vector3.down, chestTurn, ArmRest(i),
-                ArmRootBegin, ArmRootEnd, size.upperArm / Unit, size.forearm / Unit, ElbowArc, WristArc, lift, null);
+                ArmRootBegin, ArmRootEnd, size.upperArm / Unit, size.forearm / Unit, ElbowArc, WristArc, lift, null, turnToMe * curl[i]);
             Limb(true, i, LegBones, At(thighs[i]), At(shins[i]), At(feet[i]), Vector3.down, hipTurn, LegRest(i),
-                LegRootBegin, LegRootEnd, size.thigh / Unit, size.shin / Unit, KneeArc, AnkleArc, Vector3.zero, Turn(feet[i]));
+                LegRootBegin, LegRootEnd, size.thigh / Unit, size.shin / Unit, KneeArc, AnkleArc, Vector3.zero, Turn(feet[i]), Vector3.zero);
         }
 
         if (!fromInside) return;
@@ -115,7 +115,7 @@ public class HixzFigure : PlayerFigure
 
     // Lays the small bones along an arm or a leg. 'end' is how the foot is turned; a hand only follows its direction.
     private void Limb(bool leg, int i, float[] places, Vector3 root, Vector3 joint, Vector3 last, Vector3 endWay, Quaternion body, Vector3 rest,
-        float rootBegin, float rootEnd, float upperLength, float lowerLength, float arc, float endArc, Vector3 lift, Quaternion? end)
+        float rootBegin, float rootEnd, float upperLength, float lowerLength, float arc, float endArc, Vector3 lift, Quaternion? end, Vector3 curled)
     {
         // The turns come only from the directions, so nothing is wrung.
         Vector3 upperWay = (joint - root).normalized, lowerWay = (last - joint).normalized, restWay = body * rest;
@@ -125,6 +125,7 @@ public class HixzFigure : PlayerFigure
         Quaternion endTurn = end ?? Quaternion.FromToRotation(lowerWay, endWay) * lowerTurn;
         if (end != null) endWay = endTurn * Vector3.down;
         else endWay = endWay.normalized;
+        float curls = curled.magnitude, curlLength = places[places.Length - 1] - upperLength - lowerLength - endArc; // units that go around what he holds
 
         for (int k = 0; k < places.Length; k++)
         {
@@ -150,10 +151,20 @@ public class HixzFigure : PlayerFigure
                 float along = s - upperLength, t = Mathf.InverseLerp(lowerLength - endArc, lowerLength + endArc, along);
                 turn = Quaternion.Slerp(lowerTurn, endTurn, t);
                 at = t <= 0f ? joint + lowerWay * (along * Unit)
+                    : t >= 1f && curls > 0.01f ? Around(last + endWay * (endArc * Unit), (along - lowerLength - endArc) / curlLength, ref turn)
                     : t >= 1f ? last + endWay * ((along - lowerLength) * Unit)
                     : Arc(last - lowerWay * (endArc * Unit), last, last + endWay * (endArc * Unit), t);
             }
             Put(Bone(leg, i, k), at, turn);
+        }
+
+        // Along a part of a circle.
+        Vector3 Around(Vector3 from, float part, ref Quaternion turn)
+        {
+            float angle = curls * part, wide = curlLength * Unit / curls;
+            Vector3 inward = Vector3.Cross(curled / curls, endWay);
+            turn = Quaternion.AngleAxis(angle * Mathf.Rad2Deg, curled / curls) * turn;
+            return from + endWay * (Mathf.Sin(angle) * wide) + inward * ((1f - Mathf.Cos(angle)) * wide);
         }
     }
 

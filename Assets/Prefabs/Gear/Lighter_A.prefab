@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 7071642663494280941}
   - component: {fileID: 4779945315934487740}
   - component: {fileID: 8038431710481900896}
+  - component: {fileID: 5521567771140501010}
   m_Layer: 0
   m_Name: Lighter_A
   m_TagString: Untagged
@@ -208,7 +209,7 @@ MonoBehaviour:
   stackable: 0
   returnsToItsPlace: 1
   useHelp: Click to open or close
-  holdPosition: {x: 0.48, y: -0.4, z: 0.95}
+  holdPosition: {x: 0.2, y: -0.176, z: 0.35999998}
   holdAngles: {x: 0, y: 15, z: -8}
   throwSpeed: {x: 5, y: 17}
   spin: 500
@@ -277,6 +278,28 @@ MonoBehaviour:
   flame: {fileID: 2231990235234584836}
   flameLight: {fileID: 4481839662721383453}
   bodyLight: {fileID: 2694969158292047866}
+--- !u!114 &5521567771140501010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6495630434322537272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7de679ad16befce43ab4894299b0fd52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemGrip
+  grip: {x: -0.005, y: -0.07, z: 0}
+  along: {x: 0, y: 1, z: 0}
+  palm: {x: 0, y: 0, z: 0}
+  thickness: 0.09
+  size: 0.4
+  handFollows: {x: 0.8, y: 1}
+  turnFollows: {x: 0.6, y: 0.95}
+  from: {x: -0.007, y: -0.04, z: 0}
+  to: {x: -0.007, y: 0.035, z: 0}
+  radius: 0.095
 --- !u!1 &7013735845065360696
 GameObject:
   m_ObjectHideFlags: 0

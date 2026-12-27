@@ -57,6 +57,8 @@ public class Knife : ItemAction
     private bool swinging, struck, hitSomething, again;
     private float time, pause;
 
+    public override bool IsBusy => swinging;
+
     private void Awake() => source = GetComponent<AudioSource>();
 
     public override void Use(ItemHolder holder, bool pressed, bool down)

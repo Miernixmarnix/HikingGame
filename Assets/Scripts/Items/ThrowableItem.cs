@@ -27,8 +27,8 @@ public class ThrowableItem : MonoBehaviour
     public string useHelp = "";
 
     [Header("In hand")]
-    [Tooltip("Meters from the camera: right, up, forward.")]
-    public Vector3 holdPosition = new Vector3(0.5f, -0.45f, 1f);
+    [Tooltip("Meters from the camera: right, up, forward. An arm reaches about half a meter. The rest is on the Item Grip.")]
+    public Vector3 holdPosition = new Vector3(0.25f, -0.22f, 0.4f);
     public Vector3 holdAngles;
 
     [Header("Throwing")]
@@ -78,6 +78,27 @@ public class ThrowableItem : MonoBehaviour
     private const float RestSpeed = 0.12f, RestSpin = 0.5f; // slower than this for RestTime, it lies still
     private const float RestTime = 0.4f;
 
+    private const float GrowSeconds = 0.25f;      // back to its own size after it was in the hand
+
+    // How it is held. An item without one gets a first guess from its collider.
+    public ItemGrip Grip
+    {
+        get
+        {
+            if (grip == null && !TryGetComponent(out grip))
+            {
+                grip = gameObject.AddComponent<ItemGrip>();
+                grip.Fit();
+            }
+            return grip;
+        }
+    }
+
+    private ItemGrip grip;
+    private bool grows;
+    private Renderer[] parts;
+    private bool isShown = true;
+
     private Rigidbody body;
     private Collider[] colliders;
     private AudioSource audioSource;
@@ -122,6 +143,12 @@ public class ThrowableItem : MonoBehaviour
     private void FixedUpdate()
     {
         if (IsHeld) return;
+        if (grows)
+        {
+            float size = Mathf.Min(1f, transform.localScale.x + Time.fixedDeltaTime / GrowSeconds);
+            transform.localScale = Vector3.one * size;
+            grows = size < 1f;
+        }
 
         if (transform.position.y < homePosition.y - FallLimit) Place(homePosition, homeRotation, startsStuck && !WasTaken);
 
@@ -182,10 +209,29 @@ public class ThrowableItem : MonoBehaviour
         SetStuck(false);
     }
 
+    // Out of the hand: at once back to its own size, or while it flies. Returns how large it is now.
+    public float LeaveHand(bool slowly)
+    {
+        Show(true);
+        grows = slowly;
+        if (!slowly) transform.localScale = Vector3.one;
+        return transform.localScale.x;
+    }
+
+    // Its light and sounds stay.
+    public void Show(bool visible)
+    {
+        if (visible == isShown) return;
+        isShown = visible;
+        parts ??= GetComponentsInChildren<MeshRenderer>(true);
+        foreach (Renderer part in parts) part.forceRenderingOff = !visible;
+    }
+
     // Into the inventory, out of sight.
     public void PutAway()
     {
         Hold();
+        LeaveHand(false);
         gameObject.SetActive(false);
     }
 

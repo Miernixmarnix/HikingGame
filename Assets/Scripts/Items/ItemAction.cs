@@ -8,6 +8,9 @@ public abstract class ItemAction : MonoBehaviour
     public Vector3 HandShift { get; protected set; }
     public Quaternion HandTurn { get; protected set; } = Quaternion.identity;
 
+    // While it really does something, the hand goes along with the view completely.
+    public virtual bool IsBusy => false;
+
     // Every frame in hand. Both are false while a menu is open.
     public abstract void Use(ItemHolder holder, bool pressed, bool down);
 

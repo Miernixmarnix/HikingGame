@@ -6,6 +6,10 @@ using UnityEngine.InputSystem;
 // throws it: hold the left mouse button to charge, let go to throw. Items with an ItemAction, like the
 // lighter, do something else with that button. E drops it (see PlayerInteraction), and 1 to 5 or the
 // mouse wheel choose another item from the hotbar.
+//
+// The item is really in the hand of PlayerBody: every frame the body asks where the item is (Place) and closes the hand
+// around it. How an item is held is on its ItemGrip, and HeldShape keeps it out of the ground, rocks and trees.
+[DefaultExecutionOrder(70)] // after PlayerBody, for when there is no body
 public class ItemHolder : MonoBehaviour
 {
     public PlayerMovement player;
@@ -27,8 +31,20 @@ public class ItemHolder : MonoBehaviour
 
     private const float GroundGap = 0.15f;
 
-    // An item from the backpack comes up from here, below the view.
-    private static readonly Vector3 PocketPosition = new Vector3(0.45f, -1.1f, 0.7f);
+    // An item from the backpack comes up from here, below the view, when there is no hand to begin at.
+    private static readonly Vector3 PocketPosition = new Vector3(0.3f, -0.6f, 0.2f);
+
+    // Room around the item. The path you see lies 3 cm above the path you walk on, so it can't be much less.
+    private const float Air = 0.05f, LeastAir = 0.035f;
+    private const float ComesBack = 7f, GoesAside = 28f;    // how quickly it returns when there is room, and makes way
+    private const float FlySeconds = 0.16f;                 // from the ground into the hand
+
+    // Where the hand closes around the item, in the world.
+    public struct Grasp
+    {
+        public Vector3 at, along, palm;     // palm = from the item to the hand
+        public float thickness;
+    }
 
     public ThrowableItem Held { get; private set; }
 
@@ -74,7 +90,12 @@ public class ItemHolder : MonoBehaviour
         if (!inventory.Take(item)) return;
         ShowSelected();
         // From where it lay into the hand, instead of up from the pocket.
-        if (Held == item) lastLocal = Vector3.Scale(transform.InverseTransformPoint(item.transform.position), new Vector3(1f, 1f, 1f / view.Zoom));
+        if (Held == item)
+        {
+            flying = 1f;
+            flyFrom = transform.InverseTransformPoint(item.transform.position);
+            flyTurn = Quaternion.Inverse(transform.rotation) * item.transform.rotation;
+        }
         else
         {
             // Over the shoulder into the bag, or to the others in the hotbar.
@@ -115,6 +136,7 @@ public class ItemHolder : MonoBehaviour
             Held = null;
             StopCharging();
         }
+        item.LeaveHand(false);
         inventory.Remove(item);
         Transform thing = item.transform;
         thing.rotation = Quaternion.Euler(0f, player.transform.eulerAngles.y, 0f) * Quaternion.Euler(item.holdAngles);
@@ -182,10 +204,9 @@ public class ItemHolder : MonoBehaviour
         Held = wanted;
         action = wanted != null ? wanted.GetComponent<ItemAction>() : null;
         if (wanted == null) return;
-        handTurn = wanted.transform.rotation;
-
         // Its own position doesn't change until LateUpdate, so PickUp can still use it.
-        lastLocal = PocketPosition;
+        begins = true;
+        flying = 0f;
         wanted.gameObject.SetActive(true);
     }
 
@@ -247,34 +268,147 @@ public class ItemHolder : MonoBehaviour
         return false;
     }
 
-    // After the camera has moved, so the item doesn't lag behind the view.
     private void LateUpdate()
     {
         MoveStowed();
-        if (Held == null) return;
-
-        // Both hands are at the bag while it is open.
-        Vector3 local = InventoryUI.IsOpen ? BagPosition + Vector3.down : Held.holdPosition + Vector3.back * (pullBack * Charge);
-        if (Charge >= 1f) local += (Vector3)(Random.insideUnitCircle * 0.006f); // trembling with effort
-        Quaternion angles = Quaternion.Euler(Held.holdAngles) * Quaternion.Euler(-25f * Charge, 0f, 0f);
-
-        Transform item = Held.transform;
-        float t = 1f - Mathf.Exp(-FollowSpeed * Time.deltaTime);
-        // Walking and turning move it along rigidly; only the hand itself eases.
-        lastLocal = Vector3.Lerp(lastLocal, local, t);
-        handTurn = Quaternion.Slerp(handTurn, transform.rotation * angles, t);
-        Vector3 shift = action != null ? action.HandShift : Vector3.zero;
-        Quaternion turn = action != null ? transform.rotation * action.HandTurn * Quaternion.Inverse(transform.rotation) : Quaternion.identity;
-        // Farther away while zoomed in, so it looks just as large and stays in the same corner.
-        Vector3 place = lastLocal + shift;
-        place.z *= view.Zoom;
-        item.SetPositionAndRotation(transform.TransformPoint(place), turn * handTurn);
+        if (Held != null && placedAt != Time.frameCount) Place(null, Vector3.zero, 0f, default, 0f, Time.deltaTime, out _);
     }
 
-    private Vector3 lastLocal;
+    private Vector3 lastLocal, flyFrom, aside;          // aside = what HeldShape added, as seen from the player
+    private Quaternion flyTurn, tilt = Quaternion.identity;
+    private float flying;       // 1 to 0, from the ground into the hand
+    private bool begins;
+    private int placedAt = -1;
+    private HeldShape.Rod shape;
+
+    // For the pull of the arm: true while it swings or is about to throw, so it goes along with the view completely.
+    private float busy;
+
+    // Puts the item where the hand can hold it, after the camera and the body have moved. 'handNow' is where the hand is
+    // hanging; a new item begins there. PlayerBody calls this; without a body it goes to the same place by itself.
+    // Returns false when it is out of sight, while the bag is open.
+    public bool Place(Transform shoulder, Vector3 handNow, float reach, HeldShape.Player body, float handThick, float dt, out Grasp grasp)
+    {
+        grasp = default;
+        placedAt = Time.frameCount;
+        Transform item = Held.transform;
+        ItemGrip how = Held.Grip;
+        Held.Show(!InventoryUI.IsOpen);
+        if (InventoryUI.IsOpen)
+        {
+            // Both hands are at the bag while it is open.
+            item.SetPositionAndRotation(transform.TransformPoint(BagPosition + Vector3.down), transform.rotation * Quaternion.Euler(Held.holdAngles));
+            begins = true;
+            return false;
+        }
+
+        // The hand doesn't always go along completely when he looks up or down, and a stick stays upright.
+        bool acts = Charge > 0f || action != null && action.IsBusy;
+        busy = Mathf.MoveTowards(busy, acts ? 1f : 0f, dt * (acts ? 9f : 4f));
+        float pitch = view.Pitch;
+        Vector2 hand = Vector2.Lerp(how.handFollows, Vector2.one, busy), turns = Vector2.Lerp(how.turnFollows, Vector2.one, busy);
+        Quaternion looks = transform.rotation;
+        Quaternion reaches = looks * Quaternion.Euler(-pitch * (1f - (pitch < 0f ? hand.x : hand.y)), 0f, 0f);
+        Quaternion holds = looks * Quaternion.Euler(-pitch * (1f - (pitch < 0f ? turns.x : turns.y)), 0f, 0f);
+
+        Quaternion rests = Quaternion.Euler(Held.holdAngles), angles = rests * Quaternion.Euler(-25f * Charge, 0f, 0f);
+        Vector3 inHand = how.grip * how.size, local = Held.holdPosition + rests * inHand - angles * inHand;
+        float ahead = (Held.holdPosition + rests * inHand).z;
+        local += new Vector3(0f, 0.15f * how.size, -Mathf.Min(pullBack * how.size, ahead * 0.3f)) * Charge;
+        if (Charge >= 1f) local += (Vector3)(Random.insideUnitCircle * (0.006f * how.size)); // trembling with effort
+        // To throw it, the hand goes back and up a little, and the item tilts in the hand. It stays in view.
+        Vector3 shift = action != null ? action.HandShift * how.size : Vector3.zero;
+
+        if (begins)
+        {
+            // It comes up out of the hand that was hanging there.
+            begins = false;
+            handTurn = holds * angles;
+            lastLocal = shoulder == null || flying > 0f ? PocketPosition : Quaternion.Inverse(reaches) * (handNow - handTurn * (how.grip * how.size) - transform.position);
+            aside = Vector3.zero;
+            tilt = Quaternion.identity;
+        }
+        float t = 1f - Mathf.Exp(-FollowSpeed * dt);
+        // Walking and turning move it along rigidly; only the hand itself eases.
+        lastLocal = Vector3.Lerp(lastLocal, local, t);
+        handTurn = Quaternion.Slerp(handTurn, holds * angles, t);
+        Quaternion turn = action != null ? holds * action.HandTurn * Quaternion.Inverse(holds) * handTurn : handTurn;
+
+        // An arm is only so long. Nearer to the eyes and just as much smaller, it looks exactly the same.
+        Vector3 out90 = reaches * (lastLocal + shift);
+        float nearer = 1f;
+        if (shoulder != null)
+        {
+            for (int i = 0; i < 12 && nearer > 0.6f; i++)
+            {
+                if ((transform.position + (out90 + turn * (how.grip * how.size)) * nearer - shoulder.position).sqrMagnitude <= reach * reach) break;
+                nearer -= 0.035f;
+            }
+        }
+        float size = how.size * nearer;
+
+        shape = new HeldShape.Rod
+        {
+            grip = transform.position + out90 * nearer + turn * (how.grip * size), turn = turn,
+            from = (how.from - how.grip) * size, to = (how.to - how.grip) * size, radius = how.radius * size, hand = Mathf.Max(handThick, how.thickness * size),
+        };
+        body.root = player.transform;
+        body.eyes = transform.position;
+        Quaternion faces = player.transform.rotation, back = Quaternion.Inverse(faces);
+        body.chest = transform.position + faces * new Vector3(0.12f, -0.16f, -0.05f);
+        body.shoulder = shoulder != null ? shoulder.position : body.chest;
+        body.reach = shoulder != null ? reach : 0f;
+
+        // First where there is plenty of room, gently, and then a little less room but always.
+        Vector3 wanted = shape.grip;
+        aside *= Mathf.Exp(-ComesBack * dt);
+        tilt = Quaternion.Slerp(tilt, Quaternion.identity, 1f - Mathf.Exp(-ComesBack * dt));
+        HeldShape.Rod free = shape;
+        free.grip += faces * aside;
+        free.turn = faces * tilt * back * turn;
+        HeldShape.Rod now = free;
+        HeldShape.Free(ref free, body, Air);
+        float gently = 1f - Mathf.Exp(-GoesAside * dt);
+        now.grip = Vector3.Lerp(now.grip, free.grip, gently);
+        now.turn = Quaternion.Slerp(now.turn, free.turn, gently);
+        HeldShape.Free(ref now, body, LeastAir);
+        shape = now;
+        aside = back * (shape.grip - wanted);
+        tilt = back * (shape.turn * Quaternion.Inverse(turn)) * faces;
+
+        Vector3 place = shape.grip - shape.turn * (how.grip * size);
+        Quaternion lies = shape.turn;
+        grasp = new Grasp { at = shape.grip, along = lies * how.along.normalized, palm = lies * how.palm, thickness = how.thickness * size };
+        if (flying > 0f)
+        {
+            flying = Mathf.Max(0f, flying - dt / FlySeconds);
+            float left = Mathf.SmoothStep(0f, 1f, flying);
+            place = Vector3.Lerp(place, transform.TransformPoint(flyFrom), left);
+            lies = Quaternion.Slerp(lies, transform.rotation * flyTurn, left);
+            size = Mathf.Lerp(size, 1f, left);
+        }
+        item.SetPositionAndRotation(place, lies);
+        item.localScale = Vector3.one * size;
+        return true;
+    }
+
+    // The last bit that the arm couldn't reach.
+    public void Nudge(Vector3 by)
+    {
+        shape.grip += by;
+        Held.transform.position += by;
+    }
+
+    // In this frame, by a throw and not by dropping it.
+    public bool JustThrown => Time.frameCount - thrownAt <= 1;
+    private int thrownAt = -9;
+
+    // How deep the item in hand is in something solid, in meters. Only for testing.
+    public float Depth(out Collider inside) => HeldShape.Depth(shape, player.transform, out inside);
 
     private void Throw()
     {
+        thrownAt = Time.frameCount;
         float speed = Mathf.Lerp(Held.throwSpeed.x, Held.throwSpeed.y, Charge);
         Vector3 direction = Quaternion.AngleAxis(-throwLift, transform.right) * transform.forward;
         Vector3 walking = Vector3.ProjectOnPlane(playerBody.linearVelocity, Vector3.up);
@@ -291,8 +425,12 @@ public class ItemHolder : MonoBehaviour
         inventory.Remove(item);
         StopCharging();
 
-        // Never let go on the other side of a wall or under the ground.
+        // It grows to its own size while it flies, and needs the room for that from the start.
         Vector3 position = item.transform.position;
+        float smaller = item.LeaveHand(true);
+        position = MakeRoom(item, position);
+
+        // Never let go on the other side of a wall or under the ground.
         Vector3 reach = position - transform.position;
         if (Physics.SphereCast(transform.position, 0.2f, reach.normalized, out RaycastHit hit, reach.magnitude + WallGap, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
@@ -302,10 +440,21 @@ public class ItemHolder : MonoBehaviour
         // Long things reach below the player's feet, so they are lifted clear of the ground first.
         if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit ground, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
-            float lowest = item.GetComponentInChildren<Renderer>().bounds.min.y + position.y - item.transform.position.y;
+            Bounds seen = item.GetComponentInChildren<Renderer>().bounds;
+            float lowest = position.y + (seen.min.y - item.transform.position.y) / smaller;
             position.y += Mathf.Max(0f, ground.point.y + GroundGap - lowest);
         }
         item.Release(position, velocity, spin, playerCollider);
+    }
+
+    // Away from what the whole item would be in.
+    private Vector3 MakeRoom(ThrowableItem item, Vector3 position)
+    {
+        ItemGrip how = item.Grip;
+        HeldShape.Rod whole = new HeldShape.Rod { grip = position, turn = item.transform.rotation, from = how.from, to = how.to, radius = how.radius, hand = how.radius };
+        Vector3 chest = transform.position + player.transform.rotation * new Vector3(0.12f, -0.16f, -0.05f);
+        if (HeldShape.Free(ref whole, new HeldShape.Player { root = player.transform, chest = chest, eyes = transform.position + Vector3.up * 50f }, 0.02f)) item.transform.rotation = whole.turn;
+        return whole.grip;
     }
 
     private void StopCharging()

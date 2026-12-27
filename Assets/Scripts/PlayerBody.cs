@@ -70,6 +70,9 @@ public class PlayerBody : MonoBehaviour
     private Spring height, leanAhead, leanAside, twist, support, hairBounce, hairTilt, packBounce, packTilt;
     private Vector3 pace, paceBefore, push;
     private Vector3 lastPlace;
+    private Vector3 shoulderAt, elbowWay;                   // where his right shoulder belongs, and where that elbow points
+    private readonly Quaternion[] held = new Quaternion[3];    // how that arm last held something, as seen from the body
+    private float reaching, thrown;                         // 1 to 0, after he let go of it
     private float phase, rhythm, turn, lag, offGround, air, down, stillFor, pose, holding, lastYaw, fall, bouncedAt, hipSpeedBefore;
     private bool wasOnGround = true, started;
 
@@ -110,6 +113,8 @@ public class PlayerBody : MonoBehaviour
         m = shown.size;
         hips = shown.hips; chest = shown.chest; head = shown.head; hair = shown.hair; pack = shown.pack;
         thighs = shown.thighs; shins = shown.shins; feet = shown.feet; arms = shown.arms; forearms = shown.forearms; hands = shown.hands;
+        shoulderAt = arms[1].localPosition;
+        reaching = 0f;
         pack.gameObject.SetActive(false);
         Paint();
         started = false;
@@ -528,11 +533,11 @@ public class PlayerBody : MonoBehaviour
 
         for (int i = 0; i < 2; i++)
         {
-            float side = i * 2 - 1, inHand = i == 1 ? holding : 0f;
+            float side = i * 2 - 1;
 
             // Every arm has a rhythm, a size and a direction of its own, and they all change slowly. Now and then it almost hangs still.
             int number = i * 10 + 3;
-            float wander = armWander * (1f - inHand);
+            float wander = armWander;
             float size = 1f + (0.42f * Wander(rhythm * 0.31f, number) + stepSize[i] - 1f) * wander;
             size *= 1f - 0.8f * Mathf.Min(wander, 1f) * Smooth(0.35f, 0.75f, Wander(rhythm * 0.13f, number + 1)) * (1f - 0.7f * run);
             float late = 0.035f + 0.075f * Wander(rhythm * 0.23f, number + 2) * wander;
@@ -545,7 +550,6 @@ public class PlayerBody : MonoBehaviour
             float with = Mathf.Cos((phase + (1 - i) * 0.5f - late) * Mathf.PI * 2f) * quick * ground;
             float goal = with * Mathf.Lerp(23f, Mathf.Lerp(20f, 33f, player.Sprinting), run) * size * armSwing + 5f * run + 5f * Wander(rhythm * 0.37f, number + 4) * wander * quick;
             goal += 2.2f * Wander(Time.time * 0.21f, number + 5) * wander * (1f - quick) + 1f;
-            goal = Mathf.Lerp(goal, 20f + goal * 0.18f - 70f * (holder != null ? holder.Charge : 0f), inHand);
             if (bagOpen) goal = 32f;
             goal += air * 16f;
             float before = swing[i].speed;
@@ -554,7 +558,6 @@ public class PlayerBody : MonoBehaviour
 
             // The forearm has weight too: it stays behind when the upper arm speeds up, and the hand behind the forearm.
             float bend = Mathf.Lerp(Mathf.Lerp(13f, 24f, quick), 64f, run) + (Mathf.Max(with, 0f) * 20f * size + 9f * Wander(rhythm * 0.41f, number + 6) * wander) * quick + air * 22f;
-            bend = Mathf.Lerp(bend, 68f, inHand);
             if (bagOpen) bend = 74f;
             elbow[i].speed -= (swing[i].speed - before) * 0.5f * loose;
             elbow[i].Move(bend, 10.5f, 0.5f, dt);
@@ -563,7 +566,7 @@ public class PlayerBody : MonoBehaviour
             wrist[i].Move(Mathf.Clamp(-elbow[i].speed * 0.06f - swing[i].speed * 0.045f, -30f, 30f) * loose, 15f, 0.45f, dt);
 
             // The swing itself points inward or outward, and the bent forearm turns in a little further.
-            Quaternion plane = Quaternion.Euler(0f, -side * aim[i].place, 0f), turnsIn = Quaternion.Euler(0f, -side * (Mathf.Lerp(10f, 2f, run) + 0.5f * aim[i].place) * (1f - inHand), 0f);
+            Quaternion plane = Quaternion.Euler(0f, -side * aim[i].place, 0f), turnsIn = Quaternion.Euler(0f, -side * (Mathf.Lerp(10f, 2f, run) + 0.5f * aim[i].place), 0f);
             forearms[i].localRotation = Quaternion.Euler(-elbow[i].place, 0f, 0f);
             hands[i].localRotation = Quaternion.Euler(wrist[i].place - 6f, 0f, -side * 4f);
             clear[i] = Mathf.MoveTowards(clear[i], 0f, dt * 40f);
@@ -577,9 +580,98 @@ public class PlayerBody : MonoBehaviour
 
         if (pose > 0f) LogoPose(Mathf.SmoothStep(0f, 1f, pose));
 
-        // Never in the way: of what he holds, of the hand above the eyes, or of the view ahead.
+        bool holds = HoldItem(dt);
+
+        // Never in the way: of the hand above the eyes, or of the view ahead. The arm that holds something is always there.
         bool show = !bagOpen && pose < 0.02f && (view == null || view.Pitch > 42f);
-        shown.Follow(show, show && holding < 0.5f);
+        shown.Follow(show, show || holds || reaching > 0f && !bagOpen);
+    }
+
+    // ---- What he holds ----
+
+    private const float InPalm = 0.045f;                    // from the wrist to the middle of the hand
+    private const float ShoulderGives = 0.05f;              // meters that the shoulder comes along when the arm is too short
+    private const float LetsGo = 0.28f, ThrowSeconds = 0.3f;
+    private const float MostCurled = 1.95f;                 // radians
+
+    // The right arm goes to the item in hand, and the end of it closes around it. The holder says where the item is, and
+    // the item goes nowhere the arm can't follow. Returns true while there is something in the hand.
+    private bool HoldItem(float dt)
+    {
+        arms[1].localPosition = shoulderAt;
+        shown.curl[1] = Vector3.zero;
+        if (holder == null) return false;
+        if (holder.Held != null)
+        {
+            Vector3 hanging = hands[1].position - hands[1].up * InPalm;
+            if (reaching < 1f) elbowWay = (forearms[1].position - (arms[1].position + hands[1].position) * 0.5f).normalized;
+            HeldShape.Player me = new HeldShape.Player { bodyTop = head.position, bodyBottom = hips.position, bodyWide = m.bodyDeep + 0.03f };
+            if (holder.Place(arms[1], hanging, m.upperArm + m.forearm + 0.02f, me, m.armWide, dt, out ItemHolder.Grasp grasp))
+            {
+                Hold(grasp, dt);
+                for (int i = 0; i < 3; i++) held[i] = Quaternion.Inverse(transform.rotation) * Joint(i).rotation;
+                reaching = 1f;
+                thrown = 0f;
+                return true;
+            }
+        }
+        else if (reaching == 1f && holder.JustThrown) thrown = 1f;
+
+        // Back to how it was hanging. After a throw it goes on in that direction first.
+        if (reaching <= 0f) return false;
+        if (thrown > 0f)
+        {
+            thrown = Mathf.Max(0f, thrown - dt / ThrowSeconds);
+            Vector3 way = view.transform.forward * 0.9f - transform.up * 0.25f - transform.right * 0.12f;
+            Quaternion ahead = HixzFigure.PointDown(way, transform.up);
+            for (int i = 0; i < 3; i++) held[i] = Quaternion.Slerp(held[i], Quaternion.Inverse(transform.rotation) * ahead, Follow(thrown > 0.35f ? 22f : 5f, dt));
+        }
+        else reaching = Mathf.Max(0f, reaching - dt / LetsGo);
+        float still = Mathf.SmoothStep(0f, 1f, reaching);
+        for (int i = 0; i < 3; i++) Joint(i).rotation = Quaternion.Slerp(Joint(i).rotation, transform.rotation * held[i], still);
+        return false;
+
+        Transform Joint(int i) => i == 0 ? arms[1] : i == 1 ? forearms[1] : hands[1];
+    }
+
+    private void Hold(in ItemHolder.Grasp grasp, float dt)
+    {
+        Vector3 along = grasp.along, right = transform.right, up = transform.up, ahead = transform.forward;
+        Vector3 palm = grasp.palm.sqrMagnitude > 0.01f ? grasp.palm : right - ahead * 0.35f - up * 0.2f;
+        palm = Vector3.ProjectOnPlane(palm, along).normalized;
+        if (palm.sqrMagnitude < 0.5f) palm = Vector3.ProjectOnPlane(-up, along).normalized;
+        float around = grasp.thickness + m.armWide * 0.92f;
+        Vector3 middle = grasp.at + palm * around, elbow = arms[1].position, hint = (right * 0.6f - up * 0.8f - ahead * 0.3f).normalized;
+        elbowWay = Vector3.Slerp(elbowWay, hint, Follow(9f, dt)).normalized;
+
+        Vector3 across = Vector3.Cross(along, palm).normalized, hand = across, wrist = middle;
+        for (int round = 0; round < 3; round++)
+        {
+            // The hand lies across the item, but turns along with the forearm a little.
+            Vector3 comes = (middle - elbow).normalized;
+            if (Vector3.Dot(across, comes) < 0f) across = -across;
+            hand = (across * 0.6f + Vector3.ProjectOnPlane(comes, palm) * 0.4f).normalized;
+            wrist = middle - hand * InPalm;
+
+            arms[1].localPosition = shoulderAt;
+            float longest = m.upperArm + m.forearm - 0.012f;
+            Vector3 far = wrist - arms[1].position;
+            if (far.magnitude > longest) arms[1].position += far.normalized * Mathf.Min(far.magnitude - longest, ShoulderGives);
+            HixzFigure.Bend(arms[1], forearms[1], m.upperArm, m.forearm, wrist, elbowWay, ahead);
+            elbow = forearms[1].position;
+        }
+        // The elbow goes outward until the arm is clear of his body and the backpack.
+        for (int k = 1; k <= 9 && InBody(1); k++)
+        {
+            Vector3 aside = Quaternion.AngleAxis(12f * k, (wrist - arms[1].position).normalized) * elbowWay, other = Quaternion.AngleAxis(-12f * k, (wrist - arms[1].position).normalized) * elbowWay;
+            HixzFigure.Bend(arms[1], forearms[1], m.upperArm, m.forearm, wrist, Vector3.Dot(aside, right) > Vector3.Dot(other, right) ? aside : other, ahead);
+        }
+        hands[1].rotation = HixzFigure.PointDown(hand, -palm);
+        shown.curl[1] = Vector3.Cross(hand, -palm).normalized * Mathf.Min((m.hand + m.armWide - 0.03f) / around, MostCurled);
+
+        // What the arm really can't reach comes to the hand.
+        Vector3 left = hands[1].position - wrist;
+        if (left.sqrMagnitude > 1e-8f) holder.Nudge(left);
     }
 
     // Is a part of this arm inside his chest, his belly or the backpack?

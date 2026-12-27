@@ -31,6 +31,9 @@ public abstract class PlayerFigure : MonoBehaviour
     [Tooltip("Left, right.")]
     public Transform[] thighs, shins, feet, arms, forearms, hands;
 
+    // How the end of each arm closes around something: the direction is the axis it goes around, and the length how far in radians.
+    [System.NonSerialized] public readonly Vector3[] curl = new Vector3[2];
+
     public abstract void SetColor(PlayerSettings.FigureColor color);
 
     // After the joints have moved. The arms that aren't shown are still in the shadow.

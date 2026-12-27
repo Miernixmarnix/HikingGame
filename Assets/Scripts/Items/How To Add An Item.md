@@ -23,3 +23,13 @@ Then:
 To move an item farther away and keep it looking just as large, multiply `Hold Position` and `Size` by the same number.
 An arm reaches about half a meter, so the hand can't be farther than 0.75 m from the eyes.
 Give the new item to the backpack and to saving as well: see `Inventory` and `Item Prefabs` on the Save System.
+Things that share a name but look different, like the rocks, go in `Others` of the same place on the bag (the prefab
+BackpackOpen). What has a place there can also be saved; it doesn't need to be on the Save System.
+
+## What works by itself
+
+- **It can't get lost.** Thrown where the player can't walk, it comes back to the path near them after a few seconds
+  (`LostItems`, on the camera). A new item needs nothing for that.
+- **It stays clear of the legs.** The hand moves to the side when a knee comes near.
+- **Walking with it**, like the hiking stick: add a `Hiking Pole` to the prefab. All its settings have a tooltip.
+- **Sounds when it lands**: `Impact Clips`, and if you like others for rock and for the jeep.

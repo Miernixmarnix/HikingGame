@@ -270,6 +270,68 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1541863}
   m_CullTransparentMesh: 1
+--- !u!1001 &11230829
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 20.846699
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.24142002
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -4.4700313
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5539389
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.05204112
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.8264436
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.08622251
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5957181886781214082, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+      propertyPath: m_Name
+      value: Rock_Skipping
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+--- !u!4 &11230830 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1869830097634406300, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+  m_PrefabInstance: {fileID: 11230829}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &19267760
 GameObject:
   m_ObjectHideFlags: 0
@@ -1383,6 +1445,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &74484994
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -1581,6 +1644,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &85530771
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -2460,6 +2524,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &120337454
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -2559,6 +2624,68 @@ CapsuleCollider:
   m_Height: 2.6
   m_Direction: 1
   m_Center: {x: 0, y: 1.0999999, z: 0}
+--- !u!1001 &125709722
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 369247085487066329, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_Name
+      value: Rock_Long
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 24.967604
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.14101331
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.23323
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.88471204
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.0010452814
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.46200147
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.06195335
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+--- !u!4 &125709723 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2084004454965422724, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+  m_PrefabInstance: {fileID: 125709722}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &131473750
 GameObject:
   m_ObjectHideFlags: 0
@@ -2787,6 +2914,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &136147019
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3376,6 +3504,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!64 &144599222
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -3501,6 +3630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &145455101
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3849,6 +3979,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &159087699
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -3918,6 +4049,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &160745722
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -4865,6 +4997,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &222230112
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -5106,6 +5239,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &227307020
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -6262,6 +6396,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &287387481
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -7133,6 +7268,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &334602845
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -7202,6 +7338,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &346596571
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -7396,6 +7533,68 @@ MonoBehaviour:
   count: {fileID: 1474823433}
   normalColor: {r: 0.4627451, g: 0.32156864, b: 0.24705882, a: 1}
   selectedColor: {r: 0.2901961, g: 0.1882353, b: 0.15686275, a: 1}
+--- !u!1001 &364949733
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 4792059893807058508, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_Name
+      value: Rock_Slab
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 16.396894
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.020329727
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -3.9227746
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.8835996
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.0286073
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.4673394
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.0052305628
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+--- !u!4 &364949734 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8504251207908876745, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+  m_PrefabInstance: {fileID: 364949733}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &371031059
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8065,6 +8264,68 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 16, z: 4.6300683}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &397013512
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 18.135199
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.023034163
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -4.7796926
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.7920991
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.009203128
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.6069168
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.06439223
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4755884886768955594, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+      propertyPath: m_Name
+      value: Rock_Sharp
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+--- !u!4 &397013513 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3536506394051157081, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+  m_PrefabInstance: {fileID: 397013512}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &398947426
 GameObject:
   m_ObjectHideFlags: 0
@@ -8111,6 +8372,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &398947429
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -8468,6 +8730,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &410213599
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -8689,6 +8952,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &425216032
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -8758,6 +9022,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &429239795
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -9063,6 +9328,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &458187353
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -9208,6 +9474,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &461350303
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -9517,6 +9784,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 2
+  hollow: 0
 --- !u!64 &467337956
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -10201,6 +10469,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &492828330
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -10224,6 +10493,68 @@ CapsuleCollider:
   m_Height: 1.2
   m_Direction: 1
   m_Center: {x: 0, y: 0.40000004, z: 0}
+--- !u!1001 &503909975
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 10.477645
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.08748857
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -7.61219
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.034372795
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.031526383
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.99835956
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.03320843
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7812905866518350889, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+      propertyPath: m_Name
+      value: Rock_Round
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+--- !u!4 &503909976 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2472837527842332387, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+  m_PrefabInstance: {fileID: 503909975}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &505646748
 GameObject:
   m_ObjectHideFlags: 0
@@ -10427,6 +10758,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &507066731
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -11570,6 +11902,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &535819042
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -11734,6 +12067,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &540926244
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -12169,6 +12503,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &564230412
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -12517,6 +12852,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &585595582
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -13620,6 +13956,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &626438511
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -14020,6 +14357,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &663092535
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -14563,6 +14901,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &685208754
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -14685,6 +15024,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &692407383
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -14908,6 +15248,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!64 &700413722
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -15033,6 +15374,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &701812196
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -16595,6 +16937,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &757975018
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -17518,6 +17861,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &826640683
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -17589,6 +17933,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 2
+  hollow: 0
 --- !u!64 &827396267
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -17714,6 +18059,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &828723422
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -18593,6 +18939,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &854254777
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -18662,6 +19009,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &854760685
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -19104,6 +19452,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &878440223
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -19880,6 +20229,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &923984021
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -20181,6 +20531,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &951925962
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -20250,6 +20601,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &957667481
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -23489,6 +23841,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &981025833
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -24410,6 +24763,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1029337656
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -24918,6 +25272,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1057013863
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -25215,6 +25570,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1066867772
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -25284,6 +25640,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1071223305
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -25353,6 +25710,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1071448029
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -25422,6 +25780,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1072776009
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -25955,6 +26314,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1111106916
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -26255,6 +26615,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1118658242
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -26875,6 +27236,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1160710371
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -27063,6 +27425,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1163533297
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -27374,6 +27737,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1179937389
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -27443,6 +27807,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1182282061
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -27717,6 +28082,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1190293597
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -28751,6 +29117,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1237563600
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -29108,6 +29475,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1259693154
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -29748,6 +30116,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 2
+  hollow: 0
 --- !u!64 &1288345493
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -30392,6 +30761,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 1
 --- !u!23 &1301498540
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -30905,6 +31275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1311587383
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -31165,6 +31536,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1327233578}
   - component: {fileID: 1327233577}
+  - component: {fileID: 1327233579}
   m_Layer: 0
   m_Name: Jeep Lamp
   m_TagString: Untagged
@@ -31183,7 +31555,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.42, a: 1}
-  m_Intensity: 1
+  m_Intensity: 2.4
   m_Range: 4.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -31252,6 +31624,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1301498529}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1327233579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1327233576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1333542956
 GameObject:
   m_ObjectHideFlags: 0
@@ -31404,6 +31805,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1337928095
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -31976,6 +32378,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1363204047
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -32377,6 +32780,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1379371844
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -32499,6 +32903,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1381167941
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -32568,6 +32973,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1381462395
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -33041,6 +33447,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1398392077
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -33110,6 +33517,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1399649680
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -33360,6 +33768,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1423825276
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -33766,6 +34175,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1429540466
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -33964,6 +34374,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1430660077
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -34153,6 +34564,68 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1450378057}
   m_Mesh: {fileID: 139104718799004830, guid: 8f0b82d546eaea346bc892c54cb34cd4, type: 2}
+--- !u!1001 &1451661660
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 22.785843
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.16851252
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.2742147
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9074796
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.0246937
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.41936705
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.0015472905
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5004034166261558743, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+      propertyPath: m_Name
+      value: Rock_Pebble
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+--- !u!4 &1451661661 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4464680271424937143, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+  m_PrefabInstance: {fileID: 1451661660}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1459500942
 GameObject:
   m_ObjectHideFlags: 0
@@ -34858,6 +35331,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1486789674
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -35003,6 +35477,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1492181708
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -35224,6 +35699,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1496810133
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -35319,8 +35795,6 @@ MonoBehaviour:
   jumpForce: 5
   groundCheckBuffer: 0.15
   maxStamina: 100
-  staminaDrainRate: 25
-  staminaRegenRate: 15
   staminaResumeThreshold: 10
 --- !u!136 &1498559669
 CapsuleCollider:
@@ -36576,6 +37050,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1522457056
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -37296,6 +37771,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1552843286
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -37365,6 +37841,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1558251392
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -37880,6 +38357,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1566770633
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -38159,6 +38637,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1599523260
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -38470,6 +38949,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1606881376
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -38746,6 +39226,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 2
+  hollow: 0
 --- !u!64 &1618684636
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -39940,6 +40421,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1680068187
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -40301,6 +40783,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1693629837
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -40959,6 +41442,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1720691559
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -41746,6 +42230,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1749704251
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -42532,6 +43017,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1795161746
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -42730,6 +43216,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1808195289
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -43857,6 +44344,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1874841629
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -44519,6 +45007,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1895498678
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -45302,6 +45791,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1945783302
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -45509,6 +45999,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1954845457
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -45714,6 +46205,45 @@ CapsuleCollider:
   m_Height: 2.6
   m_Direction: 1
   m_Center: {x: 0, y: 1.0999999, z: 0}
+--- !u!1 &1984934175
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1984934176}
+  m_Layer: 0
+  m_Name: Throwable Rocks
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1984934176
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1984934175}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 11230830}
+  - {fileID: 1451661661}
+  - {fileID: 397013513}
+  - {fileID: 125709723}
+  - {fileID: 503909976}
+  - {fileID: 2027366199}
+  - {fileID: 364949734}
+  - {fileID: 2073845315}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1986456913
 GameObject:
   m_ObjectHideFlags: 0
@@ -45995,6 +46525,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &1998603861
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -46178,6 +46709,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2012100148
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -46610,6 +47142,68 @@ CapsuleCollider:
   m_Height: 1.3
   m_Direction: 1
   m_Center: {x: 0, y: 0.45, z: 0}
+--- !u!1001 &2027366198
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 27.449764
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6007541
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.7407248
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.07367692
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.016703807
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9969323
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.020461109
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7058189089039102423, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+      propertyPath: m_Name
+      value: Rock_Block
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+--- !u!4 &2027366199 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2412530354780477345, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+  m_PrefabInstance: {fileID: 2027366198}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2029355457
 GameObject:
   m_ObjectHideFlags: 0
@@ -46804,6 +47398,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2034537867
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -47364,6 +47959,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2063300589
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -47604,6 +48200,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2073535052
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -47627,6 +48224,68 @@ CapsuleCollider:
   m_Height: 1.2
   m_Direction: 1
   m_Center: {x: 0, y: 0.40000004, z: 0}
+--- !u!1001 &2073845314
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1984934176}
+    m_Modifications:
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.4274573
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.081803076
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.7246268
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.88756627
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.003620286
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.46066082
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.0021744743
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6064975442662915486, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+      propertyPath: m_Name
+      value: Rock_Big
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+--- !u!4 &2073845315 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 224278216545394388, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+  m_PrefabInstance: {fileID: 2073845314}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2075179524
 GameObject:
   m_ObjectHideFlags: 0
@@ -48153,6 +48812,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2090641226
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -48255,6 +48915,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2097693384
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -48324,6 +48985,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2106120318
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -49111,6 +49773,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceType
   surface: 3
+  hollow: 0
 --- !u!136 &2136713955
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -49235,7 +49898,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2136823256}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -49581,3 +50244,4 @@ SceneRoots:
   - {fileID: 65584670}
   - {fileID: 92791570}
   - {fileID: 235514468}
+  - {fileID: 1984934176}

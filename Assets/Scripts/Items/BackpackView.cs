@@ -180,7 +180,7 @@ public class BackpackView : MonoBehaviour
         return false;
     }
 
-    private Shown Make(ThrowableItem item) => new Shown { Item = item, Place = bag.For(item), Model = BagModel.Of(bag.For(item).item), Spot = -1 };
+    private Shown Make(ThrowableItem item) => new Shown { Item = item, Place = bag.For(item), Model = BagModel.Of(bag.PrefabOf(item)), Spot = -1 };
 
     private int FreeSpot(Shown shown)
     {
@@ -239,7 +239,7 @@ public class BackpackView : MonoBehaviour
         Shown shown = all.Find(s => s.Item == item && s.FlyLeft < 0f);
         if (shown == null || shown.Carried > 0.5f) return;
         shown.HandPlace = OnScreen(from);
-        shown.HandSize = shown.Place.size;
+        shown.HandSize = shown.Place.size * shown.Item.sizeOnBag;
         shown.Carried = 1f;
     }
 
@@ -409,7 +409,7 @@ public class BackpackView : MonoBehaviour
             {
                 Vector3 to = OnScreen(pointer), way = to - shown.HandPlace;
                 shown.HandPlace = Vector3.Lerp(shown.HandPlace, to, 1f - Mathf.Exp(-30f * time));
-                shown.HandSize = Mathf.Lerp(shown.HandSize > 0f ? shown.HandSize : shown.Place.size, shown.Place.carrySize, ease);
+                shown.HandSize = Mathf.Lerp(shown.HandSize > 0f ? shown.HandSize : shown.Place.size * shown.Item.sizeOnBag, shown.Place.carrySize * shown.Item.sizeOnBag, ease);
                 // Hangs back a little while the hand moves.
                 shown.Swing = Vector3.Lerp(shown.Swing, new Vector3(way.y, 0f, way.x) * -160f, ease);
             }
@@ -436,7 +436,7 @@ public class BackpackView : MonoBehaviour
     private Matrix4x4 Rest(Shown shown)
     {
         Transform spot = shown.Place.spots[shown.Spot];
-        return bagPlace * bag.transform.worldToLocalMatrix * Matrix4x4.TRS(spot.position, spot.rotation, Vector3.one * shown.Place.size);
+        return bagPlace * bag.transform.worldToLocalMatrix * Matrix4x4.TRS(spot.position, spot.rotation, Vector3.one * shown.Place.size * shown.Item.sizeOnBag);
     }
 
     private Matrix4x4 Pose(Shown shown)
@@ -455,7 +455,7 @@ public class BackpackView : MonoBehaviour
             at += (aside * shift.x + (Vector3)bagPlace.GetColumn(1) * shift.y + (eye - at).normalized * shift.z) * hover;
             place = Vector3.Lerp(at, place, shown.Carried);
             angle = Quaternion.Slerp(rest.rotation, angle, shown.Carried);
-            size = Mathf.Lerp(Mathf.Lerp(shown.Place.size, shown.Place.hoverSize, hover), size, shown.Carried);
+            size = Mathf.Lerp(Mathf.Lerp(shown.Place.size * shown.Item.sizeOnBag, shown.Place.hoverSize * shown.Item.sizeOnBag, hover), size, shown.Carried);
         }
         return Matrix4x4.TRS(place, angle, Vector3.one * Mathf.Max(size, 0.0001f));
     }

@@ -19,15 +19,16 @@ public class BagModel
     private Vector3[] corners;      // three for every triangle
 
     private static readonly int Picture = Shader.PropertyToID("_MainTex"), Tint = Shader.PropertyToID("_Tint");
-    private static readonly Dictionary<string, BagModel> known = new Dictionary<string, BagModel>();
+    private static readonly Dictionary<ThrowableItem, BagModel> known = new Dictionary<ThrowableItem, BagModel>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Forget() => known.Clear();
 
-    public static BagModel Of(ThrowableItem item)
+    // Of a prefab, see BagLayout.PrefabOf.
+    public static BagModel Of(ThrowableItem prefab)
     {
-        if (known.TryGetValue(item.itemName, out BagModel model)) return model;
-        return known[item.itemName] = new BagModel(item.transform, true);
+        if (known.TryGetValue(prefab, out BagModel model)) return model;
+        return known[prefab] = new BagModel(prefab.transform, true);
     }
 
     public BagModel(Transform root, bool makeOneLong)

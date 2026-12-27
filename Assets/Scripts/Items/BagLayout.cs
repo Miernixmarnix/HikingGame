@@ -15,6 +15,9 @@ public class BagLayout : MonoBehaviour
         public string name;
         public ThrowableItem item;
 
+        [Tooltip("Others with the same name that look different, like the other rocks. They share the spots and the maximum.")]
+        public ThrowableItem[] others = new ThrowableItem[0];
+
         [Tooltip("How many the player can carry, on the bag and in the hotbar together.")]
         public int maximum = 1;
 
@@ -53,6 +56,27 @@ public class BagLayout : MonoBehaviour
 
     // Null when there is no place for it on the bag.
     public Place For(ThrowableItem item) => places.Find(p => p.item != null && p.item.itemName == item.itemName);
+
+    // What the item was made from, or the first of its kind. Null when there is no place for it.
+    public ThrowableItem PrefabOf(ThrowableItem item)
+    {
+        Place place = For(item);
+        if (place == null) return null;
+        ThrowableItem own = PrefabWith(item.saveId);
+        return own != null ? own : place.item;
+    }
+
+    // By save id. The part after a # tells copies apart.
+    public ThrowableItem PrefabWith(string saveId)
+    {
+        string id = saveId.Split('#')[0];
+        foreach (Place place in places)
+        {
+            if (place.item != null && place.item.saveId == id) return place.item;
+            foreach (ThrowableItem other in place.others) if (other != null && other.saveId == id) return other;
+        }
+        return null;
+    }
 
 #if UNITY_EDITOR
     // Shows in the Editor where everything goes.

@@ -15,6 +15,9 @@ public class ThrowableItem : MonoBehaviour
     [Tooltip("Shown in the hotbar. Made by Trailhead > Setup Backpack And Items.")]
     public Sprite icon;
 
+    [Tooltip("How large it is on the bag, compared with the others of its kind.")]
+    [Range(0.2f, 1f)] public float sizeOnBag = 1f;
+
     [Tooltip("Off = it can be held and dropped, but not thrown.")]
     public bool canBeThrown = true;
 
@@ -66,6 +69,14 @@ public class ThrowableItem : MonoBehaviour
 
     public AudioClip[] impactClips;
     [Range(0f, 1f)] public float impactVolume = 0.6f;
+    [Tooltip("On rock and on the road. Empty = the same as everywhere.")]
+    public AudioClip[] hardImpactClips = new AudioClip[0];
+    [Tooltip("On something hollow, like the jeep. Empty = as on rock.")]
+    public AudioClip[] hollowImpactClips = new AudioClip[0];
+    [Tooltip("Below 1 = lower, for something heavy.")]
+    [Range(0.5f, 1.6f)] public float impactPitch = 1f;
+    [Tooltip("Seconds after a sound before the next one, so it doesn't rattle while it rolls.")]
+    public float impactPause = 0.12f;
 
     private const float SlowestSound = 1.2f;      // softer hits than this are silent, in m/s
     private const float SlowestStick = 7f;
@@ -73,11 +84,11 @@ public class ThrowableItem : MonoBehaviour
     private const float StickDelay = 0.25f;       // seconds after letting go before it can stick
     private const float StickDepth = 0.12f;
     private const float FallLimit = 60f;          // this far below its start it comes back
-    private const float SoundPause = 0.12f;
     private const float HardLanding = 2f;         // m/s
     private const float TouchMemory = 0.1f;       // seconds; small hops still count as touching
     private const float RestSpeed = 0.12f, RestSpin = 0.5f; // slower than this for RestTime, it lies still
     private const float RestTime = 0.4f;
+    private const float CreepTime = 2.5f;        // seconds of rolling, after which it may stop from a higher speed
 
     private const float GrowSeconds = 0.25f;      // back to its own size after it was in the hand
 
@@ -185,7 +196,9 @@ public class ThrowableItem : MonoBehaviour
             if (rebound > 0f) body.linearVelocity -= touchNormal * (rebound * landingSoftness);
         }
 
-        bool slow = touching && body.linearVelocity.sqrMagnitude < RestSpeed * RestSpeed && body.angularVelocity.sqrMagnitude < RestSpin * RestSpin;
+        // Something round would creep down a slope for a long time.
+        float creep = 1f + Mathf.Max(0f, rollTime - CreepTime);
+        bool slow = touching && body.linearVelocity.magnitude < RestSpeed * creep && body.angularVelocity.magnitude < RestSpin * creep;
         restTimer = slow ? restTimer + Time.fixedDeltaTime : 0f;
         if (restTimer < RestTime) return;
         restTimer = 0f;
@@ -344,7 +357,7 @@ public class ThrowableItem : MonoBehaviour
         Touch(collision);
         float speed = collision.relativeVelocity.magnitude;
         if (IsHeld || stuck || speed < SlowestSound) return;
-        PlayImpact(speed);
+        PlayImpact(speed, collision.collider);
 
         // Walking into it is not a throw.
         if (collision.rigidbody != null) return;
@@ -375,14 +388,17 @@ public class ThrowableItem : MonoBehaviour
         return true;
     }
 
-    private void PlayImpact(float speed)
+    private void PlayImpact(float speed, Collider on)
     {
         if (audioSource == null || Time.time < nextSound) return;
-        AudioClip clip = RandomAudioUtility.PickRandomExcluding(impactClips, lastClip);
+        AudioClip[] clips = impactClips;
+        SurfaceType surface = hardImpactClips.Length > 0 ? on.GetComponentInParent<SurfaceType>() : null;
+        if (surface != null && surface.surface == SurfaceType.Surface.Rock) clips = surface.hollow && hollowImpactClips.Length > 0 ? hollowImpactClips : hardImpactClips;
+        AudioClip clip = RandomAudioUtility.PickRandomExcluding(clips, lastClip);
         if (clip == null) return;
         lastClip = clip;
-        nextSound = Time.time + SoundPause;
-        audioSource.pitch = Random.Range(0.9f, 1.15f);
+        nextSound = Time.time + impactPause;
+        audioSource.pitch = Random.Range(0.9f, 1.15f) * impactPitch;
         audioSource.PlayOneShot(clip, impactVolume * Mathf.Clamp01(speed / 10f));
     }
 }

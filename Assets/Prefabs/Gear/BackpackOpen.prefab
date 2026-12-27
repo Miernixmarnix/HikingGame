@@ -121,6 +121,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1263906487562340338
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7663058030854729863}
+  m_Layer: 0
+  m_Name: 'Spot: Rock 4'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7663058030854729863
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1263906487562340338}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.050984774, y: 0.99610895, z: -0.021036249, w: -0.06873911}
+  m_LocalPosition: {x: -0.122, y: 0.56, z: 0.184}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5125249767051977936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1635181517837298067
 GameObject:
   m_ObjectHideFlags: 0
@@ -147,6 +178,37 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.6364061, y: -0.24777722, z: 0.19493546, w: 0.7039843}
   m_LocalPosition: {x: 0.042065695, y: 0.852885, z: 0.051392816}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5125249767051977936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1772863368069660614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3120607477589828781}
+  m_Layer: 0
+  m_Name: 'Spot: Rock 1'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3120607477589828781
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1772863368069660614}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.19895639, y: -0.15753375, z: -0.13101512, w: 0.9583499}
+  m_LocalPosition: {x: 0, y: 0.57, z: 0.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -380,6 +442,11 @@ Transform:
   - {fileID: 3493505918019406331}
   - {fileID: 7222107721281852312}
   - {fileID: 6744504753850668014}
+  - {fileID: 3120607477589828781}
+  - {fileID: 6189219674763857565}
+  - {fileID: 5297614909038381946}
+  - {fileID: 7663058030854729863}
+  - {fileID: 9138123409481284934}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4739326813424832383
@@ -397,6 +464,7 @@ MonoBehaviour:
   places:
   - name: Pine cones
     item: {fileID: 8498596772370986529, guid: a674afeae7f9b444cb96ff156549a1a2, type: 3}
+    others: []
     maximum: 10
     fullText: You can only carry 10 pine cones
     size: 0.125
@@ -418,6 +486,7 @@ MonoBehaviour:
     - {fileID: 5645339549193884807}
   - name: Walking stick
     item: {fileID: 4697017313436284335, guid: f46857a149fdfe3419a3f59019eb6fc0, type: 3}
+    others: []
     maximum: 1
     fullText: You can only carry 1 walking stick
     size: 1.12
@@ -430,6 +499,7 @@ MonoBehaviour:
     - {fileID: 3493505918019406331}
   - name: Pocket knife
     item: {fileID: 4129203593400317145, guid: 8970ed9381752c4428625ebfb9d348fd, type: 3}
+    others: []
     maximum: 1
     fullText: You can only carry 1 pocket knife
     size: 0.34
@@ -442,6 +512,7 @@ MonoBehaviour:
     - {fileID: 7222107721281852312}
   - name: Lighter
     item: {fileID: 7071642663494280941, guid: 421db19c106c2254ba0cbfbc13526426, type: 3}
+    others: []
     maximum: 1
     fullText: You can only carry 1 lighter
     size: 0.125
@@ -452,9 +523,64 @@ MonoBehaviour:
     light: 1
     spots:
     - {fileID: 6744504753850668014}
+  - name: Rocks
+    item: {fileID: 8801406281480561148, guid: f74bbcebe673fd141b7f6d27365566bc, type: 3}
+    others:
+    - {fileID: 2113975401375730858, guid: 44121dce17ee36f469279914b5a70edf, type: 3}
+    - {fileID: 5901096888859255152, guid: 92f189b7b731acf4dbf0638a129c6661, type: 3}
+    - {fileID: 7409228990059489446, guid: bd1c43a3d01641743a84892b0034f6f8, type: 3}
+    - {fileID: 1438898279986161116, guid: a794cc8956422a04f99231e17c7a89ec, type: 3}
+    - {fileID: 5163062390686519640, guid: 2b903da540fd6ed4197171e9a558b8f9, type: 3}
+    - {fileID: 8610693681823661032, guid: fcb3aad35a8beb44591cc40d78554e1f, type: 3}
+    - {fileID: 7782789384957446457, guid: 659b4e6deaabb3342b6be3dfabc56234, type: 3}
+    maximum: 5
+    fullText: You can only carry 5 rocks
+    size: 0.08
+    hoverSize: 0.26
+    hoverShift: {x: 0, y: 0.07, z: 0.3}
+    carrySize: 0.24
+    carryAngles: {x: -20, y: 20, z: -10}
+    light: 1
+    spots:
+    - {fileID: 3120607477589828781}
+    - {fileID: 6189219674763857565}
+    - {fileID: 5297614909038381946}
+    - {fileID: 7663058030854729863}
+    - {fileID: 9138123409481284934}
   body: {fileID: 879230955927370453}
   lid: {fileID: 6667780248385971848}
   lidAngle: 112
+--- !u!1 &5959637377475019009
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6189219674763857565}
+  m_Layer: 0
+  m_Name: 'Spot: Rock 2'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6189219674763857565
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5959637377475019009}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.06139531, y: 0.9859939, z: 0.13502857, w: 0.07624899}
+  m_LocalPosition: {x: -0.064, y: 0.565, z: 0.196}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5125249767051977936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5998018195309630407
 GameObject:
   m_ObjectHideFlags: 0
@@ -579,6 +705,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5125249767051977936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7096880216402143667
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5297614909038381946}
+  m_Layer: 0
+  m_Name: 'Spot: Rock 3'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5297614909038381946
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7096880216402143667}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.061048545, y: 0, z: 0, w: 0.99813485}
+  m_LocalPosition: {x: 0.064, y: 0.565, z: 0.196}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5125249767051977936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7529288825932651490
 GameObject:
   m_ObjectHideFlags: 0
@@ -636,6 +793,37 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.021388605, y: 0.7467811, z: -0.66228807, w: 0.05687814}
   m_LocalPosition: {x: -0.14172035, y: 0.852422, z: 0.051794123}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5125249767051977936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7883350262722829186
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9138123409481284934}
+  m_Layer: 0
+  m_Name: 'Spot: Rock 5'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9138123409481284934
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7883350262722829186}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.10887363, y: 0.1278524, z: 0.08976858, w: 0.9817036}
+  m_LocalPosition: {x: 0.126, y: 0.562, z: 0.195}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

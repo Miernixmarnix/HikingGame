@@ -155,9 +155,23 @@ public static class BackpackSetup
 
         PrefabUtility.SaveAsPrefabAsset(root, OpenPath);
         Object.DestroyImmediate(root);
+        ArubaRocks.GiveThemAPlace();
     }
 
-    private static BagLayout.Place AddPlace(BagLayout bag, string name, string prefab, int maximum, string fullText)
+    // For something new, on the bag that is there already. Nothing happens when it has a place.
+    internal static void AddToOpenBag(string name, System.Action<BagLayout> add)
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(OpenPath);
+        BagLayout bag = root.GetComponent<BagLayout>();
+        if (!bag.places.Any(p => p.name == name))
+        {
+            add(bag);
+            PrefabUtility.SaveAsPrefabAsset(root, OpenPath);
+        }
+        PrefabUtility.UnloadPrefabContents(root);
+    }
+
+    internal static BagLayout.Place AddPlace(BagLayout bag, string name, string prefab, int maximum, string fullText)
     {
         ThrowableItem item = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Gear/{prefab}.prefab").GetComponent<ThrowableItem>();
         BagLayout.Place place = new BagLayout.Place { name = name, item = item, maximum = maximum, fullText = fullText };
@@ -165,7 +179,7 @@ public static class BackpackSetup
         return place;
     }
 
-    private static Transform AddSpot(Transform bag, string name, Vector3 place, Vector3 angles)
+    internal static Transform AddSpot(Transform bag, string name, Vector3 place, Vector3 angles)
     {
         Transform spot = new GameObject($"Spot: {name}").transform;
         spot.SetParent(bag, false);

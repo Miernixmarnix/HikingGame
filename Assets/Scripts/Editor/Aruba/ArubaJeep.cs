@@ -46,7 +46,9 @@ internal static class ArubaJeep
         jeep.transform.SetParent(parent, false);
         jeep.GetComponent<MeshFilter>().sharedMesh = mesh;
         jeep.GetComponent<MeshRenderer>().sharedMaterials = new[] { Material("M_JeepPaint", picture, 0.35f, 0.72f, 1f), Material("M_JeepDark", picture, 0f, 0.22f, 1f), Material("M_JeepGlass", picture, 0f, 0.93f, 0.72f) };
-        jeep.AddComponent<SurfaceType>().surface = SurfaceType.Surface.Rock;
+        SurfaceType metal = jeep.AddComponent<SurfaceType>();
+        metal.surface = SurfaceType.Surface.Rock;
+        metal.hollow = true;
 
         void Solid(float low, float high, float from, float to, float half)
         {

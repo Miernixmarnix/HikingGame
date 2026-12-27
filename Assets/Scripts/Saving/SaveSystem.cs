@@ -319,6 +319,7 @@ public class SaveSystem : MonoBehaviour
         {
             if (items.TryGetValue(id, out ThrowableItem item)) return item;
             ThrowableItem prefab = Array.Find(itemPrefabs, p => p.saveId == id.Split('#')[0]);
+            if (prefab == null && inventory.bag != null) prefab = inventory.bag.PrefabWith(id);
             if (prefab == null) return null;
             item = Instantiate(prefab, player.transform.position, prefab.transform.rotation);
             item.name = prefab.name;

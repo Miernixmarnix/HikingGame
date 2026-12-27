@@ -76,11 +76,18 @@ public class LostItems : MonoBehaviour
                 one.isFine = false;
                 one.lies = 0f;
             }
-            bool still = item.IsLying || Time.time - item.LetGoAt > RollsFor;
+            bool fell = FellOff(at);
+            bool still = item.IsLying || fell || Time.time - item.LetGoAt > RollsFor;
             one.lies = still ? one.lies + Time.deltaTime : 0f;
-            if (still && one.lies >= LiesFor && Time.time >= one.again) looking.Add(one);
+            if (still && (fell || one.lies >= LiesFor) && Time.time >= one.again) looking.Add(one);
             else if (!still) Forget(one);
         }
+    }
+
+    // Over the edge of the land, with nothing below to land on. (Not from the item itself: a stick would be in the way of its own ray.)
+    private bool FellOff(Vector3 at)
+    {
+        return at.y < holder.player.transform.position.y - 12f && !Physics.Raycast(at + Vector3.down * 2f, Vector3.down, 400f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
 
     private static void Forget(Loose one)

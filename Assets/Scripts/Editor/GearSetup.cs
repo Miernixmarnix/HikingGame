@@ -330,7 +330,7 @@ public static class GearSetup
         return material;
     }
 
-    private static ThrowableItem AddThrowable(GameObject root, float mass, float spinDamping)
+    internal static ThrowableItem AddThrowable(GameObject root, float mass, float spinDamping)
     {
         Rigidbody body = root.AddComponent<Rigidbody>();
         body.mass = mass;
@@ -384,7 +384,7 @@ public static class GearSetup
     private static readonly Vector3 LighterIconAngles = new Vector3(-12f, 25f, -8f), KnifeIconAngles = new Vector3(0f, 0f, 40f);
 
     // Photographs the prefab for the hotbar, once.
-    private static GameObject WithIcon(GameObject prefab, Vector3 angles, float brightness = 1f, bool again = false)
+    internal static GameObject WithIcon(GameObject prefab, Vector3 angles, float brightness = 1f, bool again = false)
     {
         if (prefab.GetComponent<ThrowableItem>().icon != null && !again) return prefab;
 
@@ -479,7 +479,7 @@ public static class GearSetup
         importer.SaveAndReimport();
     }
 
-    private static PhysicsMaterial BounceMaterial(string name, float bounce, float friction)
+    internal static PhysicsMaterial BounceMaterial(string name, float bounce, float friction)
     {
         string path = $"Assets/Materials/{name}.physicMaterial";
         PhysicsMaterial material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);

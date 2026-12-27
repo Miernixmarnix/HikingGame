@@ -17,4 +17,7 @@ public class SurfaceType : MonoBehaviour
     }
 
     public Surface surface = Surface.Default;
+
+    [Tooltip("Sounds dull when something is thrown against it, like the jeep.")]
+    public bool hollow;
 }

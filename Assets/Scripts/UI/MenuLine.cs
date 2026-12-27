@@ -18,6 +18,9 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     private float amount;
     private bool chosen;
 
+    // The keys are for something else: choosing a key, or typing a code.
+    public static bool KeysAreTaken => KeyRow.IsListening || CoopPage.IsTyping;
+
     // For a menu, every frame: the first press of an arrow key (or W or S) chooses the first line. After that
     // Unity moves the choice.
     public static void ChooseWithKeys(Selectable first)
@@ -25,8 +28,8 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         EventSystem events = EventSystem.current;
         Keyboard keys = Keyboard.current;
         if (events == null || keys == null) return;
-        events.sendNavigationEvents = !KeyRow.IsListening; // or the new key would also choose another line
-        if (KeyRow.IsListening) return;
+        events.sendNavigationEvents = !KeysAreTaken; // or the new key would also choose another line
+        if (KeysAreTaken) return;
         GameObject chosen = events.currentSelectedGameObject;
         if (chosen != null && chosen.activeInHierarchy) return;
         if (keys.downArrowKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame)

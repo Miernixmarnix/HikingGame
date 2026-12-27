@@ -15,7 +15,14 @@ public class GearGate : ThoughtBorder
 
     // It has its own lines, so it doesn't count along with the borders on the roads.
     protected override Memory Said => own;
-    protected override bool IsOpen => inventory != null && inventory.HasBackpack;
+    // For now a hike together stays on the parking lot.
+    protected override bool IsOpen => HasBackpack && !CoopGame.IsShared;
+    private bool HasBackpack => inventory != null && inventory.HasBackpack;
+
+    protected override Line[] Lines => HasBackpack ? CoopGame.IsGuest ? VoiceLines.Second.notYet : notYet : CoopGame.IsGuest ? VoiceLines.Second.withoutBackpack : lines;
+    protected override bool Hums => !HasBackpack && base.Hums;
+
+    private static readonly Line[] notYet = { new Line { text = "Let's look around here a little longer first." } };
 
     protected override void Start()
     {
@@ -25,5 +32,8 @@ public class GearGate : ThoughtBorder
 
     private void Update() => wall.enabled = !IsOpen;
 
-    protected override void OnSaid() => line.Show();
+    protected override void OnSaid()
+    {
+        if (!HasBackpack) line.Show();
+    }
 }

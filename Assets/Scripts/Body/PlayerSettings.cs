@@ -43,7 +43,16 @@ public class PlayerSettings : ScriptableObject
         new FigureColor { name = "Dark blue", color = new Color32(0x1B, 0x2F, 0x5B, 255), edge = 0.25f },
         new FigureColor { name = "Dark red", color = new Color32(0x7A, 0x1E, 0x22, 255), edge = 0.12f },
         new FigureColor { name = "Dark orange", color = new Color32(0xB8, 0x50, 0x1A, 255), edge = 0.08f },
+        new FigureColor { name = "Yellow", color = new Color32(0xC7, 0x9A, 0x2B, 255), edge = 0.05f },
     };
+
+    [Tooltip("What the other hiker wears on his back. Your own body only has it in his shadow.")]
+    public GameObject backpack;
+
+    [Header("Hiking together: the colors of the one with the code, and of the friend")]
+    [Tooltip("Names from the list above. The first one is for who doesn't choose.")]
+    public string[] hostColors = { "Black", "Dark blue", "Yellow" };
+    public string[] guestColors = { "White", "Dark orange", "Dark red" };
 
     private static PlayerSettings current;
     public static PlayerSettings Current => current != null ? current : current = Resources.Load<PlayerSettings>("Player Body");
@@ -60,7 +69,8 @@ public class PlayerSettings : ScriptableObject
     {
         get
         {
-            string name = PlayerPrefs.GetString(ColorKey, "");
+            if (role != Role.Alone) return together;
+            string name = GameCopy.GetString(ColorKey, "");
             FigureColor[] all = Current.colors;
             foreach (FigureColor one in all) if (one.name == name) return one;
             return all[0];
@@ -68,11 +78,52 @@ public class PlayerSettings : ScriptableObject
         set
         {
             if (value == Chosen) return;
-            PlayerPrefs.SetString(ColorKey, value.name);
+            if (role != Role.Alone) together = value;
+            else GameCopy.SetString(ColorKey, value.name);
             ColorChanged?.Invoke();
         }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => ColorChanged = null;
+    private static void ResetStatics()
+    {
+        ColorChanged = null;
+        role = Role.Alone;
+        together = null;
+        palette = null;
+    }
+
+    // ---- Hiking together. That color is another one, and is forgotten afterwards ----
+
+    public enum Role { Alone, Host, Guest }
+
+    private static Role role;
+    private static FigureColor together;
+    private static FigureColor[] palette;
+
+    public static void SetRole(Role to)
+    {
+        if (role == to) return;
+        role = to;
+        palette = null;
+        together = to != Role.Alone ? Palette[0] : null;
+        ColorChanged?.Invoke();
+    }
+
+    // The colors that this player can choose from now. The same array as long as that doesn't change.
+    public static FigureColor[] Palette => role == Role.Alone ? Current.colors : palette ??= Of(role);
+
+    // The color of the other one. A name that he can't have gives his first color.
+    public static FigureColor Named(string name, Role of)
+    {
+        FigureColor[] all = Of(of);
+        return Array.Find(all, one => one.name == name) ?? all[0];
+    }
+
+    private static FigureColor[] Of(Role role)
+    {
+        string[] names = role == Role.Host ? Current.hostColors : Current.guestColors;
+        FigureColor[] found = Array.FindAll(Array.ConvertAll(names, name => Array.Find(Current.colors, one => one.name == name)), one => one != null);
+        return found.Length > 0 ? found : Current.colors;
+    }
 }

@@ -20,10 +20,10 @@ public static class GameSettings
     // 0 (silent) to 1 (full).
     public static float MasterVolume
     {
-        get => Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
+        get => GameCopy.IsSilent ? 0f : Mathf.Clamp01(GameCopy.GetFloat(VolumeKey, 1f));
         set
         {
-            PlayerPrefs.SetFloat(VolumeKey, value);
+            GameCopy.SetFloat(VolumeKey, value);
             ApplyVolume();
         }
     }
@@ -31,34 +31,34 @@ public static class GameSettings
     // The three kinds of sound, 0 to 1 as well. GameSound gives them to the mixer.
     public static float MusicVolume
     {
-        get => Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 1f));
-        set => PlayerPrefs.SetFloat(MusicKey, value);
+        get => Mathf.Clamp01(GameCopy.GetFloat(MusicKey, 1f));
+        set => GameCopy.SetFloat(MusicKey, value);
     }
 
     public static float EffectsVolume
     {
-        get => Mathf.Clamp01(PlayerPrefs.GetFloat(EffectsKey, 1f));
-        set => PlayerPrefs.SetFloat(EffectsKey, value);
+        get => Mathf.Clamp01(GameCopy.GetFloat(EffectsKey, 1f));
+        set => GameCopy.SetFloat(EffectsKey, value);
     }
 
     public static float AtmosphereVolume
     {
-        get => Mathf.Clamp01(PlayerPrefs.GetFloat(AtmosphereKey, 1f));
-        set => PlayerPrefs.SetFloat(AtmosphereKey, value);
+        get => Mathf.Clamp01(GameCopy.GetFloat(AtmosphereKey, 1f));
+        set => GameCopy.SetFloat(AtmosphereKey, value);
     }
 
     // Multiplies CameraController.mouseSensitivity, so 1 is the speed tuned in the Inspector.
     public static float MouseSensitivity
     {
-        get => Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
-        set => PlayerPrefs.SetFloat(SensitivityKey, value);
+        get => Mathf.Clamp(GameCopy.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
+        set => GameCopy.SetFloat(SensitivityKey, value);
     }
 
     // Vertical field of view in degrees.
     public static float FieldOfView
     {
-        get => Mathf.Clamp(PlayerPrefs.GetFloat(FieldOfViewKey, 60f), MinFieldOfView, MaxFieldOfView);
-        set => PlayerPrefs.SetFloat(FieldOfViewKey, value);
+        get => Mathf.Clamp(GameCopy.GetFloat(FieldOfViewKey, 60f), MinFieldOfView, MaxFieldOfView);
+        set => GameCopy.SetFloat(FieldOfViewKey, value);
     }
 
     // Squared because hearing is not linear: this makes the middle of the slider sound like half.

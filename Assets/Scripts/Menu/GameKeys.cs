@@ -36,13 +36,13 @@ public static class GameKeys
         return button != null && button.isPressed;
     }
 
-    public static string Get(Action action) => PlayerPrefs.GetString(SaveNames[(int)action], Defaults[(int)action]);
+    public static string Get(Action action) => GameCopy.GetString(SaveNames[(int)action], Defaults[(int)action]);
 
     public static bool IsDefault(Action action) => Get(action) == Defaults[(int)action];
 
     public static void Set(Action action, string key)
     {
-        PlayerPrefs.SetString(SaveNames[(int)action], key);
+        GameCopy.SetString(SaveNames[(int)action], key);
         PlayerPrefs.Save();
         found[(int)action] = null;
     }

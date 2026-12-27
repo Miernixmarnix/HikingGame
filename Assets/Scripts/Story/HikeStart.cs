@@ -61,7 +61,7 @@ public class HikeStart : MonoBehaviour
         }
         fade.End();
         LetGo();
-        yield return Yawn(settings, player, view);
+        if (CoopGame.HasOwnVoice) yield return Yawn(settings, player, view);
 
         // In game time, so the Escape menu stops it halfway.
         IEnumerator Wait(float seconds)

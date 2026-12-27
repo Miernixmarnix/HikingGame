@@ -8,7 +8,8 @@ public class OtherHiker : Hiker
     public delegate void Teller(ref HikerState state);
     public Teller Source { get; set; }
 
-    private const float StepVolume = 0.8f, Near = 1.5f, Far = 28f;
+    private const float StepVolume = 0.8f, Near = 1.5f, Far = 28f, PackSize = 0.56f;
+    private static readonly Vector3 PackPlace = new Vector3(0f, 0f, -0.05f);
 
     private PlayerSettings.FigureColor color;
     private Transform eyes, things;     // things = where new items are made while they are still switched off
@@ -16,7 +17,7 @@ public class OtherHiker : Hiker
     private FootstepSystem steps;
     private ItemHand hand;
     private PlayerBody body;
-    private AudioSource feet;
+    private AudioSource feet, mouth;
     private AudioClip lastStep;
     private float feetBelow, eyesHigh;
     private byte item, throws;
@@ -45,22 +46,56 @@ public class OtherHiker : Hiker
         made.things.SetParent(made.transform, false);
         made.hand = new ItemHand(made);
 
-        made.feet = new GameObject("Steps").AddComponent<AudioSource>();
-        made.feet.transform.SetParent(made.transform, false);
-        made.feet.transform.localPosition = Vector3.down * made.feetBelow;
-        made.feet.playOnAwake = false;
-        made.feet.spatialBlend = 1f;
-        made.feet.dopplerLevel = 0f;
-        made.feet.rolloffMode = AudioRolloffMode.Logarithmic;
-        made.feet.minDistance = Near;
-        made.feet.maxDistance = Far;
-        made.feet.SetKind(SoundKind.Steps);
+        made.feet = made.MakeSource("Steps", -made.feetBelow, SoundKind.Steps);
+        made.mouth = made.MakeSource("Voice", made.eyesHigh - 0.1f, SoundKind.Voice);
 
         made.body = PlayerBody.AddTo(made, PlayerSettings.Figure.HixzFigure);
+        made.WearBackpack();
         made.body.Stepped += runs => made.Step(runs, 1f);
         made.body.Landed += () => made.Step(false, 1.2f);
         return made;
     }
+
+    // The real one, in place of the plain shape that is only made for a shadow. Its opening is away from him.
+    private void WearBackpack()
+    {
+        GameObject real = PlayerSettings.Current.backpack;
+        PlayerFigure figure = body.GetComponentInChildren<PlayerFigure>(true);
+        if (real == null || figure == null) return;
+        foreach (Renderer plain in figure.pack.GetComponentsInChildren<Renderer>(true)) plain.enabled = false;
+        Transform worn = new GameObject("Real Backpack").transform;
+        worn.SetParent(figure.pack, false);
+        worn.localPosition = PackPlace;
+        worn.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        worn.localScale = Vector3.one * PackSize;
+        foreach (MeshRenderer part in real.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            GameObject copy = new GameObject(part.name);
+            copy.transform.SetParent(worn, false);
+            copy.transform.localPosition = real.transform.InverseTransformPoint(part.transform.position);
+            copy.transform.localRotation = Quaternion.Inverse(real.transform.rotation) * part.transform.rotation;
+            copy.AddComponent<MeshFilter>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
+            copy.AddComponent<MeshRenderer>().sharedMaterials = part.sharedMaterials;
+        }
+    }
+
+    private AudioSource MakeSource(string name, float height, SoundKind kind)
+    {
+        AudioSource source = new GameObject(name).AddComponent<AudioSource>();
+        source.transform.SetParent(transform, false);
+        source.transform.localPosition = Vector3.up * height;
+        source.playOnAwake = false;
+        source.spatialBlend = 1f;
+        source.dopplerLevel = 0f;
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
+        source.minDistance = Near;
+        source.maxDistance = Far;
+        source.SetKind(kind);
+        return source;
+    }
+
+    // A recorded line, from where he is.
+    public void Speak(AudioClip line) => mouth.PlayOneShot(line, PlayerVoice.Current.volume);
 
     public void SetColor(PlayerSettings.FigureColor to)
     {

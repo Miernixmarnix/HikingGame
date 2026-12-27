@@ -77,7 +77,7 @@ public class BreathingSystem : MonoBehaviour
     // He is a hiker, and in good shape: only once in a few times that the stamina is completely gone he is heard.
     private void OnRanOut()
     {
-        if (!rested) return;
+        if (!rested || !CoopGame.HasOwnVoice) return;
         rested = false;
         timesEmpty++;
         PlayerVoice voice = PlayerVoice.Current;

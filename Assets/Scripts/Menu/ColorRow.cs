@@ -13,6 +13,8 @@ public class ColorRow : MonoBehaviour
     private const int LabelSize = 26;
 
     private readonly List<Dots> dots = new List<Dots>();
+    private PlayerSettings.FigureColor[] colors;
+    private Text like;
     private GameObject before;
     private static Sprite round, ring;
 
@@ -66,7 +68,8 @@ public class ColorRow : MonoBehaviour
     {
         if (round == null) round = Circle(false);
         if (ring == null) ring = Circle(true);
-        PlayerSettings.FigureColor[] colors = PlayerSettings.Current.colors;
+        this.like = like;
+        colors = PlayerSettings.Palette;
 
         Text label = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
         label.font = like.font;
@@ -134,11 +137,18 @@ public class ColorRow : MonoBehaviour
 
     private void Update()
     {
+        if (colors != PlayerSettings.Palette)
+        {
+            // Another role in a hike together, so other colors.
+            foreach (Transform part in transform) Destroy(part.gameObject);
+            dots.Clear();
+            Build(like);
+        }
         Settle();
         Show(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
         Keyboard keys = Keyboard.current;
         EventSystem events = EventSystem.current;
-        if (keys == null || events == null || KeyRow.IsListening) return;
+        if (keys == null || events == null || MenuLine.KeysAreTaken) return;
         GameObject now = events.currentSelectedGameObject;
         int here = dots.FindIndex(dot => dot.button.gameObject == now);
         if (here < 0)

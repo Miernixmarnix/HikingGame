@@ -42,6 +42,9 @@ public class PauseMenu : MonoBehaviour
     private CanvasGroup page;
     private float shown;
     private bool leaving;
+    private CoopPage coop;
+    private Button inviteButton;
+    private Vector2 mainMenuPlace, quitPlace;
 
     private void Awake()
     {
@@ -50,10 +53,20 @@ public class PauseMenu : MonoBehaviour
         GameSettings.ApplyVolume();
         ColorRow.Make(lines, resumeButton.GetComponent<MenuLine>().label, 96f, 776f);
 
+        // Hiking together. Only in the scene where that works.
+        inviteButton = CoopPage.CloneLine(settingsButton, lines.transform, "InviteButton", "INVITE A FRIEND", settingsButton.GetComponent<MenuLine>().label.fontSize);
+        inviteButton.transform.SetSiblingIndex(settingsButton.transform.GetSiblingIndex() + 1);
+        mainMenuPlace = ((RectTransform)mainMenuButton.transform).anchoredPosition;
+        quitPlace = ((RectTransform)quitButton.transform).anchoredPosition;
+        coop = CoopPage.Make(settingsPage, settingsBackButton, "HIKE TOGETHER", false);
+        coop.Back = () => Open(lines);
+        coop.OpenThisHike = () => CoopGame.OpenThisHike(saveSystem);
+        inviteButton.onClick.AddListener(() => { Open(coop.Group, MenuSound.Press); coop.Open(); });
+
         resumeButton.onClick.AddListener(Resume);
         settingsButton.onClick.AddListener(() => Open(settingsPage, MenuSound.Press));
         settingsBackButton.onClick.AddListener(() => Open(lines, MenuSound.Back));
-        mainMenuButton.onClick.AddListener(() => { if (leaving) return; MenuSounds.Play(MenuSound.Press); StartCoroutine(GoToStartMenu()); });
+        mainMenuButton.onClick.AddListener(() => { if (leaving) return; MenuSounds.Play(MenuSound.Press); CoopGame.Notice = null; StartCoroutine(GoToStartMenu()); });
         quitButton.onClick.AddListener(() => { if (!leaving) StartCoroutine(Quit(() => leaving = true)); });
     }
 
@@ -87,6 +100,7 @@ public class PauseMenu : MonoBehaviour
         if (InventoryUI.IsOpen) InventoryUI.Current.Close();
         else if (!IsPaused) Pause();
         else if (page == settingsPage) Open(lines, MenuSound.Back);
+        else if (page == coop.Group) { MenuSounds.Play(MenuSound.Back); coop.StepBack(); }
         else Resume();
     }
 
@@ -94,12 +108,29 @@ public class PauseMenu : MonoBehaviour
     public void Pause()
     {
         IsPaused = true;
-        Time.timeScale = 0f;
+        SetTime();
+        ArrangeLines();
         Open(lines);
         lines.alpha = 1f; // it appears together with the rest
-        settingsPage.alpha = 0f;
+        settingsPage.alpha = coop.Group.alpha = 0f;
         cameraController.SetCursorLocked(false);
         saveSystem.Save();
+    }
+
+    // With a friend there the time goes on, because it is their hike too.
+    private static void SetTime() => Time.timeScale = CoopGame.IsConnected ? 1f : 0f;
+
+    // INVITE A FRIEND isn't there for who joined, or where a hike together can't be.
+    private void ArrangeLines()
+    {
+        bool invites = !CoopGame.IsGuest && SceneManager.GetActiveScene().name == CoopGame.Lot;
+        inviteButton.gameObject.SetActive(invites);
+        RectTransform main = (RectTransform)mainMenuButton.transform, quit = (RectTransform)quitButton.transform, invite = (RectTransform)inviteButton.transform;
+        float step = mainMenuPlace.y - quitPlace.y;
+        invite.anchoredPosition = mainMenuPlace;
+        main.anchoredPosition = mainMenuPlace + Vector2.down * (invites ? step : 0f);
+        quit.anchoredPosition = quitPlace + Vector2.down * (invites ? step : 0f);
+        CoopPage.SetLine(mainMenuButton, CoopGame.IsGuest ? "LEAVE THE HIKE" : "MAIN MENU");
     }
 
     public void Resume()
@@ -134,7 +165,8 @@ public class PauseMenu : MonoBehaviour
     // Time stands still while paused, so this uses the real time. Everything can turn around halfway.
     private void LateUpdate()
     {
-        if (IsPaused && !leaving) MenuLine.ChooseWithKeys(page == settingsPage ? firstSetting : resumeButton);
+        if (IsPaused && !leaving) SetTime(); // the friend can come or go meanwhile
+        if (IsPaused && !leaving) MenuLine.ChooseWithKeys(page == settingsPage ? firstSetting : page == coop.Group ? coop.First : resumeButton);
         if (!IsPaused && !menu.gameObject.activeSelf) return;
 
         float step = Mathf.Min(Time.unscaledDeltaTime, 0.05f) / fade;
@@ -142,23 +174,31 @@ public class PauseMenu : MonoBehaviour
         menu.alpha = Mathf.SmoothStep(0f, 1f, shown);
         menu.blocksRaycasts = IsPaused && !leaving;
         foreach (CanvasGroup part in hud) if (part != null) part.alpha = 1f - menu.alpha;
-        ShowPage(lines, settingsPage, step);
-        ShowPage(settingsPage, lines, step);
+        ShowPage(lines, step, settingsPage, coop.Group);
+        ShowPage(settingsPage, step, lines, coop.Group);
+        ShowPage(coop.Group, step, lines, settingsPage);
         menu.gameObject.SetActive(IsPaused || shown > 0f);
     }
 
     // The old page goes first.
-    private void ShowPage(CanvasGroup one, CanvasGroup other, float step)
+    private void ShowPage(CanvasGroup one, float step, CanvasGroup other, CanvasGroup another)
     {
-        one.alpha = Mathf.MoveTowards(one.alpha, one == page && other.alpha <= 0f ? 1f : 0f, step);
+        one.alpha = Mathf.MoveTowards(one.alpha, one == page && other.alpha <= 0f && another.alpha <= 0f ? 1f : 0f, step);
         one.blocksRaycasts = one == page;
         one.gameObject.SetActive(one == page || one.alpha > 0f);
+    }
+
+    // The friend stopped the hike, so there is nothing left here.
+    public void LeaveForStartMenu()
+    {
+        if (!leaving) StartCoroutine(GoToStartMenu());
     }
 
     // Saves, fades to black, and opens the scene again from the beginning.
     private IEnumerator GoToStartMenu()
     {
         leaving = true;
+        if (CoopGame.Now != CoopGame.Phase.Off) CoopGame.Leave();
         saveSystem.Save();
         PlayerPrefs.Save();
         Open(null);

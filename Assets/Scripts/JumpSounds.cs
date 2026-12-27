@@ -78,6 +78,7 @@ public class JumpSounds : MonoBehaviour
         jumped = true;
         footsteps.PlayTakeOff();
 
+        if (!CoopGame.HasOwnVoice) return;
         PlayerVoice voice = PlayerVoice.Current;
         if (since > OnAndOn) longer = 1f;
         bool rested = since > voice.jumpRest;

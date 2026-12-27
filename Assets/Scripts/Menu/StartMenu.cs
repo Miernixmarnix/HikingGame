@@ -107,6 +107,7 @@ public class StartMenu : MonoBehaviour
     private bool busy;
     private CanvasGroup page;
     private CanvasGroup[] pages, skyPages;
+    private CoopPage coop;
     private float zoomSpeed, shadeAlpha;
 
     // Where the player waits: a sheltered spot in the forest, for the sound of birds and leaves.
@@ -130,6 +131,7 @@ public class StartMenu : MonoBehaviour
         skip = !WasAskedFor && UnityEditor.EditorPrefs.GetBool(SkipKey);
 #endif
         WasAskedFor = false;
+        CoopGame.HikeIsOver();
         IsOpen = !skip;
         canvas.gameObject.SetActive(IsOpen);
         stage.gameObject.SetActive(false);
@@ -167,12 +169,25 @@ public class StartMenu : MonoBehaviour
         foreach (Button back in new[] { settingsBackButton, storyBackButton }) back.onClick.AddListener(() => Open(lines, MenuSound.Back));
         quitButton.onClick.AddListener(() => { if (!busy) StartCoroutine(PauseMenu.Quit(() => busy = true)); });
 
+        // HIKE TOGETHER, above SETTINGS.
+        RectTransform settingsLine = (RectTransform)settingsButton.transform, storyLine = (RectTransform)storyButton.transform;
+        Vector2 step = storyLine.anchoredPosition - settingsLine.anchoredPosition;
+        Button together = CoopPage.CloneLine(settingsButton, otherButtons, "TogetherButton", "HIKE TOGETHER", settingsButton.GetComponent<MenuLine>().label.fontSize);
+        ((RectTransform)together.transform).anchoredPosition = settingsLine.anchoredPosition;
+        together.transform.SetAsFirstSibling();
+        settingsLine.anchoredPosition += step;
+        storyLine.anchoredPosition += step;
+        coop = CoopPage.Make(settingsPage, settingsBackButton, "HIKE TOGETHER", true);
+        coop.Back = () => Open(lines, MenuSound.Back);
+        coop.Begin = fromTheBeginning => Choose(HikeTogether(fromTheBeginning));
+        together.onClick.AddListener(() => { Open(coop.Group, MenuSound.Press); coop.Open(); });
+
         shadeAlpha = shade.color.a;
         ColorRow.MakeAt(lines, continueButton.GetComponent<MenuLine>().label, colorRow);
-        pages = new[] { lines, confirm, settingsPage, storyPage };
-        skyPages = new[] { confirm, settingsPage, storyPage };
+        pages = new[] { lines, confirm, settingsPage, storyPage, coop.Group };
+        skyPages = new[] { confirm, settingsPage, storyPage, coop.Group };
         foreach (CanvasGroup one in pages) one.alpha = one == lines ? 1f : 0f;
-        Open(lines);
+        Open(CoopGame.Notice != null ? coop.Group : lines); // when the friend stopped, it says so there
         ShowPages(0f);
         music.Begin();
         pictureImage.gameObject.SetActive(picture != null);
@@ -205,8 +220,12 @@ public class StartMenu : MonoBehaviour
         MoveToPage();
         if (busy) return;
         Keyboard keys = Keyboard.current;
-        if (keys != null && keys.escapeKey.wasPressedThisFrame && !KeyRow.IsListening && page != lines) Open(lines, MenuSound.Back);
-        MenuLine.ChooseWithKeys(page == confirm ? keepButton : page == storyPage ? storyBackButton : page == settingsPage ? firstSetting : newButton);
+        if (keys != null && keys.escapeKey.wasPressedThisFrame && !KeyRow.IsListening && page != lines)
+        {
+            if (page == coop.Group) coop.StepBack();
+            else Open(lines, MenuSound.Back);
+        }
+        MenuLine.ChooseWithKeys(page == confirm ? keepButton : page == storyPage ? storyBackButton : page == settingsPage ? firstSetting : page == coop.Group ? coop.First : newButton);
     }
 
     // The hiker stays to the right of the widest line, on every screen.
@@ -355,6 +374,27 @@ public class StartMenu : MonoBehaviour
         string scene = FirstScene;
         if (scene != null) SceneManager.LoadScene(scene);
         else yield return Begin();
+    }
+
+    // For the test bot, instead of clicking.
+    public void OpenTogether() => Open(coop.Group);
+    public void BeginTogether() => coop.Begin(true);
+
+    // The hike alone and its save stay as they are.
+    private IEnumerator HikeTogether(bool fromTheBeginning)
+    {
+        music.FadeAway();
+        if (CoopGame.IsHost) CoopGame.BeginHike();
+        yield return Fade(black.color.a, 1f, fadeOut);
+        if (CoopGame.Now == CoopGame.Phase.Off)
+        {
+            // It ended in this very moment.
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            yield break;
+        }
+        CoopGame.JoinHike();
+        HikeStart.IsNew = fromTheBeginning;
+        SceneManager.LoadScene(CoopGame.Lot);
     }
 
     // In the Editor, Trailhead > New Hikes Start In chooses.

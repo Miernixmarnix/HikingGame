@@ -100,7 +100,7 @@ public class BushPassage : MonoBehaviour
 
     private void Update()
     {
-        if (!ready || leaving || needsBackpack && !inventory.HasBackpack) return;
+        if (!ready || leaving || CoopGame.IsShared || needsBackpack && !inventory.HasBackpack) return;
         Vector3 place = Place();
         float away = new Vector2(place.x, place.z).magnitude;
 

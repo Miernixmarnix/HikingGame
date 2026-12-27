@@ -16,6 +16,9 @@ public class ThoughtBorder : MonoBehaviour
 
         // Returns false while the player is still saying something else.
         public bool Say(PlayerThoughts thoughts, float volume) => voice != null && thoughts.Say(text, voice.length + 1.4f, voice, volume);
+
+        // The same, but a line that isn't recorded yet is only shown.
+        public bool SayOrShow(PlayerThoughts thoughts, float volume, float seconds) => voice != null ? Say(thoughts, volume) : thoughts.Say(text, seconds, null, 0f);
     }
 
     [Tooltip("What the player thinks. The next time it is another one.")]
@@ -56,6 +59,12 @@ public class ThoughtBorder : MonoBehaviour
     protected virtual bool IsOpen => false;
 
     protected virtual void OnSaid() { }
+
+    // What he says here. The friend who joined has his own lines, also when he has no recordings yet.
+    protected virtual Line[] Lines => CoopGame.IsGuest ? VoiceLines.Second.roads : lines;
+
+    // Without a recording: not a hum in the voice of somebody else.
+    protected virtual bool Hums => !CoopGame.IsGuest;
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -98,6 +107,7 @@ public class ThoughtBorder : MonoBehaviour
 
     private void Think()
     {
+        Line[] lines = Lines;
         if (lines == null || lines.Length == 0) return;
         // The first one first, and then never the same twice in a row.
         int next = Said.count < lines.Length ? Said.count : UnityEngine.Random.Range(0, lines.Length);
@@ -105,7 +115,7 @@ public class ThoughtBorder : MonoBehaviour
 
         Line line = lines[next];
         PlayerThoughts thoughts = PlayerThoughts.Of(player);
-        bool said = line.voice != null ? line.Say(thoughts, voiceVolume) : thoughts.Say(line.text, seconds, RandomAudioUtility.PickRandomExcluding(humphs, null), humphVolume, UnityEngine.Random.Range(0.96f, 1.04f));
+        bool said = line.voice != null || !Hums ? line.SayOrShow(thoughts, voiceVolume, seconds) : thoughts.Say(line.text, seconds, RandomAudioUtility.PickRandomExcluding(humphs, null), humphVolume, UnityEngine.Random.Range(0.96f, 1.04f));
         if (!said) return; // still busy with something else
 
         Said.count++;

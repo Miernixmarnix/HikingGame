@@ -186,13 +186,14 @@ public class PlayerMovement : MonoBehaviour
         //
         // Horizontal axis: D or RightArrow = +1 (strafe right), A or LeftArrow = -1 (strafe left)
         float horizontal = 0f;
-        if (kb.dKey.isPressed        || kb.rightArrowKey.isPressed) horizontal += 1f;
-        if (kb.aKey.isPressed        || kb.leftArrowKey.isPressed)  horizontal -= 1f;
+        bool walks = !PauseMenu.IsPaused; // time goes on behind the Escape menu when a friend is there
+        if (walks && (kb.dKey.isPressed        || kb.rightArrowKey.isPressed)) horizontal += 1f;
+        if (walks && (kb.aKey.isPressed        || kb.leftArrowKey.isPressed))  horizontal -= 1f;
 
         // Vertical axis: W or UpArrow = +1 (move forward), S or DownArrow = -1 (move backward)
         float vertical = 0f;
-        if (kb.wKey.isPressed        || kb.upArrowKey.isPressed)    vertical += 1f;
-        if (kb.sKey.isPressed        || kb.downArrowKey.isPressed)  vertical -= 1f;
+        if (walks && (kb.wKey.isPressed        || kb.upArrowKey.isPressed))    vertical += 1f;
+        if (walks && (kb.sKey.isPressed        || kb.downArrowKey.isPressed))  vertical -= 1f;
 
         // --- Build movement relative to where the player is facing ---
         // transform.forward / transform.right point along the player's own local axes (in world space),

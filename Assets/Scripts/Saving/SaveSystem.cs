@@ -25,7 +25,7 @@ public class SaveSystem : MonoBehaviour
     [Tooltip("For a scene that hikes only begin in: pressing Play here in the Editor never replaces a save from another scene.")]
     public bool onlyItsOwnSaves;
 
-    public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
+    public static string FilePath => Path.Combine(GameCopy.SaveFolder, "save.json");
 
     // How far below a saved position there has to be ground for that position to be used.
     private const float GroundSearchDistance = 10f;
@@ -141,7 +141,8 @@ public class SaveSystem : MonoBehaviour
     public void Save()
     {
         // Saving before loading has finished would replace the real save with an empty one.
-        if (!loaded || Suspended) return;
+        // A hike together isn't saved, and never touches the save of the hike alone.
+        if (!loaded || Suspended || CoopGame.IsShared) return;
         Write(Collect(SceneManager.GetActiveScene().name, hasGroundedPosition, Entrance));
     }
 
@@ -151,7 +152,7 @@ public class SaveSystem : MonoBehaviour
     {
         if (!loaded) return;
         SaveData data = Collect(sceneName, false, entrance);
-        if (Suspended) handedOver = data;
+        if (Suspended || CoopGame.IsShared) handedOver = data;
         else Write(data);
         loaded = false;
     }
@@ -169,10 +170,10 @@ public class SaveSystem : MonoBehaviour
     // For a new hike. The old save is kept next to it as save.previous.json, until the next new hike.
     public static void StartOver()
     {
-        if (!File.Exists(FilePath)) return;
+        if (CoopGame.IsShared || !File.Exists(FilePath)) return;
         try
         {
-            File.Copy(FilePath, Path.Combine(Application.persistentDataPath, "save.previous.json"), true);
+            File.Copy(FilePath, Path.Combine(GameCopy.SaveFolder, "save.previous.json"), true);
             File.Delete(FilePath);
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -242,6 +243,7 @@ public class SaveSystem : MonoBehaviour
 
     private void Write(SaveData data)
     {
+        if (CoopGame.IsShared) return;
         nextAutosave = Time.time + autosaveInterval;
         try
         {
@@ -260,7 +262,7 @@ public class SaveSystem : MonoBehaviour
     // Returns false when the save belongs to another scene, which is then opened instead.
     private bool Load()
     {
-        SaveData data = handedOver ?? ReadFile();
+        SaveData data = handedOver ?? (CoopGame.IsShared ? null : ReadFile());
         if (handedOver != null) Suspended = true;
         handedOver = null;
         if (data == null) return true;

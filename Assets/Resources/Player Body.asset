@@ -35,3 +35,15 @@ MonoBehaviour:
   - name: Dark orange
     color: {r: 0.72156864, g: 0.3137255, b: 0.101960786, a: 1}
     edge: 0.08
+  - name: Yellow
+    color: {r: 0.78039217, g: 0.6039216, b: 0.16862746, a: 1}
+    edge: 0.05
+  backpack: {fileID: 7712888807731291936, guid: 8e156bb289093d84f920592f59821fde, type: 3}
+  hostColors:
+  - Black
+  - Dark blue
+  - Yellow
+  guestColors:
+  - White
+  - Dark orange
+  - Dark red

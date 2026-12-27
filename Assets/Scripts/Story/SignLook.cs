@@ -52,12 +52,17 @@ public class SignLook : MonoBehaviour
 
     private void Update()
     {
-        if (player == null || !save.IsLoaded || Time.timeScale == 0f) return;
+        if (player == null || !save.IsLoaded || Time.timeScale == 0f || PauseMenu.IsPaused) return;
         if (!ready)
         {
             ready = true;
             // Someone who comes back from the trail knows where it is.
             if (!string.IsNullOrEmpty(save.Entrance)) save.SetObjectiveDone(onceAs);
+        }
+        if (IsWaiting)
+        {
+            Speak();
+            return;
         }
         if (looking)
         {
@@ -120,10 +125,22 @@ public class SignLook : MonoBehaviour
         Speak();
     }
 
+    // The friend is saying his line about it, so this one comes after that.
+    private bool IsWaiting { get; set; }
+
+    private bool SayIt()
+    {
+        PlayerThoughts thoughts = PlayerThoughts.Of(player);
+        return CoopGame.IsGuest ? VoiceLines.Second.sign.SayOrShow(thoughts, volume, 3.6f) : line.Say(thoughts, volume);
+    }
+
     // Only now it is done: who stops the game during the turn gets it again.
     private void Speak()
     {
-        if (line.Say(PlayerThoughts.Of(player), volume)) save.SetObjectiveDone(onceAs);
+        bool said = SayIt();
+        IsWaiting = !said && CoopGame.IsConnected;
+        if (!said) return;
+        save.SetObjectiveDone(onceAs);
     }
 
     private void LetGo()

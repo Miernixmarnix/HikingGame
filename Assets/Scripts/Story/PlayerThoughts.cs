@@ -28,7 +28,7 @@ public class PlayerThoughts : MonoBehaviour
     public bool IsBusy => sounding || waiting;
 
     // Also a moment after a line, so two never follow each other at once.
-    public bool IsSpeaking => waiting && next.rank == Rank.Line || sounding && now.rank == Rank.Line || Time.time < quietAt;
+    public bool IsSpeaking => waiting && next.rank == Rank.Line || sounding && now.rank == Rank.Line || Time.time < quietAt || CoopGame.FriendSpeaks;
     public bool IsYawning => sounding && now.rank == Rank.Yawn && !hushed;
     public float Progress => sounding ? Mathf.Clamp01((Time.time - began) / now.seconds) : 0f;
 
@@ -50,8 +50,26 @@ public class PlayerThoughts : MonoBehaviour
         textUntil = Time.time + seconds;
         quietAt = textUntil + AfterLine;
         if (clip != null) Play(clip, Rank.Line, volume, pitch, 0f);
+        CoopGame.Tell(line, seconds, clip);
         return true;
     }
+
+    // Somebody else says something close by: smaller, above where the player's own lines are, and paler from further away.
+    public void Hear(string line, float seconds, float strength)
+    {
+        if (heard == null)
+        {
+            heard = MakeCanvas(transform);
+            heardText = MakeText(heard.transform, FindAnyObjectByType<InteractionUI>(FindObjectsInactive.Include), 0.8f);
+        }
+        heardText.text = line;
+        heardUntil = Time.time + seconds;
+        heardStrength = strength;
+    }
+
+    private CanvasGroup heard;
+    private Text heardText;
+    private float heardUntil = -1f, heardStrength;
 
     // Returns false when something more important is heard. Seconds: shorter than the recording makes it fade out earlier.
     public bool Play(AudioClip clip, Rank rank, float volume, float pitch, float seconds)
@@ -78,24 +96,33 @@ public class PlayerThoughts : MonoBehaviour
         source.playOnAwake = false;
         source.spatialBlend = 0f;
 
-        // Below the menus, the backpack and the black of a new scene.
+        group = MakeCanvas(transform);
+        text = MakeText(group.transform, FindAnyObjectByType<InteractionUI>(FindObjectsInactive.Include), 1f);
+    }
+
+    // Below the menus, the backpack and the black of a new scene.
+    public static CanvasGroup MakeCanvas(Transform parent)
+    {
         Canvas canvas = new GameObject("Thoughts Canvas", typeof(Canvas), typeof(CanvasScaler)).GetComponent<Canvas>();
-        canvas.transform.SetParent(transform, false);
+        canvas.transform.SetParent(parent, false);
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = -5;
         CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 1f;
-        group = canvas.gameObject.AddComponent<CanvasGroup>();
+        CanvasGroup group = canvas.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = group.interactable = false;
+        return group;
+    }
 
-        text = new GameObject("Text", typeof(RectTransform)).AddComponent<Text>();
-        text.transform.SetParent(canvas.transform, false);
-        InteractionUI like = FindAnyObjectByType<InteractionUI>(FindObjectsInactive.Include);
+    public static Text MakeText(Transform parent, InteractionUI like, float size)
+    {
+        Text text = new GameObject("Text", typeof(RectTransform)).AddComponent<Text>();
+        text.transform.SetParent(parent, false);
         text.font = like != null ? like.prompt.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontSize = like != null ? like.prompt.fontSize : 30;
+        text.fontSize = Mathf.RoundToInt((like != null ? like.prompt.fontSize : 30) * size);
         text.color = Color.white;
         text.raycastTarget = false;
         text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -105,6 +132,7 @@ public class PlayerThoughts : MonoBehaviour
         edge.effectDistance = Vector2.one;
         RectTransform rect = text.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+        return text;
     }
 
     private void LateUpdate()
@@ -152,9 +180,17 @@ public class PlayerThoughts : MonoBehaviour
 
     private void ShowText()
     {
+        ShowText(group, text, textUntil, 1f, Height);
+        if (heard != null) ShowText(heard, heardText, heardUntil, heardStrength, Height + HeardAbove);
+    }
+
+    private const float HeardAbove = 78f;
+
+    private void ShowText(CanvasGroup group, Text text, float until, float strength, float height)
+    {
         // The backpack and the Escape menu come first.
-        bool covered = PauseMenu.IsPaused || InventoryUI.IsOpen, show = Time.time < textUntil - FadeOut && !covered;
-        group.alpha = Mathf.MoveTowards(group.alpha, show ? 1f : 0f, Time.unscaledDeltaTime / (show ? FadeIn : covered ? 0.15f : FadeOut));
+        bool covered = PauseMenu.IsPaused || InventoryUI.IsOpen, show = Time.time < until - FadeOut && !covered;
+        group.alpha = Mathf.MoveTowards(group.alpha, show ? strength : 0f, Time.unscaledDeltaTime / (show ? FadeIn : covered ? 0.15f : FadeOut));
         if (group.alpha <= 0f) return;
 
         // Something in the hand is on the right, so then the text ends just past the middle.
@@ -162,6 +198,6 @@ public class PlayerThoughts : MonoBehaviour
         float screen = ((RectTransform)group.transform).rect.width, wide = Mathf.Min(holds ? WidestBesideItem : Widest, screen * (holds ? 0.5f : 0.9f));
         text.alignment = holds ? TextAnchor.LowerRight : TextAnchor.LowerCenter;
         text.rectTransform.sizeDelta = new Vector2(wide, 100f);
-        text.rectTransform.anchoredPosition = new Vector2(holds ? RightOfMiddle - wide * 0.5f : 0f, Height);
+        text.rectTransform.anchoredPosition = new Vector2(holds ? RightOfMiddle - wide * 0.5f : 0f, height);
     }
 }

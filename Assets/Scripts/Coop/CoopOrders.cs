@@ -338,6 +338,16 @@ public class CoopOrders : MonoBehaviour
                 Player.transform.rotation = Quaternion.LookRotation(bush.transform.forward);
                 await Frames(3);
                 return null;
+            case "wood": // in front of the nearest tree or log, looking at it
+                Choppable wood = FindObjectsByType<Choppable>().Where(one => one.isTree).OrderBy(one => (one.transform.position - Player.transform.position).sqrMagnitude).First();
+                Vector3 aside = (Player.transform.position - wood.transform.position).normalized;
+                aside.y = 0f;
+                Place(wood.transform.position + Quaternion.Euler(0f, CoopGame.IsGuest ? 70f : 0f, 0f) * aside.normalized * 1.3f + Vector3.up * 1.05f);
+                await Frames(20);
+                Aim(wood.transform.position + Vector3.up * 1.2f);
+                await Frames(4);
+                return null;
+            case "marks": return $"marks: {CutMarks.Count}";
             case "items": return "items: " + CoopItems.Report() + "\nbag: " + string.Join(",", Player.GetComponent<Inventory>().GetSaveSlots().Select(slot => string.Join("+", slot.Split(',').Where(one => one != "").Select(CoopItems.Short)))) + "\nlying: " + string.Join("; ", ThrowableItem.Out.Where(one => one.enabled && !one.IsHeld).Select(one => $"{CoopItems.Short(one.saveId)} {one.transform.position:0.00}").OrderBy(one => one, StringComparer.Ordinal));
             case "slot": // a kind of item into a slot of the hotbar: 0001,1
                 Inventory inventory = Player.GetComponent<Inventory>();

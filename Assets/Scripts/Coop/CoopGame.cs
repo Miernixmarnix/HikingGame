@@ -22,7 +22,12 @@ public class CoopGame : MonoBehaviour
     public enum Phase { Off, Busy, Open, Inside } // Busy = it takes a moment, Open = there is a code, Inside = joined somebody
 
     public const string Lot = "ArubaStartScene", Trail = "ArubaTrailScene"; // a hike together goes no further yet
-    private const int Version = 2;               // both games need the same. Raise it when a message changes
+    private const int Newest = 2;                // both games need the same. Raise it when a message changes
+#if TRAILHEAD_TEST || DEVELOPMENT_BUILD
+    private static int Version => System.Environment.CommandLine.Contains("-oldversion") ? Newest - 1 : Newest;
+#else
+    private static int Version => Newest;
+#endif
     private const float SendEvery = 1f / 30f, ClockEvery = 3f, Patience = 40f;
     private const int LostAfter = 20000;         // milliseconds without any sign of life
 
@@ -494,6 +499,13 @@ public class CoopGame : MonoBehaviour
     }
 #endif
 
+    // Somebody with another version goes by himself when he hears which one this is, so he can read why.
+    private async Task SendAway(ulong who)
+    {
+        await Awaitable.WaitForSecondsAsync(5f);
+        if (current == this && network != null && network.IsServer && !IsConnected && network.ConnectedClients.ContainsKey(who)) network.DisconnectClient(who);
+    }
+
     private void SendHello(bool host)
     {
         Send("hello", friendId, (ref FastBufferWriter w) =>
@@ -516,7 +528,7 @@ public class CoopGame : MonoBehaviour
                 if (version != Version)
                 {
                     // Only the first number stays the same forever.
-                    if (IsHost) { network.DisconnectClient(from); return; }
+                    if (IsHost) { _ = SendAway(from); return; }
                     Lost("Your friend has another version of the game.");
                     return;
                 }

@@ -464,7 +464,7 @@ MonoBehaviour:
     room: 8
     length: 12
   openings:
-  - at: 90
+  - at: 81
     side: 1
   - at: 120
     side: -1

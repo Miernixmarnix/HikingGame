@@ -186,6 +186,9 @@ public static class ArubaTrailSetup
             Gravel();
             // The climb goes on through what grew around the fallen tree.
             plants.RemoveAll(p => p.kind != Kind.Fallen && ground.ClimbLimit(p.at) < (p.kind == Kind.Leafy || p.kind == Kind.Arch || p.kind == Kind.Kwihi || p.kind == Kind.Divi ? 0.9f : 0.5f) && (ground.FirstLimit(p.at) > 0f || p.kind != Kind.Pebbles));
+            // And what stands in front of the broken trunk must not hide it.
+            Vector2 trunk = ground.path[ground.FirstCount - 1];
+            plants.RemoveAll(p => (p.at - trunk).sqrMagnitude < (p.kind == Kind.Pebbles ? 9f : p.kind == Kind.PricklyPear ? 6.5f : 0f));
             PlaceTheClimb();
             OutOfTheEyes();
         }
@@ -269,8 +272,8 @@ public static class ArubaTrailSetup
                 border.transform.SetPositionAndRotation(Drop(ground.openPlaces[k] - outward * 0.8f), Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.y)));
                 ThoughtBorder thought = border.GetComponent<ThoughtBorder>();
                 thought.lines = new[] { new ThoughtBorder.Line { text = plan.openingText } };
-                thought.width = 6f;
                 thought.slowDown = 2.2f;
+                thought.width = WideBesideThePath(border.transform, thought.slowDown);
             }
             ThoughtBorder almost = new GameObject("Almost At The Top").AddComponent<ThoughtBorder>();
             almost.transform.SetParent(all, false);
@@ -286,6 +289,22 @@ public static class ArubaTrailSetup
             int at = ground.FirstCount + 6;
             way = ground.Direction(at);
             start.transform.SetPositionAndRotation(Drop(ground.path[at]) + Vector3.up * 1.03f, Quaternion.LookRotation(new Vector3(way.x, 0f, way.y)));
+        }
+
+        // Up to 6 m, but never so wide that the path itself bends through its end: there it would hold back someone who
+        // stays on the trail.
+        private float WideBesideThePath(Transform border, float slowDown)
+        {
+            float half = 3f;
+            for (int i = ground.FirstCount; i < ground.path.Length; i++)
+                foreach (float aside in new[] { -1f, 0f, 1f })
+                {
+                    Vector2 p = ground.Beside(i, aside * (ground.Half(i) + 0.35f));
+                    Vector3 place = border.InverseTransformPoint(new Vector3(p.x, border.position.y, p.y));
+                    if (place.z > -slowDown - 0.1f && place.z < 3.1f) half = Mathf.Min(half, Mathf.Abs(place.x) - 0.1f);
+                }
+            if (half < 1.2f) Debug.LogWarning($"{border.name} is too close to the path: move its opening in Aruba Trail Layout.");
+            return Mathf.Max(half, 0.5f) * 2f;
         }
 
         // Where the shocos live, and the view from the path to it.
@@ -511,8 +530,8 @@ public static class ArubaTrailSetup
             Place(Kind.Fallen, ground.path[last], 1f, Mathf.Repeat(turn - 8f, 360f), 2, true);
             Place(Kind.Snag, At(0.6f, 3.1f), 1.1f, -1f, 3, true);
             Place(Kind.Boulder, At(0.5f, -2.6f), 0.8f, 40f, 3, true);
-            Place(Kind.PricklyPear, At(1.2f, -3.2f), 1.3f, -1f, 5, true);
-            Place(Kind.PricklyPear, At(1.6f, 3.4f), 1.2f, -1f, 4, true);
+            Place(Kind.PricklyPear, At(1.4f, -3.4f), 0.95f, -1f, 5, true);
+            Place(Kind.PricklyPear, At(1.8f, 3.5f), 0.9f, -1f, 4, true);
         }
 
         // For now. The path goes on over the edge, but rocks came down and thorns grew between them. Whoever makes the top

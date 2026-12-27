@@ -104,7 +104,7 @@ public class ArubaTrailLayout : ScriptableObject
     public Stretch[] climbStretches = DefaultClimbStretches();
     public Pocket[] climbPockets = DefaultClimbPockets();
     [Tooltip("Gaps in the bushes where an open slope begins. There the player stops by themselves and thinks this.")]
-    public Opening[] openings = { new Opening { at = 90f, side = 1f }, new Opening { at = 120f, side = -1f }, new Opening { at = 157f, side = 1f } };
+    public Opening[] openings = { new Opening { at = 81f, side = 1f }, new Opening { at = 120f, side = -1f }, new Opening { at = 157f, side = 1f } };
     public string openingText = "Better stay on the trail.", endText = "Almost at the top...";
     [Tooltip("Bushes on the slopes and in the valley around it.")]
     [Range(0f, 2f)] public float scrub = 1f;

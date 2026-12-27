@@ -24,6 +24,14 @@ public class BushPassage : MonoBehaviour
     public float prepareWithin = 9f;
     [Range(0f, 1f)] public float volume = 0.55f;
 
+    [Header("On the way to the trail")]
+    [Tooltip("Closed until the player has the backpack. The Gear Gate in front of it stops them and tells why.")]
+    public bool needsBackpack;
+    [Tooltip("What the player says on the other side, the first time in a hike that they go through.")]
+    public ThoughtBorder.Line firstTime;
+    [Tooltip("The save remembers it under this name.")]
+    public string onceAs;
+
     [Header("References")]
     public PlayerMovement player;
     public CameraController cameraController;
@@ -39,15 +47,22 @@ public class BushPassage : MonoBehaviour
     private const float HalfWidth = 1.4f, Outside = -0.7f; // meters
     private const int TwigCount = 16;
 
+    private static ThoughtBorder.Line toSay; // in the next scene
+    private Inventory inventory;
     private AsyncOperation next;
     private bool ready, armed, leaving, wasAway;
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => JustPassed = false;
+    private static void ResetStatics()
+    {
+        JustPassed = false;
+        toSay = null;
+    }
 
     private IEnumerator Start()
     {
+        inventory = FindAnyObjectByType<Inventory>();
         while (!saveSystem.IsLoaded) yield return null;
 
         // Someone who saved while standing in the leaves begins in front of them too.
@@ -63,6 +78,8 @@ public class BushPassage : MonoBehaviour
 
         yield return Brush(0.8f);
         JustPassed = false;
+        if (toSay != null) toSay.Say(PlayerThoughts.Of(player), 1f);
+        toSay = null;
     }
 
     private Vector3 Place() => transform.InverseTransformPoint(player.transform.position);
@@ -83,7 +100,7 @@ public class BushPassage : MonoBehaviour
 
     private void Update()
     {
-        if (!ready || leaving) return;
+        if (!ready || leaving || needsBackpack && !inventory.HasBackpack) return;
         Vector3 place = Place();
         float away = new Vector2(place.x, place.z).magnitude;
 
@@ -124,6 +141,12 @@ public class BushPassage : MonoBehaviour
         fade.Darken(1f);
         while (PauseMenu.IsPaused) yield return null;
 
+        toSay = null;
+        if (!string.IsNullOrEmpty(onceAs) && !saveSystem.IsObjectiveDone(onceAs))
+        {
+            toSay = firstTime;
+            saveSystem.SetObjectiveDone(onceAs);
+        }
         saveSystem.SaveForScene(nextScene, nextEntrance);
         JustPassed = true;
         next.allowSceneActivation = true;

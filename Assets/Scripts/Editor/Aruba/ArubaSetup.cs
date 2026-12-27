@@ -129,7 +129,10 @@ public static class ArubaSetup
             GrowGrass(plan, new[] { ArubaGround.Land }, GrassPath, GrassChance, p => 0.36f + 0.25f * Mathf.InverseLerp(2f, 5f, ground.FromOpen(p)));
             BuildWalls(ArubaGround.Land, ground.Limit);
             PlaceThoughts();
-            MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
+            BushPassage passage = MakePassage("Bushes To The Trail", ground.trail[ground.trail.Length - 1] + ground.Inward * 0.5f, ground.Inward, ArubaTrailSetup.SceneName, ArubaTrailSetup.EntranceName);
+            passage.firstTime = ThoughtBorderSetup.Line("Alright, let's hike this trail.", "AlrightLetsHikeThisTrail");
+            passage.onceAs = "said-lets-hike";
+            CloseWithoutGear(passage);
             MakeWalkable(ArubaGround.Land, ground.Limit);
             ArubaDay day = MakeDay(null);
             day.lamp = ArubaJeep.MakeLamp(root.Find("Blue Jeep"));
@@ -291,23 +294,42 @@ public static class ArubaSetup
             Transform voices = new GameObject("Voice").transform;
             voices.SetParent(root, false);
             voices.gameObject.AddComponent<HikeStart>();
-            void Say(string name, Vector3 at, float radius, ThoughtPlace.When when, string onceAs, params ThoughtBorder.Line[] lines)
-            {
-                ThoughtPlace place = new GameObject(name).AddComponent<ThoughtPlace>();
-                place.transform.SetParent(voices, false);
-                place.transform.position = at;
-                place.radius = radius;
-                place.when = when;
-                place.onceAs = onceAs;
-                place.lines = lines;
-            }
-            Vector2 OnTrail(float meters) => ground.trail[Mathf.Min(ground.trail.Length - 1, Mathf.RoundToInt(meters / plan.trailLength * (ground.trail.Length - 1)))];
             SignLook look = new GameObject("Look At The Sign").AddComponent<SignLook>();
             look.transform.SetParent(voices, false);
             look.transform.SetPositionAndRotation(Drop(plan.trailSign, 1.42f), Quaternion.Euler(0f, plan.trailSignTurn, 0f));
             look.line = ThoughtBorderSetup.Line("A trail called HIXZ Trail.", "ATrailCalledHIXZTrail");
-            Say("Without Gear", Drop(OnTrail(3.5f), 1f), 2.6f, ThoughtPlace.When.WithoutBackpack, "", ThoughtBorderSetup.Line("I should really grab my gear first.", "GrabMyGearFirst 1"), ThoughtBorderSetup.Line("I should grab my gear first.", "GrabMyGearFirst 2"));
-            Say("Lets Hike", Drop(OnTrail(7.5f), 1f), 3.6f, ThoughtPlace.When.WithBackpack, "said-lets-hike", ThoughtBorderSetup.Line("Alright, let's hike this trail.", "AlrightLetsHikeThisTrail"));
+        }
+
+        // Without the backpack the player stops in front of the bushes, and a line on the ground shows where it is.
+        private void CloseWithoutGear(BushPassage passage)
+        {
+            const float stop = 0.35f, wide = 7f; // meters
+            passage.needsBackpack = true;
+            HikeStartSetup.MakeSettings();
+
+            GearGate gate = new GameObject("Gear Gate").AddComponent<GearGate>();
+            gate.transform.SetParent(root, false);
+            gate.transform.SetPositionAndRotation(passage.transform.TransformPoint(0f, 0f, stop), passage.transform.rotation);
+            gate.lines = new[] { ThoughtBorderSetup.Line("I should really grab my gear first.", "GrabMyGearFirst 1"), ThoughtBorderSetup.Line("I should grab my gear first.", "GrabMyGearFirst 2") };
+            gate.width = wide;
+            gate.slowDown = 2f;
+            gate.quiet = 12f;
+
+            // Half the player behind where they stop.
+            BoxCollider wall = new GameObject("Wall") { layer = 2 }.AddComponent<BoxCollider>(); // Ignore Raycast
+            wall.transform.SetParent(gate.transform, false);
+            wall.transform.localPosition = new Vector3(0f, 5f, 0.8f);
+            wall.size = new Vector3(wide, 16f, 0.5f);
+            wall.sharedMaterial = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>("Assets/Materials/PM_SlipperyProp.physicMaterial");
+            gate.wall = wall;
+
+            gate.line = new GameObject("Line To The Gear", typeof(MeshFilter), typeof(MeshRenderer)).AddComponent<GearLine>();
+            gate.line.transform.SetParent(root, false);
+            MeshRenderer shown = gate.line.GetComponent<MeshRenderer>();
+            shown.sharedMaterial = GetMaterial("M_GearLine", () => new Material(Shader.Find("Trailhead/Gear Line")));
+            shown.shadowCastingMode = ShadowCastingMode.Off;
+            // Along the path, up to where the open lot begins. From there it finds its own way.
+            gate.line.path = ground.trail.Reverse().SkipWhile(p => (p - ground.trail[ground.trail.Length - 1]).magnitude < 0.3f).Select(p => Drop(p)).ToArray();
         }
 
         // The big tree (the round green spot of the satellite picture) and the sign on the other side of the path.

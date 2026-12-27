@@ -46,30 +46,31 @@ public class ThoughtBorder : MonoBehaviour
     private PlayerMovement player;
     private Rigidbody body;
     private bool steppedBack = true;
-    private static int last = -1;
 
-    private static float nextThought;
-    private static int count;
+    // All borders on the roads share one, so another road doesn't give the same line again.
+    protected class Memory { public float next; public int count, last = -1; }
+    private static Memory roads = new Memory();
+    protected virtual Memory Said => roads;
+
+    // Nothing stops the player then.
+    protected virtual bool IsOpen => false;
+
+    protected virtual void OnSaid() { }
 
     // Needed because this project keeps static values between Play sessions in the Editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
-    {
-        nextThought = 0f;
-        count = 0;
-        last = -1;
-    }
+    private static void ResetStatics() => roads = new Memory();
 
-    private void Start()
+    protected virtual void Start()
     {
         player = FindAnyObjectByType<PlayerMovement>();
         if (player != null) body = player.GetComponent<Rigidbody>();
-        nextThought = Mathf.Min(nextThought, Time.time);
+        Said.next = Mathf.Min(Said.next, Time.time);
     }
 
     private void FixedUpdate()
     {
-        if (body == null || body.isKinematic) return;
+        if (body == null || body.isKinematic || IsOpen) return;
         Vector3 place = transform.InverseTransformPoint(body.position), onward = transform.forward;
         onward.y = 0f;
         onward.Normalize();
@@ -92,25 +93,26 @@ public class ThoughtBorder : MonoBehaviour
             body.linearVelocity = new Vector3(flat.x, velocity.y, flat.z);
             player.HoldBack(flat.magnitude / before);
         }
-        if (near < 0.55f && steppedBack && Time.time >= nextThought && !PauseMenu.IsPaused) Think();
+        if (near < 0.55f && steppedBack && Time.time >= Said.next && !PauseMenu.IsPaused) Think();
     }
 
     private void Think()
     {
         if (lines == null || lines.Length == 0) return;
         // The first one first, and then never the same twice in a row.
-        int next = count < lines.Length ? count : UnityEngine.Random.Range(0, lines.Length);
-        if (next == last && lines.Length > 1) next = (next + 1) % lines.Length;
+        int next = Said.count < lines.Length ? Said.count : UnityEngine.Random.Range(0, lines.Length);
+        if (next == Said.last && lines.Length > 1) next = (next + 1) % lines.Length;
 
         Line line = lines[next];
         PlayerThoughts thoughts = PlayerThoughts.Of(player);
         bool said = line.voice != null ? line.Say(thoughts, voiceVolume) : thoughts.Say(line.text, seconds, RandomAudioUtility.PickRandomExcluding(humphs, null), humphVolume, UnityEngine.Random.Range(0.96f, 1.04f));
         if (!said) return; // still busy with something else
 
-        count++;
-        last = next;
+        Said.count++;
+        Said.last = next;
+        Said.next = Time.time + quiet;
         steppedBack = false;
-        nextThought = Time.time + quiet;
+        OnSaid();
     }
 
     private void OnDrawGizmos()

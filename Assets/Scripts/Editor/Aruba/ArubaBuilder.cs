@@ -423,7 +423,7 @@ internal abstract partial class ArubaBuilder
         return asset;
     }
 
-    private static Material GetMaterial(string name, Func<Material> make)
+    protected static Material GetMaterial(string name, Func<Material> make)
     {
         string path = $"Assets/Materials/{name}.mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -612,7 +612,7 @@ internal abstract partial class ArubaBuilder
     // ---- Through the bushes to another scene ----
 
     // 'mouth' is where the leaves begin, and 'inward' points into them.
-    protected void MakePassage(string name, Vector2 mouth, Vector2 inward, string nextScene, string nextEntrance)
+    protected BushPassage MakePassage(string name, Vector2 mouth, Vector2 inward, string nextScene, string nextEntrance)
     {
         BushPassage passage = new GameObject(name).AddComponent<BushPassage>();
         passage.transform.SetParent(root, false);
@@ -627,6 +627,7 @@ internal abstract partial class ArubaBuilder
         System.Random leaves = new System.Random(5);
         passage.twigs = Enumerable.Range(0, 3).Select(i => Keep(ArubaPlants.Twig(leaves), $"Twig {i + 1}")).ToArray();
         passage.rustles = LoadSounds("Rustle");
+        return passage;
     }
 
     protected static AudioClip[] LoadSounds(string word) => AssetDatabase.FindAssets(word + " t:AudioClip", new[] { "Assets/Audio/Aruba" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)

@@ -129,6 +129,8 @@ public class BushPassage : MonoBehaviour
         next.allowSceneActivation = true;
     }
 
+    private const float LikeObjects = 0.56f; // the fader of Objects in the Sound Mixer, -5 dB
+
     // It goes on while the scenes change, and isn't silenced by the darkness.
     private void Rustle()
     {
@@ -136,9 +138,9 @@ public class BushPassage : MonoBehaviour
         if (clip == null) return;
         AudioSource source = new GameObject("Rustling Leaves").AddComponent<AudioSource>();
         DontDestroyOnLoad(source.gameObject);
-        source.SetKind(SoundKind.Objects);
-        source.ignoreListenerVolume = true;
-        source.volume = volume * GameSettings.MasterVolume * GameSettings.MasterVolume;
+        source.ignoreListenerVolume = true; // so no mixer, see GameSound
+        float sliders = GameSettings.MasterVolume * GameSettings.EffectsVolume;
+        source.volume = volume * LikeObjects * sliders * sliders;
         source.clip = clip;
         source.Play();
         Destroy(source.gameObject, clip.length + 0.2f);

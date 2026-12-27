@@ -35,7 +35,6 @@ public class MenuMusic : MonoBehaviour
         {
             AudioSource player = players[i] = gameObject.AddComponent<AudioSource>();
             player.clip = song;
-            player.SetKind(SoundKind.Music);
             player.playOnAwake = false;
             player.spatialBlend = 0f;
             player.priority = 0;
@@ -92,7 +91,8 @@ public class MenuMusic : MonoBehaviour
                 now.time = lastTime;
             }
         }
-        float loudness = volume * Mathf.SmoothStep(0f, 1f, amount) * GameSettings.MasterVolume * GameSettings.MasterVolume;
+        float sliders = GameSettings.MasterVolume * GameSettings.MusicVolume; // see GameSound
+        float loudness = volume * Mathf.SmoothStep(0f, 1f, amount) * sliders * sliders;
         players[current].volume = loudness;
         AudioSource before = players[1 - current];
         before.volume = loudness * Mathf.SmoothStep(0f, 1f, (song.length - before.time) / Mathf.Max(overlap, 0.01f));

@@ -107585,6 +107585,10 @@ PrefabInstance:
       value: Better stay on the trail.
       objectReference: {fileID: 0}
     - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
+      propertyPath: place
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
       propertyPath: lines.Array.data[0].voice
       value: 
       objectReference: {fileID: 0}
@@ -117152,6 +117156,10 @@ PrefabInstance:
     - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
       propertyPath: lines.Array.data[0].text
       value: Better stay on the trail.
+      objectReference: {fileID: 0}
+    - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
+      propertyPath: place
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
       propertyPath: lines.Array.data[0].voice
@@ -130087,6 +130095,7 @@ MonoBehaviour:
   voiceVolume: 1
   width: 9
   slowDown: 2.4
+  place: 2
   seconds: 4.2
   quiet: 20
 --- !u!1 &2086130121
@@ -131404,6 +131413,10 @@ PrefabInstance:
     - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
       propertyPath: lines.Array.data[0].text
       value: Better stay on the trail.
+      objectReference: {fileID: 0}
+    - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
+      propertyPath: place
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3392737550505709138, guid: dd39a94dbb508934a953c0ff1a228d1a, type: 3}
       propertyPath: lines.Array.data[0].voice

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fdb8438eb88d4b44b7c5437c35f9509, type: 3}
+  m_Name: Start Of The Hike
+  m_EditorClassIdentifier: Assembly-CSharp::HikeStartSettings
+  black: 5.2
+  fade: 3
+  controlAt: 0.75
+  engine: {fileID: 8300000, guid: 99b82cc2678bf054da1a512cacf767d4, type: 3}
+  engineVolume: 0.55
+  doorOpens: {fileID: 8300000, guid: 1006c78b88e8c92409c54f0608af2ef3, type: 3}
+  doorOpensVolume: 0.6
+  doorCloses: {fileID: 8300000, guid: 8f1ed6ac0f793f74aa58f6b85de1a1e4, type: 3}
+  doorClosesVolume: 0.6
+  pauses: {x: 0.25, y: 0.1, z: 0.35}
+  yawnVolume: 0.75
+  yawnNod: 1.8
+  lineColor: {r: 0.36862746, g: 0.6509804, b: 0.43137255, a: 1}
+  lineWidth: 0.3
+  lineSpeed: 9
+  lineFade: 0.6

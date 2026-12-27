@@ -14,6 +14,10 @@ public abstract class ItemAction : MonoBehaviour
     // Every frame in hand. Both are false while a menu is open.
     public abstract void Use(ItemHolder holder, bool pressed, bool down);
 
+    // What it is doing, in one number, and the same for an item in the hand of somebody else: Show copies it there.
+    public virtual byte State => 0;
+    public virtual void Show(byte state) { }
+
     // Another item is selected, or this one is dropped.
     public abstract void PutAway();
 }

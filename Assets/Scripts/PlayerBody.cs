@@ -2,7 +2,7 @@ using UnityEngine;
 
 // The body of the player: the figure of the HIXZ logo. Looking down the player sees the chest, the legs and the arms; the
 // head is only in the shadow, which is always complete, and wears the backpack once it is found. PlayerMovement makes him
-// when a scene starts, so he is in every scene. Which figure he is, is set in Assets/Resources/Player Body.
+// when a scene starts, so he is in every scene. Somebody else has the same body, seen from outside: it only knows the Hiker. Which figure he is, is set in Assets/Resources/Player Body.
 //
 // Nothing here is a recorded animation. The feet really stand on the ground and take steps when the body moves on, and
 // the hips, the back, the arms, the hair and the backpack hang on springs. It doesn't change how the player moves.
@@ -54,11 +54,9 @@ public class PlayerBody : MonoBehaviour
         public float yaw, fromYaw, step, begunAt, pitch, fromPitch, ahead;
     }
 
-    private PlayerMovement player;
-    private CameraController view;
-    private ItemHolder holder;
-    private Inventory inventory;
-    private Rigidbody body;
+    private Hiker who;
+    private HikerState now;                                 // of him, in this frame
+    private ItemHand inHand;                                // null as long as he can't hold anything
     private PlayerFigure shown;
     private PlayerSettings.Figure shownFigure;
     private PlayerFigure.Measures m;
@@ -73,7 +71,7 @@ public class PlayerBody : MonoBehaviour
     private Vector3 shoulderAt, elbowWay;                   // where his right shoulder belongs, and where that elbow points
     private readonly Quaternion[] held = new Quaternion[3];    // how that arm last held something, as seen from the body
     private float reaching, thrown;                         // 1 to 0, after he let go of it
-    private float phase, rhythm, turn, lag, offGround, air, down, stillFor, pose, holding, lastYaw, fall, bouncedAt, hipSpeedBefore;
+    private float phase, rhythm, turn, lag, offGround, air, stillFor, pose, holding, lastYaw, fall, bouncedAt, hipSpeedBefore;
     private bool wasOnGround = true, started;
 
     // How far the body moves over a foot that stands.
@@ -84,22 +82,30 @@ public class PlayerBody : MonoBehaviour
         MeshRenderer capsule = player.GetComponent<MeshRenderer>();
         if (capsule == null) return;
         capsule.enabled = false;
-        PlayerBody made = new GameObject("Player Body").AddComponent<PlayerBody>();
-        made.transform.SetParent(player.transform, false);
-        made.player = player;
-        made.view = player.GetComponentInChildren<CameraController>();
-        made.body = player.GetComponent<Rigidbody>();
+        LocalHiker hiker = LocalHiker.Of(player);
         // His arms are closer to the eyes than anything else, and shouldn't look cut off.
-        if (made.view != null && made.view.TryGetComponent(out Camera camera)) camera.nearClipPlane = Mathf.Min(camera.nearClipPlane, SeesFrom);
-        Collider collider = player.GetComponent<Collider>();
-        made.down = collider != null ? collider.bounds.extents.y : 1f;
-        made.figure = PlayerSettings.Current.figure;
-        made.Wear();
+        if (hiker.Eyes.TryGetComponent(out Camera camera)) camera.nearClipPlane = Mathf.Min(camera.nearClipPlane, SeesFrom);
+        AddTo(hiker, PlayerSettings.Current.figure);
     }
+
+    public static PlayerBody AddTo(Hiker hiker, PlayerSettings.Figure figure)
+    {
+        PlayerBody made = new GameObject("Player Body").AddComponent<PlayerBody>();
+        made.transform.SetParent(hiker.transform, false);
+        made.who = hiker;
+        made.figure = figure;
+        made.Wear();
+        return made;
+    }
+
+    // A foot comes down while he walks. True = he runs.
+    public event System.Action<bool> Stepped;
+    // He comes down from a jump or a fall.
+    public event System.Action Landed;
 
     private void OnEnable() => PlayerSettings.ColorChanged += Paint;
     private void OnDisable() => PlayerSettings.ColorChanged -= Paint;
-    private void Paint() { if (shown != null) shown.SetColor(PlayerSettings.Chosen); }
+    public void Paint() { if (shown != null) shown.SetColor(who.Color); }
 
     // Puts the chosen figure on the joints that move.
     private void Wear()
@@ -109,7 +115,7 @@ public class PlayerBody : MonoBehaviour
         PlayerSettings all = PlayerSettings.Current;
         shown = Instantiate(figure == PlayerSettings.Figure.LowPolyHiker ? all.lowPolyHiker : all.hixzFigure, transform);
         shown.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-        if (shown is HixzFigure hixz) hixz.SeenFrom(true);
+        if (shown is HixzFigure hixz) hixz.SeenFrom(who.IsSeenFromInside);
         m = shown.size;
         hips = shown.hips; chest = shown.chest; head = shown.head; hair = shown.hair; pack = shown.pack;
         thighs = shown.thighs; shins = shown.shins; feet = shown.feet; arms = shown.arms; forearms = shown.forearms; hands = shown.hands;
@@ -125,26 +131,26 @@ public class PlayerBody : MonoBehaviour
     // ------------------------------------------------------------------
     private void LateUpdate()
     {
-        // Nobody walks around behind the start menu, or stands there while a story lets the player lie on the ground.
         if (figure != shownFigure) Wear();
-        bool there = !StartMenu.IsOpen && (view == null || view.EffectOffset.sqrMagnitude < 0.06f);
+        who.Read();
+        now = who.now;
+        inHand = who.Hand;
+        bool there = now.isThere;
         if (shown.gameObject.activeSelf != there)
         {
             shown.gameObject.SetActive(there);
             started = false;
         }
         if (!there) return;
-        if (inventory == null) inventory = FindAnyObjectByType<Inventory>();
-        if (holder == null) holder = FindAnyObjectByType<ItemHolder>();
-        if (inventory != null && pack.gameObject.activeSelf != inventory.HasBackpack) pack.gameObject.SetActive(inventory.HasBackpack);
+        if (pack.gameObject.activeSelf != now.hasBackpack) pack.gameObject.SetActive(now.hasBackpack);
 
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         if (dt <= 0f) return;
-        transform.localPosition = Vector3.down * down;
+        transform.localPosition = Vector3.down * who.FeetBelow;
         if (!started) Begin();
 
         // Another place all at once: after loading, or falling out of the world.
-        if ((steps[0].place - transform.position).sqrMagnitude > 9f && player.IsGrounded) Begin();
+        if ((steps[0].place - transform.position).sqrMagnitude > 9f && now.onGround) Begin();
 
         Feel(dt);
         MoveFeet(dt);
@@ -175,15 +181,16 @@ public class PlayerBody : MonoBehaviour
 
     private float Speed => pace.magnitude;
     // Jogging he is loose and upright; the slower he runs, the smaller the swing of his arms and the lift of his feet.
-    private float Running => Mathf.InverseLerp(player.WalkSpeed * 1.05f, player.SprintSpeed * 0.95f, Speed);
-    private float LookingDown => view != null ? Smooth(25f, 72f, view.Pitch) : 0f;
-    private bool OnFeet => offGround < 0.13f && (offGround == 0f || body.linearVelocity.y < 2.5f);
+    private float Running => Mathf.InverseLerp(PlayerSettings.Current.walkSpeed * 1.05f, PlayerSettings.Current.sprintSpeed * 0.95f, Speed);
+    // The body goes back then, so he sees his feet. From outside he just stands there.
+    private float LookingDown => who.IsSeenFromInside ? Smooth(25f, 72f, now.pitch) : 0f;
+    private bool OnFeet => offGround < 0.13f && (offGround == 0f || now.velocity.y < 2.5f);
     private bool Walking => Speed > 0.35f;
 
     // How fast and which way he really goes; pushing against a wall is standing still.
     private void Feel(float dt)
     {
-        Vector3 speed = body.linearVelocity;
+        Vector3 speed = now.velocity;
         float rises = speed.y;
         speed.y = 0f;
         pace = Vector3.Lerp(pace, speed, Follow(16f, dt));
@@ -191,10 +198,14 @@ public class PlayerBody : MonoBehaviour
         paceBefore = pace;
 
         // Running over a bump is not a jump yet.
-        offGround = player.IsGrounded ? 0f : offGround + dt;
+        offGround = now.onGround ? 0f : offGround + dt;
         bool onGround = OnFeet;
         if (!onGround) fall = Mathf.Min(rises, 0f);
-        else if (!wasOnGround && air > 0.3f) height.speed += Mathf.Max(fall * 0.34f, -2.4f) * loose; // the knees catch his weight
+        else if (!wasOnGround && air > 0.3f)
+        {
+            height.speed += Mathf.Max(fall * 0.34f, -2.4f) * loose; // the knees catch his weight
+            Landed?.Invoke();
+        }
         wasOnGround = onGround;
         air = Mathf.MoveTowards(air, onGround ? 0f : 1f, dt * (onGround ? 9f : 6f));
 
@@ -208,9 +219,9 @@ public class PlayerBody : MonoBehaviour
         }
         turn = Mathf.Lerp(turn, Mathf.Clamp(side, -65f, 65f), Follow(9f, dt));
 
-        bool empty = holder == null || holder.Held == null;
+        bool empty = inHand == null || inHand.Item == null;
         holding = Mathf.MoveTowards(holding, empty ? 0f : 1f, dt * 5f);
-        bool still = Speed < 0.12f && onGround && empty && !InventoryUI.IsOpen && player.ControlFactor >= 1f && Mathf.Abs(Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y)) < 90f * dt;
+        bool still = Speed < 0.12f && onGround && empty && !now.bagOpen && now.inControl && Mathf.Abs(Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y)) < 90f * dt;
         stillFor = still ? stillFor + dt : 0f;
         pose = Mathf.MoveTowards(pose, stillFor > poseAfter ? 1f : 0f, dt * (stillFor > poseAfter ? 1.3f : 6f));
     }
@@ -232,7 +243,7 @@ public class PlayerBody : MonoBehaviour
         normal = Vector3.up;
         Vector3 from = place;
         from.y = transform.position.y + 0.75f;
-        if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, 1.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider.transform.IsChildOf(player.transform))
+        if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, 1.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider.transform.IsChildOf(who.transform))
         {
             place.y = transform.position.y;
             return place;
@@ -243,7 +254,7 @@ public class PlayerBody : MonoBehaviour
 
     private void MoveFeet(float dt)
     {
-        float speed = Speed, stride = player.Stride(speed), stands = Mathf.Min(FootTravel / stride, 0.6f);
+        float speed = Speed, stride = PlayerMovement.StrideAt(speed), stands = Mathf.Min(FootTravel / stride, 0.6f);
         bool walking = Walking && OnFeet;
         if (walking) phase = Mathf.Repeat(phase + speed * dt / stride, 1f);
         rhythm += walking ? speed * dt / stride : dt * 0.12f;
@@ -261,7 +272,7 @@ public class PlayerBody : MonoBehaviour
             {
                 here += transform.InverseTransformVector(transform.position - lastPlace); // they fly along with him
                 // In the air: one knee up and the other leg behind, and both stretch for the landing.
-                float rises = body.linearVelocity.y, tuck = Smooth(-7f, 1f, rises);
+                float rises = now.velocity.y, tuck = Smooth(-7f, 1f, rises);
                 Vector3 loosely = rest + new Vector3(0f, (i == 0 ? 0.17f : 0.09f) * tuck + 0.04f, (i == 0 ? 0.2f : -0.34f) * tuck + 0.05f);
                 here = Vector3.Lerp(here, loosely, Follow(13f, dt));
                 foot.place = transform.TransformPoint(here);
@@ -336,7 +347,11 @@ public class PlayerBody : MonoBehaviour
                     // The other arm swings along with the next step, and never quite like the last time.
                     stepSize[1 - i] = Random.Range(0.86f, 1.14f);
                     stepAim[1 - i] = Random.Range(-6f, 6f);
-                    if (!foot.timed) height.speed -= 0.12f * loose * Mathf.Lerp(1f, 2f, quick);
+                    if (!foot.timed)
+                    {
+                        height.speed -= 0.12f * loose * Mathf.Lerp(1f, 2f, quick);
+                        Stepped?.Invoke(Running > 0.5f);
+                    }
                 }
             }
             else if (walking)
@@ -370,7 +385,7 @@ public class PlayerBody : MonoBehaviour
 
     private void PoseBody(float dt)
     {
-        float speed = Speed, run = Running, quick = Mathf.InverseLerp(0.3f, player.WalkSpeed, speed), ground = 1f - air, yaw = transform.eulerAngles.y;
+        float speed = Speed, run = Running, quick = Mathf.InverseLerp(0.3f, PlayerSettings.Current.walkSpeed, speed), ground = 1f - air, yaw = transform.eulerAngles.y;
         float turning = Mathf.DeltaAngle(lastYaw, yaw) / dt;
         lastYaw = yaw;
         Vector3 own = transform.InverseTransformDirection(pace), pushed = transform.InverseTransformDirection(push);
@@ -423,7 +438,7 @@ public class PlayerBody : MonoBehaviour
         hips.localRotation = hipTurn;
         chest.localRotation = Quaternion.Inverse(hipTurn) * backTurn;
         chest.localScale = new Vector3(1f + 0.006f * breathe, 1f, 1f + 0.018f * breathe);
-        float nod = view != null ? view.Pitch : 0f;
+        float nod = now.pitch;
         head.localRotation = Quaternion.Inverse(backTurn) * Quaternion.Euler(Mathf.Clamp(nod, -50f, 60f) * 0.6f * (1f - 0.6f * pose), 0f, -leanAside.place * 0.3f + HixzFigure.LogoHeadTilt * pose);
 
         PoseLegs(dt);
@@ -526,10 +541,10 @@ public class PlayerBody : MonoBehaviour
 
     private void PoseArms(float dt)
     {
-        float quick = Mathf.InverseLerp(0.3f, player.WalkSpeed, Speed), run = Running, ground = 1f - air, breathe = Mathf.Sin(Time.time * 1.7f - 0.4f);
+        float quick = Mathf.InverseLerp(0.3f, PlayerSettings.Current.walkSpeed, Speed), run = Running, ground = 1f - air, breathe = Mathf.Sin(Time.time * 1.7f - 0.4f);
         Vector3 pushed = transform.InverseTransformDirection(push);
         Quaternion hangs = transform.rotation * Quaternion.Euler(leanAhead.place * 0.3f, (turn * 0.25f - twist.place * 1.25f) * 0.6f, -leanAside.place * 0.5f);
-        bool bagOpen = InventoryUI.IsOpen;
+        bool bagOpen = now.bagOpen;
 
         for (int i = 0; i < 2; i++)
         {
@@ -548,7 +563,7 @@ public class PlayerBody : MonoBehaviour
 
             // It goes along with the other leg.
             float with = Mathf.Cos((phase + (1 - i) * 0.5f - late) * Mathf.PI * 2f) * quick * ground;
-            float goal = with * Mathf.Lerp(23f, Mathf.Lerp(20f, 33f, player.Sprinting), run) * size * armSwing + 5f * run + 5f * Wander(rhythm * 0.37f, number + 4) * wander * quick;
+            float goal = with * Mathf.Lerp(23f, Mathf.Lerp(20f, 33f, PlayerMovement.SprintingPart), run) * size * armSwing + 5f * run + 5f * Wander(rhythm * 0.37f, number + 4) * wander * quick;
             goal += 2.2f * Wander(Time.time * 0.21f, number + 5) * wander * (1f - quick) + 1f;
             if (bagOpen) goal = 32f;
             goal += air * 16f;
@@ -583,7 +598,7 @@ public class PlayerBody : MonoBehaviour
         bool holds = HoldItem(dt);
 
         // Never in the way: of the hand above the eyes, or of the view ahead. The arm that holds something is always there.
-        bool show = !bagOpen && pose < 0.02f && (view == null || view.Pitch > 42f);
+        bool show = !who.IsSeenFromInside || !bagOpen && pose < 0.02f && now.pitch > 42f;
         shown.Follow(show, show || holds || reaching > 0f && !bagOpen);
     }
 
@@ -594,24 +609,24 @@ public class PlayerBody : MonoBehaviour
     private const float LetsGo = 0.28f, ThrowSeconds = 0.3f;
     private const float MostCurled = 1.95f;                 // radians
 
-    // The right arm goes to the item in hand, and the end of it closes around it. The holder says where the item is, and
+    // The right arm goes to the item in hand, and the end of it closes around it. ItemHand says where the item is, and
     // the item goes nowhere the arm can't follow. Returns true while there is something in the hand.
     private bool HoldItem(float dt)
     {
         arms[1].localPosition = shoulderAt;
         shown.curl[1] = Vector3.zero;
-        if (holder == null) return false;
-        if (holder.Held != null)
+        if (inHand == null) return false;
+        if (inHand.Item != null)
         {
             Vector3 hanging = hands[1].position - hands[1].up * InPalm;
             if (reaching < 1f) elbowWay = (forearms[1].position - (arms[1].position + hands[1].position) * 0.5f).normalized;
             HeldShape.Player me = new HeldShape.Player { bodyTop = head.position, bodyBottom = hips.position, bodyWide = m.bodyDeep + 0.03f, legs = Legs() };
-            holder.Walk = new HikingPole.Walk
+            inHand.Walk = new HikingPole.Walk
             {
-                feet = transform.position, velocity = pace, faces = transform.rotation, phase = phase, stride = player.Stride(Speed),
+                feet = transform.position, velocity = pace, faces = transform.rotation, phase = phase, stride = PlayerMovement.StrideAt(Speed),
                 running = Running, walking = Walking && OnFeet, onFeet = OnFeet,
             };
-            if (holder.Place(arms[1], hanging, m.upperArm + m.forearm + 0.02f, me, m.armWide, dt, out ItemHolder.Grasp grasp))
+            if (inHand.Place(arms[1], hanging, m.upperArm + m.forearm + 0.02f, me, m.armWide, dt, out ItemHand.Grasp grasp))
             {
                 Hold(grasp, dt);
                 for (int i = 0; i < 3; i++) held[i] = Quaternion.Inverse(transform.rotation) * Joint(i).rotation;
@@ -620,14 +635,14 @@ public class PlayerBody : MonoBehaviour
                 return true;
             }
         }
-        else if (reaching == 1f && holder.JustThrown) thrown = 1f;
+        else if (reaching == 1f && inHand.JustThrown) thrown = 1f;
 
         // Back to how it was hanging. After a throw it goes on in that direction first.
         if (reaching <= 0f) return false;
         if (thrown > 0f)
         {
             thrown = Mathf.Max(0f, thrown - dt / ThrowSeconds);
-            Vector3 way = view.transform.forward * 0.9f - transform.up * 0.25f - transform.right * 0.12f;
+            Vector3 way = who.Eyes.forward * 0.9f - transform.up * 0.25f - transform.right * 0.12f;
             Quaternion ahead = HixzFigure.PointDown(way, transform.up);
             for (int i = 0; i < 3; i++) held[i] = Quaternion.Slerp(held[i], Quaternion.Inverse(transform.rotation) * ahead, Follow(thrown > 0.35f ? 22f : 5f, dt));
         }
@@ -655,7 +670,7 @@ public class PlayerBody : MonoBehaviour
         return legs;
     }
 
-    private void Hold(in ItemHolder.Grasp grasp, float dt)
+    private void Hold(in ItemHand.Grasp grasp, float dt)
     {
         Vector3 along = grasp.along, right = transform.right, up = transform.up, ahead = transform.forward;
         Vector3 palm = grasp.palm.sqrMagnitude > 0.01f ? grasp.palm : right - ahead * 0.35f - up * 0.2f;
@@ -692,7 +707,7 @@ public class PlayerBody : MonoBehaviour
 
         // What the arm really can't reach comes to the hand.
         Vector3 left = hands[1].position - wrist;
-        if (left.sqrMagnitude > 1e-8f) holder.Nudge(left);
+        if (left.sqrMagnitude > 1e-8f) inHand.Nudge(left);
     }
 
     // Is a part of this arm inside his chest, his belly or the backpack?

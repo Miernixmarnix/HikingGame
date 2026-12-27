@@ -46,6 +46,16 @@ public class Lighter : ItemAction
     private Vector3 lastPlace, drag;
 
     public bool IsLit => lit;
+    public override byte State => (byte)(open ? 1 : 0);
+
+    // In the hand of somebody else. The fog can only glow at one place, and that is for the player's own flame.
+    public override void Show(byte state)
+    {
+        isElsewhere = true;
+        if (state != State) Flip();
+    }
+
+    private bool isElsewhere;
 
     private void Awake()
     {
@@ -55,7 +65,11 @@ public class Lighter : ItemAction
 
     public override void Use(ItemHolder holder, bool pressed, bool down)
     {
-        if (!pressed) return;
+        if (pressed) Flip();
+    }
+
+    private void Flip()
+    {
         open = !open;
         flick = 1f;
         if (!open) lit = false;
@@ -82,7 +96,7 @@ public class Lighter : ItemAction
 
     private void OnDisable()
     {
-        if (flameLight.enabled) LightFog(Vector3.zero, Color.black, 0f);
+        if (flameLight.enabled && !isElsewhere) LightFog(Vector3.zero, Color.black, 0f);
     }
 
     private void Update()
@@ -115,7 +129,7 @@ public class Lighter : ItemAction
         flameLight.enabled = bodyLight.enabled = visible;
         if (!visible)
         {
-            if (wentOut) LightFog(Vector3.zero, Color.black, 0f);
+            if (wentOut && !isElsewhere) LightFog(Vector3.zero, Color.black, 0f);
             lastPlace = flame.position;
             return;
         }
@@ -140,6 +154,6 @@ public class Lighter : ItemAction
         flameLight.range = range;
         bodyLight.transform.position = flame.position + transform.rotation * new Vector3(0f, 0.12f, -0.16f);
         bodyLight.intensity = 0.045f * strength;
-        LightFog(flame.position, flameLight.color, fogGlow * strength);
+        if (!isElsewhere) LightFog(flame.position, flameLight.color, fogGlow * strength);
     }
 }

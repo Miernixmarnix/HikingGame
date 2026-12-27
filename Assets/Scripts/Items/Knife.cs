@@ -56,8 +56,35 @@ public class Knife : ItemAction
     private AudioClip lastChop, lastSwing, lastTap, lastSplat;
     private bool swinging, struck, hitSomething, again;
     private float time, pause;
+    private byte swings;            // counts them, and the lowest bit is a hit
 
     public override bool IsBusy => swinging;
+    public override byte State => swings;
+
+    // A swing of somebody else. What it hits is up to him.
+    public override void Show(byte state)
+    {
+        if (state == swings) return;
+        bool isNew = state >> 1 != swings >> 1;
+        swings = state;
+        hitSomething = (state & 1) != 0;
+        if (!isNew) return;
+        time = pause = 0f;
+        struck = false;
+        shown = swinging = true;
+        Play(swingClips, ref lastSwing, 0.45f);
+    }
+
+    private bool shown;
+
+    private void Update()
+    {
+        if (!shown || !swinging) return;
+        time += Time.deltaTime;
+        if (time >= windUp + strike) struck = true;
+        Pose();
+        if (time >= windUp + strike + recover) PutAway();
+    }
 
     private void Awake() => source = GetComponent<AudioSource>();
 
@@ -68,6 +95,7 @@ public class Knife : ItemAction
             if (!pressed && !(again && down)) { again = false; return; }
             swinging = true;
             struck = hitSomething = false;
+            swings = (byte)((swings | 1) + 1); // the next even number
             time = pause = 0f;
         }
         else if (pressed) again = true;
@@ -82,6 +110,7 @@ public class Knife : ItemAction
             struck = true;
             time = windUp + strike;
             hitSomething = Strike(holder.transform);
+            if (hitSomething) swings |= 1;
             // An insect is too small to stop the knife, so it doesn't change the swing.
             if (Insects.Current != null && Insects.Current.Swat(new Ray(holder.transform.position, holder.transform.forward)) > 0) Play(splatClips, ref lastSplat, 0.9f);
             if (hitSomething) pause = hitPause;

@@ -105,6 +105,7 @@ public class CameraController : MonoBehaviour
     // The camera's resting local position (before any head-bob offset is added).
     // Set this by positioning the camera at "eye level" in the Inspector before pressing Play.
     private Vector3 baseLocalPosition;
+    public Vector3 RestingEyes => baseLocalPosition;
 
     // Tracks progress through the head-bob sine wave.
     private float bobTimer;

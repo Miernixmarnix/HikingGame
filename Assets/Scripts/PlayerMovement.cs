@@ -18,10 +18,12 @@ public class PlayerMovement : MonoBehaviour
     public const float FullSprint = 7.56f;
 
     // How much of a real sprint his running is: 0 = walking, 1 = sprinting.
-    public float Sprinting => Mathf.InverseLerp(WalkSpeed, FullSprint, SprintSpeed);
+    public float Sprinting => SprintingPart;
+    public static float SprintingPart => Mathf.InverseLerp(PlayerSettings.Current.walkSpeed, FullSprint, PlayerSettings.Current.sprintSpeed);
 
     // Meters from one step of a foot until the next one of the same foot, and how many of those go in a second.
-    public float Stride(float speed) => Mathf.Clamp(0.9f + 1.45f * speed / WalkSpeed, 1f, 3.6f);
+    public float Stride(float speed) => StrideAt(speed);
+    public static float StrideAt(float speed) => Mathf.Clamp(0.9f + 1.45f * speed / PlayerSettings.Current.walkSpeed, 1f, 3.6f);
     private float Steps(float speed) => speed / Stride(speed);
 
     [Header("Jump")]

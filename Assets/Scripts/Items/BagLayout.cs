@@ -78,6 +78,34 @@ public class BagLayout : MonoBehaviour
         return null;
     }
 
+    // Every kind of item has a number, the same on every computer with this version of the game. 0 = none.
+    public byte NumberOf(ThrowableItem item)
+    {
+        ThrowableItem own = PrefabOf(item);
+        int number = 0;
+        foreach (ThrowableItem one in Prefabs())
+        {
+            number++;
+            if (one == own) return (byte)number;
+        }
+        return 0;
+    }
+
+    public ThrowableItem WithNumber(byte number)
+    {
+        foreach (ThrowableItem one in Prefabs()) if (--number == 0) return one;
+        return null;
+    }
+
+    private IEnumerable<ThrowableItem> Prefabs()
+    {
+        foreach (Place place in places)
+        {
+            if (place.item != null) yield return place.item;
+            foreach (ThrowableItem other in place.others) if (other != null) yield return other;
+        }
+    }
+
 #if UNITY_EDITOR
     // Shows in the Editor where everything goes.
     private void OnDrawGizmos()

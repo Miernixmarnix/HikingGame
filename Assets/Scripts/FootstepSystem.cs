@@ -89,6 +89,17 @@ public class FootstepSystem : MonoBehaviour
     // The feet that push off for a jump, softer than a step.
     public void PlayTakeOff() => PlayFootstep(false, 0.6f);
 
+    // The same for somebody else, who has no player: a step on that surface from his own source.
+    public void PlayFor(AudioSource source, SurfaceType.Surface surface, bool isRunning, float loudness, ref AudioClip last)
+    {
+        SurfaceFootstepSet set = FindSurfaceSet(surface);
+        if (set == null) return;
+        AudioClip clip = RandomAudioUtility.PickRandomExcluding(isRunning && set.runClips != null && set.runClips.Length > 0 ? set.runClips : set.walkClips, last);
+        if (clip == null) return;
+        last = clip;
+        source.PlayOneShot(clip, set.volume * loudness);
+    }
+
     // Detects the surface under the player and plays a random clip from its Walk or Run array.
     private void PlayFootstep(bool isSprinting, float loudness = 1f)
     {

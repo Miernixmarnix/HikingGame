@@ -26,6 +26,7 @@ public class CoopOrders : MonoBehaviour
     private static void Begin()
     {
         if (Application.isEditor || GameCopy.Name == "" || GameCopy.Argument("-orders") == "") return;
+        Application.runInBackground = true;     // also behind another window
         GameObject made = new GameObject("Orders");
         DontDestroyOnLoad(made);
         made.AddComponent<CoopOrders>();

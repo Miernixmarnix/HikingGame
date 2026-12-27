@@ -499,7 +499,7 @@ internal class ArubaTrailGround
     {
         float away = FromPath(p, out int i), s = along[i], bare = Mathf.Min(away, ArubaGround.DistanceToArea(open, p), FromSide(p) + 0.1f);
         float stony = Mathf.Max(Along(s, e => e.cacti), Along(s, e => e.rocks) * 0.9f) * Mathf.SmoothStep(1f, 0.3f, (limit + 1f) / 5f);
-        LandMesh.Corner corner = new LandMesh.Corner { at = new Vector3(p.x, Height(p, limit), p.y), paint = isFirst ? PaintAt(p, FirstLimit(p), FirstAlong(p), random) : limit > plan.plantDepth + 1f ? FarPaintAt(p, Height(p, limit), s, random) : PaintAt(p, limit, s, random) };
+        LandMesh.Corner corner = new LandMesh.Corner { at = new Vector3(p.x, Height(p, limit), p.y), paint = isFirst ? PaintAt(p, FirstLimit(p), FirstAlong(p), random) : limit > plan.plantDepth + 1f ? FarPaintAt(p, Height(p, limit), limit, random) : PaintAt(p, limit, s, random) };
         corner.path = Mathf.Max(Mathf.Clamp01(bare < 0f ? 0.5f - bare / 0.75f : 0.5f - bare / 2.2f), 0.47f * stony, FromPassage(p) < 0.2f ? 0.6f : 0f);
 
         // Pale sand, orange earth and grey grit, in patches that flow into each other.
@@ -524,11 +524,11 @@ internal class ArubaTrailGround
     }
 
     // Pale stony slopes, with olive patches where bushes grow, and more of those down in the valley.
-    private Paint FarPaintAt(Vector2 p, float height, float s, System.Random random)
+    private Paint FarPaintAt(Vector2 p, float height, float limit, System.Random random)
     {
         if (height <= SeaLevel + 0.05f) return Paint.Sea;
         float chance = (float)random.NextDouble(), patch = Mathf.PerlinNoise(p.x / 38f + 60f, p.y / 38f + 90f) * 0.7f + Mathf.PerlinNoise(p.x / 11f + 10f, p.y / 11f + 30f) * 0.3f;
-        patch += (chance - 0.5f) * 0.16f - 0.1f * Mathf.Clamp01((height - 14f) / 30f);
+        patch += (chance - 0.5f) * 0.16f - 0.1f * Mathf.Clamp01((height - 14f) / 30f) - 0.2f * Mathf.Clamp01((34f - limit) / 12f);
         return patch > 0.6f ? Paint.ShrubDark : patch > 0.5f ? Paint.Shrub : patch > 0.42f ? Paint.Floor : patch > 0.27f ? Paint.FloorPale : chance < 0.5f ? Paint.GravelDark : Paint.Rock;
     }
 

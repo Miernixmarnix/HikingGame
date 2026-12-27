@@ -522,13 +522,13 @@ public static class ArubaTrailSetup
             int last = ground.IndexAt(ground.EndAt);
             Vector2 way = ground.Direction(last), across = new Vector2(-way.y, way.x);
             Vector2 At(float forward, float aside) => ground.path[last] + way * forward + across * aside;
-            foreach ((float forward, float aside, float size, float turned, int variant) in new[] { (2.1f, 2.1f, 1.6f, 20f, 3), (2.6f, -2f, 1.75f, 130f, 2), (1.9f, 0.55f, 0.72f, 70f, 1), (2.2f, -0.7f, 0.8f, 200f, 3), (3.6f, 1f, 0.7f, 280f, 0), (3.3f, 3.6f, 1.3f, 310f, 1), (3.4f, -3.7f, 1.4f, 250f, 0) }) Place(Kind.Boulder, At(forward, aside), size, turned, variant, true);
-            Place(Kind.PricklyPear, At(1.6f, -0.1f), 0.75f, -1f, 2, true);
-            Place(Kind.DryShrub, At(2.8f, 0.1f), 0.8f, -1f, 1, true);
-            Place(Kind.PricklyPear, At(1.5f, 1.5f), 0.9f, -1f, 4, true);
+            foreach ((float forward, float aside, float size, float turned, int variant) in new[] { (3.2f, 2.5f, 1.6f, 20f, 3), (3.4f, -2.4f, 1.7f, 130f, 2), (3.1f, 0.6f, 0.62f, 70f, 1), (2.9f, -0.55f, 0.6f, 200f, 0), (3.9f, 0f, 0.55f, 280f, 0), (3.5f, 4.4f, 1.3f, 310f, 1), (3.4f, -4.4f, 1.4f, 250f, 0) }) Place(Kind.Boulder, At(forward, aside), size, turned, variant, true);
+            Place(Kind.PricklyPear, At(2.5f, 0.1f), 0.7f, -1f, 2, true);
+            Place(Kind.DryShrub, At(2.4f, -1.1f), 0.75f, -1f, 1, true);
+            Place(Kind.PricklyPear, At(2.2f, 1.35f), 0.85f, -1f, 4, true);
             Place(Kind.Column, At(4.4f, -2.6f), 0.8f, -1f, 2, true);
             // The path behind them stays free to look at.
-            foreach (float forward in new[] { 2.6f, 4f, 5.4f, 6.8f, 8.2f }) keepFree.Add((At(forward, 0f), 1.1f));
+            foreach (float forward in new[] { 1.6f, 4f, 5.4f, 6.8f, 8.2f }) keepFree.Add((At(forward, 0f), 1.1f));
         }
 
         private float GrassChance(Vector2 p)

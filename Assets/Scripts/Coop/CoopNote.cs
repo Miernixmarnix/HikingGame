@@ -4,7 +4,7 @@ using UnityEngine.UI;
 // A short line near the top of the screen, like "Your friend is here.": plain white text that fades in and out by itself.
 public class CoopNote : MonoBehaviour
 {
-    private const float FadeIn = 0.45f, FadeOut = 0.8f, Stays = 4f, FromTop = 96f;
+    private const float FadeIn = 0.45f, FadeOut = 0.8f, Stays = 4f, FromTop = 96f, AboveChoices = 105f;
 
     private static CoopNote shown;
     private CanvasGroup group;
@@ -24,6 +24,11 @@ public class CoopNote : MonoBehaviour
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
         rect.anchoredPosition = new Vector2(0f, -FromTop);
         rect.sizeDelta = new Vector2(1000f, 60f);
+        if (!WinScene.IsShown) return;
+        // YOU WON is there: just above the two choices.
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, AboveChoices);
+        shown.group.GetComponent<Canvas>().sortingOrder = 22;
     }
 
     private void Update()

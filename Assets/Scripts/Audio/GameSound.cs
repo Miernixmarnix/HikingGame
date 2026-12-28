@@ -28,7 +28,7 @@ public class GameSound : MonoBehaviour
 
     private AudioSource effects, atmosphere;
     private AudioClip lastEffect, lastAtmosphere;
-    private float talkingUntil = -1f, lower;
+    private float talkingUntil = -1f, lower, songUntil = -1f, underSong, underSongBy;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Begin()
@@ -72,6 +72,14 @@ public class GameSound : MonoBehaviour
         if (current != null) current.talkingUntil = Time.unscaledTime + 0.15f;
     }
 
+    // The same for a song, by this many decibel.
+    public static void LowerForSong(float by)
+    {
+        if (current == null) return;
+        current.songUntil = Time.unscaledTime + 0.15f;
+        current.underSongBy = by;
+    }
+
     // For the settings menu, to hear what a slider does.
     public static void PlayEffectExample()
     {
@@ -111,9 +119,11 @@ public class GameSound : MonoBehaviour
         float step = Mathf.Min(Time.unscaledDeltaTime, 0.1f) / settings.talkingFade;
         lower = Mathf.MoveTowards(lower, talking ? 1f : 0f, talking ? step : step / 3f);
 
+        underSong = Mathf.MoveTowards(underSong, Time.unscaledTime < songUntil ? 1f : 0f, Mathf.Min(Time.unscaledDeltaTime, 0.1f) / 1.2f);
+
         settings.mixer.SetFloat("Music", Decibels(GameSettings.MusicVolume));
         settings.mixer.SetFloat("Effects", Decibels(GameSettings.EffectsVolume));
-        settings.mixer.SetFloat("Atmosphere", Mathf.Max(Silence, Decibels(GameSettings.AtmosphereVolume) + settings.whileTalking * Mathf.SmoothStep(0f, 1f, lower)));
+        settings.mixer.SetFloat("Atmosphere", Mathf.Max(Silence, Decibels(GameSettings.AtmosphereVolume) + settings.whileTalking * Mathf.SmoothStep(0f, 1f, lower) + underSongBy * Mathf.SmoothStep(0f, 1f, underSong)));
     }
 
     // Squared like the main volume, so the middle of a slider sounds like half.

@@ -197,7 +197,7 @@ public class ItemHolder : MonoBehaviour
     private void ReadHotbarKeys()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || PauseMenu.IsPaused || !CanHold) return;
+        if (kb == null || PauseMenu.IsPaused || CoopChat.IsTyping || !CanHold) return;
         for (int i = 0; i < Inventory.HotbarSize; i++)
         {
             if (kb[Key.Digit1 + i].wasPressedThisFrame) inventory.Select(i);
@@ -208,7 +208,7 @@ public class ItemHolder : MonoBehaviour
     private void ReadMouseWheel()
     {
         Mouse mouse = Mouse.current;
-        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen || !CanHold) return;
+        if (mouse == null || PauseMenu.IsPaused || CoopChat.IsTyping || InventoryUI.IsOpen || !CanHold) return;
         float scroll = mouse.scroll.ReadValue().y;
         if (scroll == 0f || Time.unscaledTime < nextScroll) return;
         nextScroll = Time.unscaledTime + ScrollPause;
@@ -242,7 +242,7 @@ public class ItemHolder : MonoBehaviour
     // moment first. Even a click that begins and ends within one slow frame doesn't come through.
     private bool MouseIsForItems(Mouse mouse)
     {
-        if (mouse == null || PauseMenu.IsPaused || InventoryUI.IsOpen || StartMenu.IsOpen || !CanHold)
+        if (mouse == null || PauseMenu.IsPaused || CoopChat.IsTyping || InventoryUI.IsOpen || StartMenu.IsOpen || !CanHold)
         {
             mouseWasUp = false;
             return false;

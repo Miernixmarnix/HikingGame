@@ -35,8 +35,9 @@ public static class CoopSetup
             EditorUtility.SetDirty(settings);
         }
         UnityEngine.Object.DestroyImmediate(fresh);
+        WinSetup.SetUpFiles();
         AssetDatabase.SaveAssets();
-        Debug.Log("[Co-op] Second Voice and the yellow color are ready.");
+        Debug.Log("[Co-op] Second Voice, Hiking Together and the yellow color are ready.");
     }
 
     // ---- The test bot ----

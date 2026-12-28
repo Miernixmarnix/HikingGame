@@ -18,8 +18,8 @@ public class MenuLine : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     private float amount;
     private bool chosen;
 
-    // The keys are for something else: choosing a key, or typing a code.
-    public static bool KeysAreTaken => KeyRow.IsListening || CoopPage.IsTyping;
+    // The keys are for something else: choosing a key, or typing a code or a message.
+    public static bool KeysAreTaken => KeyRow.IsListening || CoopPage.IsTyping || CoopChat.IsTyping;
 
     // For a menu, every frame: the first press of an arrow key (or W or S) chooses the first line. After that
     // Unity moves the choice.

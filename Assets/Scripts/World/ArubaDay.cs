@@ -29,6 +29,9 @@ public class ArubaDay : DayClock
     [Tooltip("The little lamp in the jeep, only on the parking lot.")] public Light lamp;
     [Tooltip("Only on the spooky trail.")] public TrailMood trail;
 
+    // For WinScene: the light of another hour, while the clock itself goes on. Below 0 = none.
+    public float ShownHour { get; set; } = -1f;
+
     public Vector3 ToSun { get; private set; }
     public Vector3 ToMoon { get; private set; }
 
@@ -77,7 +80,7 @@ public class ArubaDay : DayClock
 
     private void LateUpdate()
     {
-        if (Application.isPlaying && looks != null) Show(Hour, ownSky, ownHaze, volume.profile);
+        if (Application.isPlaying && looks != null) Show(ShownHour >= 0f ? ShownHour : Hour, ownSky, ownHaze, volume.profile);
 #if UNITY_EDITOR
         else if (looks != null && sun != null) Preview(previewHour);
 #endif

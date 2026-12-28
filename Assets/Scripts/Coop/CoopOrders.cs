@@ -250,6 +250,30 @@ public class CoopOrders : MonoBehaviour
             case "scene": return await Until(() => SceneManager.GetActiveScene().name == how && (how == "MainHikingScene" || !StartMenu.IsOpen), 45f) ? null : $"no scene {how}";
             case "menu": return await Until(() => StartMenu.IsOpen, 45f) ? null : "no menu";
             case "control": return await Until(() => Player != null && Player.ControlFactor >= 1f, 45f) ? null : "no control";
+            case "chat": return CoopChat.Report + $" typing {CoopChat.IsTyping} hands {Player.GetComponent<Inventory>().Selected} bag {InventoryUI.IsOpen} menu {PauseMenu.IsPaused} at {Player.transform.position:F2}";
+            case "gab":
+                // Past everything that the chat itself doesn't let through.
+                for (int i = 0; i < (int)Number(how.Split(',')[0]); i++) CoopGame.SendChat(how.Contains(",") ? how.Substring(how.IndexOf(',') + 1) + i : "<b>bold</b>\u0007\u200B\uD83D\uDE00\n" + new string('x', 300));
+                return null;
+            case "win":
+            {
+                WinScene scene = WinScene.Current;
+                SaveSystem saves = FindAnyObjectByType<SaveSystem>();
+                string done = $"together {saves.IsObjectiveDone(WinPlace.Once)} alone {saves.IsObjectiveDone(WinPlace.OnceAlone)} friend at top {CoopGame.FriendAtTop}";
+                if (scene == null) return "no win scene, " + done;
+                AudioSource song = scene.GetComponent<AudioSource>();
+                return $"win scene shown {WinScene.IsShown} hikers {scene.GetComponentsInChildren<WinHiker>().Length} lines {string.Join(",", scene.GetComponentsInChildren<Button>().Select(one => one.name))} song {song.isPlaying} {song.time:0.00} loud {song.volume:0.00} hour {FindAnyObjectByType<ArubaDay>().ShownHour:0.0} clock {FindAnyObjectByType<DayClock>().Hour:0.00} cursor {Cursor.lockState} {done}";
+            }
+            case "won": return await Until(() => WinScene.IsShown, Number(how == "" ? "30" : how)) ? null : "no win scene came";
+            case "lines": return await Until(() => WinScene.Current != null && WinScene.Current.GetComponentsInChildren<Button>().Length == 2, 20f) ? null : "no lines";
+            case "over": return await Until(() => WinScene.Current == null, 20f) ? null : "the win scene stays";
+            case "frame":
+            {
+                float most = 0f, begun = Time.realtimeSinceStartup;
+                int count = 0;
+                while (Time.realtimeSinceStartup < begun + Number(how)) { await Awaitable.NextFrameAsync(); most = Mathf.Max(most, Time.unscaledDeltaTime); count++; }
+                return $"frame {(Time.realtimeSinceStartup - begun) / count * 1000f:0.0} ms, longest {most * 1000f:0.0}";
+            }
             case "type":
                 foreach (char one in how) { InputSystem.QueueTextEvent(keyboard, one); await Frames(2); }
                 return null;

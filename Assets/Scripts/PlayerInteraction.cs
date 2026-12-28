@@ -51,7 +51,7 @@ public class PlayerInteraction : MonoBehaviour
     private void Update()
     {
         Prompt = Hint = null;
-        if (PauseMenu.IsPaused || InventoryUI.IsOpen || (itemHolder != null && !itemHolder.CanHold)) return;
+        if (PauseMenu.IsPaused || CoopChat.IsTyping || InventoryUI.IsOpen || (itemHolder != null && !itemHolder.CanHold)) return;
 
         FindTarget(out Pickup pickup, out ThrowableItem throwable);
         if (pickup != null) Prompt = pickup.Prompt;

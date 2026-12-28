@@ -85,7 +85,7 @@ public class InventoryUI : MonoBehaviour
         if (IsOpen && !available) Close();
 
         Keyboard kb = Keyboard.current;
-        if (available && !PauseMenu.IsPaused && kb != null && kb.tabKey.wasPressedThisFrame)
+        if (available && !PauseMenu.IsPaused && !CoopChat.IsTyping && kb != null && kb.tabKey.wasPressedThisFrame)
         {
             if (IsOpen) Close();
             else Open();

@@ -22,7 +22,7 @@ public class CoopGame : MonoBehaviour
     public enum Phase { Off, Busy, Open, Inside } // Busy = it takes a moment, Open = there is a code, Inside = joined somebody
 
     public const string Lot = "ArubaStartScene", Trail = "ArubaTrailScene"; // a hike together goes no further yet
-    private const int Newest = 2;                // both games need the same. Raise it when a message changes
+    private const int Newest = 3;                // both games need the same. Raise it when a message changes
 #if TRAILHEAD_TEST || DEVELOPMENT_BUILD
     private static int Version => System.Environment.CommandLine.Contains("-oldversion") ? Newest - 1 : Newest;
 #else
@@ -70,7 +70,7 @@ public class CoopGame : MonoBehaviour
         Now = Phase.Off;
         IsHost = IsGuest = IsConnected = IsShared = false;
         welcome = null;
-        FriendAtBushes = PassNow = FriendIsReady = HostSpeaksFirst = false;
+        FriendAtBushes = PassNow = FriendIsReady = HostSpeaksFirst = FriendAtTop = WinNow = false;
         Code = Notice = null;
         BytesSent = BytesReceived = 0;
     }
@@ -161,7 +161,7 @@ public class CoopGame : MonoBehaviour
     {
         public int visit, number;
         public string scene;
-        public bool fromTheBeginning, hasData;
+        public bool fromTheBeginning, hasData, hasWon;
         public Vector3 beside;      // where the host is
         public float hour;
         public bool firstDawn;
@@ -301,6 +301,7 @@ public class CoopGame : MonoBehaviour
             IsShared = false;
             CoopSave.Current = null;
         }
+        CoopChat.End();
         items?.Stop();
         items = null;
         welcome = null;
@@ -420,7 +421,8 @@ public class CoopGame : MonoBehaviour
     private void LetFriendGo()
     {
         if (hiking && saves != null && saves.IsLoaded && !StartMenu.IsOpen) saves.Save(); // with where he stood
-        IsConnected = friendLooks = greeted = FriendAtBushes = false;
+        IsConnected = friendLooks = greeted = FriendAtBushes = FriendAtTop = false;
+        CoopChat.End();
         friendVisit = 0;
         known = null;
         items?.Stop();
@@ -541,6 +543,7 @@ public class CoopGame : MonoBehaviour
                 friendSaidBye = false;
                 Notice = null;
                 nextClock = 0f;
+                CoopChat.Begin();
                 if (!network.IsServer) break;
                 if (!StartMenu.IsOpen) CoopNote.Show("Your friend is here.");
                 // From now on it really is a hike together, with a save of its own.
@@ -573,6 +576,20 @@ public class CoopGame : MonoBehaviour
                 nextVisit = to;
                 PassNow = true;
                 HostSpeaksFirst = speaks;
+                break;
+
+            case 'v':
+                reader.ReadValueSafe(out byte topIn);
+                reader.ReadValueSafe(out bool begins);
+                reader.ReadValueSafe(out bool atTop);
+                if (topIn != visit) break;
+                FriendAtTop = atTop;
+                if (begins && IsGuest) WinNow = true;
+                break;
+
+            case 'g':
+                reader.ReadValueSafe(out string message);
+                if (IsConnected) CoopChat.Hear(message);
                 break;
 
             case 'l':
@@ -737,7 +754,7 @@ public class CoopGame : MonoBehaviour
             isNew = false;
         }
         KeepOnlyWhatHeHas(known);
-        Welcome says = new Welcome { visit = nextVisit > 0 ? nextVisit : visit, number = known.number, scene = scene, fromTheBeginning = fromTheBeginning, hasData = !isNew, beside = beside, hour = hour, firstDawn = firstDawn, data = his };
+        Welcome says = new Welcome { visit = nextVisit > 0 ? nextVisit : visit, number = known.number, scene = scene, fromTheBeginning = fromTheBeginning, hasData = !isNew, beside = beside, hour = hour, firstDawn = firstDawn, data = his, hasWon = CoopSave.Current.host.doneObjectives.Contains(WinPlace.Once) || saves != null && saves.IsLoaded && saves.IsObjectiveDone(WinPlace.Once) };
         SendLong("welcome", JsonUtility.ToJson(says));
     }
 
@@ -862,6 +879,32 @@ public class CoopGame : MonoBehaviour
         if (IsConnected) current.Send("x", current.friendId, (ref FastBufferWriter w) => { w.WriteValueSafe(next); w.WriteValueSafe(speaks); });
     }
 
+    // ---- At the end of the climb together, see WinPlace ----
+
+    public static bool FriendAtTop { get; private set; }
+    public static bool WinNow { get; private set; }
+    public static bool HostHasWon => welcome != null && welcome.hasWon;
+
+    public static void TellAtTop(bool there) => SayTop(there, false);
+
+    // The host sees that both are there.
+    public static void Win() => SayTop(true, true);
+
+    private static void SayTop(bool there, bool begins)
+    {
+        if (IsConnected) current.Send("victory", current.friendId, (ref FastBufferWriter w) => { w.WriteValueSafe(current.visit); w.WriteValueSafe(begins); w.WriteValueSafe(there); });
+    }
+
+    public static void EndWin() => WinNow = false;
+
+    public static PlayerSettings.FigureColor FriendFigure => current.ColorOfFriend;
+    public static Color FriendColor => current != null ? current.ColorOfFriend.color : Color.white;
+
+    public static void SendChat(string message)
+    {
+        if (IsConnected) current.Send("gab", current.friendId, (ref FastBufferWriter w) => w.WriteValueSafe(message));
+    }
+
     public static void TellReady()
     {
         if (IsConnected) current.Send("loaded", current.friendId);
@@ -892,7 +935,7 @@ public class CoopGame : MonoBehaviour
         if (nextVisit < 0) return;
         visit = (byte)nextVisit;
         nextVisit = -1;
-        FriendAtBushes = PassNow = FriendIsReady = false;
+        FriendAtBushes = PassNow = FriendIsReady = FriendAtTop = WinNow = false;
         friendStood = Vector3.zero;
         stream.Clear();
         items?.Stop();

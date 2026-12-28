@@ -21,7 +21,7 @@ public static class GameKeys
         { "Keyboard/upArrow", "walking" }, { "Keyboard/leftArrow", "walking" }, { "Keyboard/downArrow", "walking" }, { "Keyboard/rightArrow", "walking" },
         { "Keyboard/leftShift", "running" }, { "Keyboard/space", "jumping" }, { "Keyboard/e", "picking up" }, { "Keyboard/tab", "the backpack" },
         { "Keyboard/1", "the hotbar" }, { "Keyboard/2", "the hotbar" }, { "Keyboard/3", "the hotbar" }, { "Keyboard/4", "the hotbar" }, { "Keyboard/5", "the hotbar" },
-        { "Keyboard/escape", "this menu" }, { "Keyboard/f9", "testing" }, { "Mouse/leftButton", "using items" },
+        { "Keyboard/escape", "this menu" }, { "Keyboard/f9", "testing" }, { "Keyboard/enter", "the chat" }, { "Keyboard/numpadEnter", "the chat" }, { "Mouse/leftButton", "using items" },
         { "Keyboard/leftMeta", "Windows" }, { "Keyboard/rightMeta", "Windows" }, { "Keyboard/contextMenu", "Windows" }, { "Keyboard/printScreen", "Windows" },
     };
 

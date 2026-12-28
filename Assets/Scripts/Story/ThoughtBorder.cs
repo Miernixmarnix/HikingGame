@@ -79,6 +79,7 @@ public class ThoughtBorder : MonoBehaviour
         player = FindAnyObjectByType<PlayerMovement>();
         if (player != null) body = player.GetComponent<Rigidbody>();
         Said.next = Mathf.Min(Said.next, Time.time);
+        if (place == Place.EndOfClimb) gameObject.AddComponent<WinPlace>();
     }
 
     private void FixedUpdate()

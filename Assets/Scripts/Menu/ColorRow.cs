@@ -198,6 +198,13 @@ public class ColorRow : MonoBehaviour
         return image;
     }
 
+    // One filled dot, for somewhere else.
+    public static Image MakeDot(Transform parent, float size, Color color)
+    {
+        if (round == null) round = Circle(false);
+        return MakeImage("Dot", parent, round, size, color);
+    }
+
     // A filled circle or a thin ring, with a soft edge.
     private static Sprite Circle(bool open)
     {

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21d4e79a74d74f147af99d04116b53a2, type: 3}
+  m_Name: Hiking Together
+  m_EditorClassIdentifier: Assembly-CSharp::CoopSettings
+  chatFont: {fileID: 12800000, guid: 3963d75fd6c27ca47832caa962d4bf2d, type: 3}
+  chatSound: {fileID: 8300000, guid: ace6c5f5d40f5c741ab47cc3476034c6, type: 3}
+  chatVolume: 0.3
+  alsoAlone: 1
+  stage: {fileID: 1471295418229562077, guid: 8ea0bd8059339b846a48350a0984321e, type: 3}
+  place: {x: 0, y: 12, z: 8}
+  turn: -96.4
+  hour: 17.95
+  text: YOU WON
+  choicesAfter: 6
+  fadeOut: 0.9
+  fadeIn: 1.1
+  song: {fileID: 8300000, guid: d194684cc49f2f14eaffbae4a8b6882f, type: 3}
+  songVolume: 0.5
+  natureUnderSong: -14
+  beatsPerMinute: 113.85
+  firstBeat: 0.072
+  standFor: 2

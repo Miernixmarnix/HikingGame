@@ -173,7 +173,7 @@ public class CameraController : MonoBehaviour
     // Also moves on while the game is paused, so it never hangs halfway.
     private void EaseZoom()
     {
-        bool free = !PauseMenu.IsPaused && !InventoryUI.IsOpen && !LookLocked && (playerMovement == null || playerMovement.ControlFactor >= 1f);
+        bool free = !PauseMenu.IsPaused && !CoopChat.IsTyping && !InventoryUI.IsOpen && !LookLocked && (playerMovement == null || playerMovement.ControlFactor >= 1f);
         zoomed = Mathf.MoveTowards(zoomed, free && GameKeys.IsHeld(GameKeys.Action.Zoom) ? 1f : 0f, Time.unscaledDeltaTime / zoomSeconds);
         Zoom = Mathf.Lerp(1f, zoomStrength, Mathf.SmoothStep(0f, 1f, zoomed));
 

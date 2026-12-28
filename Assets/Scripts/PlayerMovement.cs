@@ -150,7 +150,7 @@ public class PlayerMovement : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
 
-        if (kb.spaceKey.wasPressedThisFrame && !PauseMenu.IsPaused)
+        if (kb.spaceKey.wasPressedThisFrame && !PauseMenu.IsPaused && !CoopChat.IsTyping)
         {
             jumpRequested = true;
         }
@@ -186,7 +186,7 @@ public class PlayerMovement : MonoBehaviour
         //
         // Horizontal axis: D or RightArrow = +1 (strafe right), A or LeftArrow = -1 (strafe left)
         float horizontal = 0f;
-        bool walks = !PauseMenu.IsPaused; // time goes on behind the Escape menu when a friend is there
+        bool walks = !PauseMenu.IsPaused && !CoopChat.IsTyping; // time goes on behind the Escape menu when a friend is there
         if (walks && (kb.dKey.isPressed        || kb.rightArrowKey.isPressed)) horizontal += 1f;
         if (walks && (kb.aKey.isPressed        || kb.leftArrowKey.isPressed))  horizontal -= 1f;
 

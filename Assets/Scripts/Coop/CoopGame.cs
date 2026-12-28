@@ -322,7 +322,9 @@ public class CoopGame : MonoBehaviour
     {
         try
         {
-            await Task.Delay(250);
+            // Also over a slow line, and while the menu is loading, which holds up the messages too.
+            await Task.Delay(300);
+            for (int i = 0; i < 20; i++) await Task.Delay(25);
             if (session != null) await (hosts ? session.AsHost().DeleteAsync() : session.LeaveAsync());
         }
         catch (Exception problem)
@@ -462,7 +464,7 @@ public class CoopGame : MonoBehaviour
             fill?.Invoke(ref writer);
             BytesSent += writer.Length;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || TRAILHEAD_TEST
-            if (Hold(writer, to, how)) return;
+            if (kind != "bye" && Hold(writer, to, how)) return; // what is held back ends with this hike
 #endif
             network.CustomMessagingManager.SendUnnamedMessage(to, writer, how);
         }
